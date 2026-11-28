@@ -390,9 +390,10 @@ Decisions that look like gaps but aren't. Don't "fix" them.
 - **Portrait scorecards keep four player slots** (#204, SC-PT-01, RD-SC-01). Actual players fill from the
   left; unused slots are blank. Semantic divider lines separate every column: HOLE, PAR and the four slots (#283). `ScorecardModel.columns`
   and score arrays stay real-player-only; `playerSlots` is display padding, so PDF / landscape data stays unchanged.
-- **No winner.** No "won", trophy, ranking or winner logic anywhere; players stay in round
-  order. The one exception: a round row with two or more players highlights the chip with the
-  round's lowest gross (every tie), as the Fairway C round rows draw it (DS-CH-08, #275). Don't add other ranking cues.
+- **No winner.** No "won", trophy, highlight, ranking or winner logic anywhere; players stay in round
+  order. The one exception: a `RoundRow` (Home, All rounds, Player card) orders its score chips lowest gross on the
+  left to highest (DS-CN-04), with no chip highlighted (the lowest-gross highlight of #275 is gone). Don't add other
+  ranking cues.
 - **Course name comes from data.** "Maynard Golf Club" is read from `Course.name`, never a
   literal in a view. The app name on the Home hero stays "Maynard Golf" (X-16).
 - **Handicap only from `HandicapManager`.** Screens never calculate an index. The calculated

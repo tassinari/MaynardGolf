@@ -203,8 +203,8 @@ This is the required architecture for all v2 code.
   `AllPlayersView` (search with MaynardUI's `DSSearchField`, swipe-to-delete).
 - `MaynardGolf/PlayerCard/`: the Player card (09-player-card, #69). `PlayerCardStats` (pure, 100 %: completed rounds,
   the 9 / 18 default, Avg / Best; Home's `PlayerSummaryBuilder.stats` uses it too), `LatestScores` (pure, 100 %: the last 10
-  Maynard rounds per hole count; outside scores never appear, #285), `ScoresByHole` (pure, 100 %: each hole 1–9's average and 3–5 bins by score against par from completed rounds of both lengths, #270, #288), `HandicapTrend` (pure, 100 %: Handicap History's points, labels and summary over `HandicapManager.history`, by day while the
-  index is under 2 months old, then by month, capped at 2 years) and
+  Maynard rounds per hole count; outside scores never appear, #285), `ScoresByHole` (pure, 100 %: each hole 1–9's average and 3–5 bins by score against par from completed rounds of both lengths, #270, #288), `HandicapTrend` (pure, 100 %: Handicap History's points, labels and summary over `HandicapManager.history`: a point
+  per day with a round, drawn like Latest Scores, capped at 2 years, #284) and
   `PlayerCardViewModel`, with the views `PlayerCardView`, `PlayerProfileHeader` (profile card with the index; a tap
   anywhere opens Handicap), `LatestScoresCard` (with the All-time best / Average tiles), `ScoresByHoleCard`, `HandicapTrendCard`
   (Handicap History: always shown, a hint without a chart, a tap opens Handicap) and `PlayerCardRoundsSection` (Previous rounds: month groups of the
@@ -390,9 +390,10 @@ Decisions that look like gaps but aren't. Don't "fix" them.
 - **Portrait scorecards keep four player slots** (#204, SC-PT-01, RD-SC-01). Actual players fill from the
   left; unused slots are blank. Semantic divider lines separate every column: HOLE, PAR and the four slots (#283). `ScorecardModel.columns`
   and score arrays stay real-player-only; `playerSlots` is display padding, so PDF / landscape data stays unchanged.
-- **No winner.** No "won", trophy, ranking or winner logic anywhere; players stay in round
-  order. The one exception: a round row with two or more players highlights the chip with the
-  round's lowest gross (every tie), as the Fairway C round rows draw it (DS-CH-08, #275). Don't add other ranking cues.
+- **No winner.** No "won", trophy, highlight, ranking or winner logic anywhere; players stay in round
+  order. The one exception: a `RoundRow` (Home, All rounds, Player card) orders its score chips lowest gross on the
+  left to highest (DS-CN-04), with no chip highlighted (the lowest-gross highlight of #275 is gone). Don't add other
+  ranking cues.
 - **Course name comes from data.** "Maynard Golf Club" is read from `Course.name`, never a
   literal in a view. The app name on the Home hero stays "Maynard Golf" (X-16).
 - **Handicap only from `HandicapManager`.** Screens never calculate an index. The calculated

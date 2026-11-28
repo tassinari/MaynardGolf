@@ -11,17 +11,21 @@ import Foundation
 /// (`RoundHoleBuilder`), so they count there. Outside scores have no hole scores. Pure, 100 % unit coverage (PC-DT-02);
 /// the card only draws it.
 struct ScoresByHole: Equatable, Sendable {
-    /// A bin's score against the hole's par: the bar's colour (PC-SH-04). `doublePlus` is two or more over.
-    enum ToPar: Equatable, Sendable {
-        case under, par, bogey, doublePlus
+    /// A bin's score against the hole's par: the bar's colour (PC-SH-04). `eagle` is two or more under, `other` the "+"
+    /// bin (triple or worse, or double or worse on a hole with an eagle).
+    enum ToPar: Equatable, Hashable, Sendable, CaseIterable {
+        case eagle, birdie, par, bogey, double, other
 
-        /// The relation of `score` to `par`.
-        init(score: Int, par: Int) {
-            switch score - par {
-            case ..<0: self = .under
+        /// The bin `relativeToPar` strokes from par; the open "+" bin (`orMore`) is always `other`.
+        init(relativeToPar: Int, orMore: Bool) {
+            if orMore { self = .other; return }
+            switch relativeToPar {
+            case ..<(-1): self = .eagle
+            case -1: self = .birdie
             case 0: self = .par
             case 1: self = .bogey
-            default: self = .doublePlus
+            case 2: self = .double
+            default: self = .other
             }
         }
     }
@@ -71,6 +75,13 @@ struct ScoresByHole: Equatable, Sendable {
     /// Holes 1–9, in order.
     let holes: [Hole]
 
+    /// The colours the card draws, in legend order: one per relation to par that has a bar on some hole, so the legend
+    /// lists only what's on screen (PC-SH-05).
+    var legend: [ToPar] {
+        let drawn = Set(holes.flatMap { $0.bins.filter { $0.count > 0 }.map(\.toPar) })
+        return ToPar.allCases.filter(drawn.contains)
+    }
+
     /// The card for `playerID`, or nil when they have no completed, non-trashed round (the card isn't shown,
     /// PC-SH-07). `pars` are holes 1–9's pars from the course data (X-16), in order. A synced duplicate round counts
     /// once (DM-RD-01), and a hole left unscored is skipped.
@@ -112,7 +123,7 @@ struct ScoresByHole: Equatable, Sendable {
             let count = counts[toPar, default: 0]
             let orMore = toPar == plusFrom
             return Bin(id: index, score: par + toPar, relativeToPar: toPar, label: orMore ? "+" : "\(par + toPar)", count: count,
-                       toPar: ToPar(score: par + toPar, par: par),
+                       toPar: ToPar(relativeToPar: toPar, orMore: orMore),
                        fraction: tallest == 0 ? 0 : Double(count) / Double(tallest),
                        orLess: toPar == -2 && par + toPar > 1, orMore: orMore)
         }

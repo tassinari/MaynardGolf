@@ -500,8 +500,9 @@ struct ScoresByHoleTests {
         #expect(card.holes.map(\.average) == [4, 6, 2, 4, 5, 3, 4, 3, 4])
         let two = card.holes[1] // a 6 on the par 5
         #expect(two.bins.map(\.count) == [0, 0, 1] && two.bins[2].fraction == 1 && two.bins[2].toPar == .bogey)
-        #expect(card.holes[2].bins[0].toPar == .under && card.holes[2].bins[0].count == 1) // a 2 on the par 3
+        #expect(card.holes[2].bins[0].toPar == .birdie && card.holes[2].bins[0].count == 1) // a 2 on the par 3
         #expect(card.holes[0].bins[1].toPar == .par)
+        #expect(card.legend == [.birdie, .par, .bogey]) // PC-SH-05: only the colours drawn, in order
     }
 
     /// PC-SH-03: holes 10–18 replay 1–9, so an 18 counts twice on each hole; 9s and 18s mix.
@@ -534,12 +535,14 @@ struct ScoresByHoleTests {
         let card = try #require(make([try round([4, 5, 1, 4, 9, 3, 4, 4, 4]), try round([4, 5, 2, 4, 7, 3, 4, 4, 4])]))
         let three = card.holes[2] // an ace and a 2 on the par 3
         #expect(three.bins.map(\.label) == ["1", "2", "3", "4"] && three.bins.map(\.count) == [1, 1, 0, 0])
-        #expect(three.bins.map(\.toPar) == [.under, .under, .par, .bogey])
+        #expect(three.bins.map(\.toPar) == [.eagle, .birdie, .par, .bogey])
         let five = card.holes[4] // a 9 and a 7 on the par 4: + is triple or worse
         #expect(five.bins.map(\.label) == ["3", "4", "5", "6", "+"] && five.bins.map(\.count) == [0, 0, 0, 0, 2])
-        #expect(five.bins.map(\.toPar) == [.under, .par, .bogey, .doublePlus, .doublePlus] && five.bins[4].orMore)
+        #expect(five.bins.map(\.toPar) == [.birdie, .par, .bogey, .double, .other] && five.bins[4].orMore)
         #expect(card.holes[0].bins.map(\.label) == ["3", "4", "5"]) // only pars: birdie…bogey
-        #expect(card.holes[1].bins.map(\.label) == ["4", "5", "6"] && card.holes[1].bins.map(\.toPar) == [.under, .par, .bogey]) // par 5
+        #expect(card.holes[1].bins.map(\.label) == ["4", "5", "6"] && card.holes[1].bins.map(\.toPar) == [.birdie, .par, .bogey]) // par 5
+        // PC-SH-05: an empty bin draws no bar, so its colour isn't in the legend (no bogey or double was made).
+        #expect(card.legend == [.eagle, .birdie, .par, .other])
     }
 
     /// #288: with an eagle, double joins + so the hole still shows 5 bins; the eagle bin counts anything lower.
@@ -550,7 +553,17 @@ struct ScoresByHoleTests {
         #expect(one.bins.map(\.label) == ["2", "3", "4", "5", "+"] && one.bins.map(\.count) == [2, 0, 0, 0, 2])
         #expect(one.bins[0].orLess && !one.bins[0].orMore && one.bins[4].orMore && one.bins[4].score == 6)
         #expect(one.bins.map(\.relativeToPar) == [-2, -1, 0, 1, 2])
+        #expect(one.bins.map(\.toPar) == [.eagle, .birdie, .par, .bogey, .other]) // + holds the doubles: red, not orange
         #expect(one.accessibilityLabel == "Hole 1, par 4, average 4.0: 2 scores of 2 or less and 2 scores of 6 or more")
+    }
+
+    /// PC-SH-04: each bin's colour from its score against par; the open + bin is always `other`, whatever it starts at.
+    @Test(arguments: [
+        (-3, false, ScoresByHole.ToPar.eagle), (-2, false, .eagle), (-1, false, .birdie), (0, false, .par), (1, false, .bogey),
+        (2, false, .double), (3, false, .other), (2, true, .other), (3, true, .other),
+    ])
+    func binColour(relativeToPar: Int, orMore: Bool, toPar: ScoresByHole.ToPar) {
+        #expect(ScoresByHole.ToPar(relativeToPar: relativeToPar, orMore: orMore) == toPar)
     }
 
     /// PC-SH-03: the tallest bar of each hole fills the plot and the others are scaled to it; empty bins draw nothing.
@@ -653,19 +666,19 @@ struct HandicapTrendTests {
         #expect(make([point(now.addingTimeInterval(60), 9.0)]) == nil)
     }
 
-    /// PC-HC-02: a history under 2 months old plots its days, carried to now; labels "Nov 1", the summary by day.
+    /// PC-HC-02, #284: a history under 2 months old plots each day as it is, not carried to now; labels "Nov 1", the
+    /// summary by day.
     @Test func startingOutPlotsDays() throws {
         let trend = try #require(make([point(ago(10, .day), 13.6), point(ago(19, .day), 14.2)])) // unsorted in
         #expect(trend.scale == .days)
-        #expect(trend.points == [point(ago(19, .day), 14.2), point(ago(10, .day), 13.6), point(now, 13.6)])
-        #expect(trend.labels == ["Nov 1", "Nov 10", "Nov 20"])
+        #expect(trend.points == [point(ago(19, .day), 14.2), point(ago(10, .day), 13.6)])
+        #expect(trend.labels == ["Nov 1", "Nov 10"])
         #expect(trend.accessibilitySummary == "Handicap index fell from 14.2 on November 1 to 13.6 now")
         #expect(trend.lastLabel(locale: en) == "13.6")
-        #expect(trend.xDomain == ago(19, .day)...now)
-        // A point already at now isn't repeated; two points get two labels.
-        let two = try #require(make([point(ago(3, .day), 12.0), point(now, 12.9)]))
-        #expect(two.points.count == 2 && two.labels == ["Nov 17", "Nov 20"])
-        #expect(two.accessibilitySummary == "Handicap index rose from 12.0 on November 17 to 12.9 now")
+        #expect(trend.xDomain == ago(19, .day)...ago(10, .day))
+        let three = try #require(make([point(ago(3, .day), 12.0), point(ago(2, .day), 12.4), point(now, 12.9)]))
+        #expect(three.points.count == 3 && three.labels == ["Nov 17", "Nov 18", "Nov 20"])
+        #expect(three.accessibilitySummary == "Handicap index rose from 12.0 on November 17 to 12.9 now")
     }
 
     /// The first index today: one point, one label, at the trailing edge of a day-wide X range (PC-HC-05).
@@ -677,46 +690,37 @@ struct HandicapTrendTests {
         #expect(trend.gridlines == [11, 12, 13])
     }
 
-    /// PC-HC-02: days apply strictly below two months; the exact boundary switches to month ends.
+    /// PC-HC-02: the two-month boundary changes date labels while preserving the recorded points.
     @Test(arguments: [-1.0, 0.0, 1.0])
     func dailyScaleBoundary(offset: TimeInterval) throws {
         let first = ago(HandicapTrend.dailyMonths, .month).addingTimeInterval(offset)
-        let trend = try #require(make([point(first, 12.0)]))
+        let history = [point(first, 12.0)]
+        let trend = try #require(make(history))
         #expect(trend.scale == (offset > 0 ? .days : .months))
-        #expect(trend.points.count == (offset > 0 ? 2 : 3))
-        #expect(trend.points.allSatisfy { $0.date >= first && $0.index == 12.0 })
-        #expect(trend.points.last?.date == now)
+        #expect(trend.points == history)
         #expect(trend.domain == 12...14)
     }
 
-    /// PC-HC-02: older than 2 months → month ends from the first point's month, each the last value by then.
-    @Test func moreHistoryPlotsMonths() throws {
+    /// PC-HC-02, #284: older than 2 months still plots every round's value, never month ends; dates read by month.
+    @Test func moreHistoryPlotsEveryRound() throws {
         let history = [point(ago(5, .month), 14.0), point(ago(3, .month), 12.0), point(ago(5, .day), 11.0)]
         let trend = try #require(make(history))
         #expect(trend.scale == .months)
-        #expect(trend.points.map(\.index) == [14.0, 14.0, 12.0, 12.0, 12.0, 11.0]) // Jun…Oct ends, then now
-        #expect(trend.points.last?.date == now)
-        #expect(trend.labels == ["Jun", "Sep", "Nov"])
+        #expect(trend.points == history)
+        #expect(trend.labels == ["Jun", "Aug", "Nov"])
         #expect(trend.accessibilitySummary == "Handicap index fell from 14.0 in June 2026 to 11.0 now")
-        let flat = try #require(make([point(ago(4, .month), 9.0)]))
+        let weekly = (0..<26).map { point(ago(7 * (25 - $0), .day), 12 - Double($0) * 0.1) }
+        #expect(try #require(make(weekly)).points == weekly) // one a week for 6 months: all 26
+        let flat = try #require(make([point(ago(4, .month), 9.0), point(ago(1, .month), 9.0)]))
         #expect(flat.accessibilitySummary == "Handicap index has stayed at 9.0 since July 2026")
     }
 
-    /// PC-HC-02: capped at 2 years, with years on the labels; the value carried in from before the window counts.
+    /// PC-HC-02: capped at 2 years, with years on the labels; the newest value from before the window starts it.
     @Test func capsAtTwoYears() throws {
-        let trend = try #require(make([point(ago(30, .month), 15.0), point(ago(13, .month), 10.0)]))
+        let trend = try #require(make([point(ago(30, .month), 15.0), point(ago(28, .month), 14.0), point(ago(13, .month), 10.0)]))
         #expect(trend.scale == .months)
-        #expect(trend.points.count == HandicapTrend.maxMonths + 1)
-        #expect(trend.points.first?.index == 15.0 && trend.points.last?.index == 10.0)
-        #expect(trend.labels == ["Nov 24", "Nov 25", "Nov 26"])
-    }
-
-    /// Month ends: each month's last second from the start's month; the current month ends now.
-    @Test func monthEnds() {
-        let ends = HandicapTrend.monthEnds(from: ago(2, .month), to: now, calendar: utc)
-        #expect(ends.count == 3 && ends.last == now)
-        #expect(ends.first == utc.date(from: DateComponents(year: 2026, month: 10, day: 1))!.addingTimeInterval(-1))
-        #expect(HandicapTrend.monthEnds(from: now, to: now, calendar: utc) == [now])
+        #expect(trend.points == [point(ago(HandicapTrend.maxMonths, .month), 14.0), point(ago(13, .month), 10.0)])
+        #expect(trend.labels == ["Nov 24", "Oct 25"])
     }
 
     /// Never built empty, but the ranges and summary stay valid.

@@ -47,27 +47,27 @@ Still open: how `near` and `coverage=rated` behave for more Massachusetts course
 ## 5. Rating lookup
 | ID | Requirement |
 |----|-------------|
-| CS-RT-01 | Every lookup goes through `CourseRatingProviding` (`AppDependencies.courseRatings`). Given the picked course (OpenGolf id, name, city, state, coordinates) it returns the rated layouts and tees, **no rating**, or a typed failure. |
+| CS-RT-01 | Every lookup goes through `CourseRatingProviding` (`AppDependencies.courseRatings`): `ratings(for: CourseDirectoryEntry) async throws(CourseRatingFailure) -> CourseRatingAnswer`, where the answer is `.rated([RatedLayout])` (each layout with its `RatedTee`s: name, gender, rating, slope) or `.noRating`. |
 | CS-RT-02 | **Find:** `GET /v1/courses?q={name}&near={lat},{lng}&radius=5&coverage=rated&limit=5`. **Match** (`GolfCoreMatch`, pure): the nearest result within 5 miles whose normalized name matches the picked course's (equal, or one contains the other). No such result is **no rating**. |
 | CS-RT-03 | **Ratings:** `GET /v1/courses/{slug}`. A layout is 18 holes when its `holes` card has 18 entries, or, with an empty card, when the course's `hole_count` is 18. Only 18-hole layouts are offered. |
 | CS-RT-04 | A tee is offered only with both numbers and within the WHS ranges: rating 50.0…85.0 (one decimal) and slope 55…155 (DM-OC-04, 05). A tee is identified by **name and gender**. A course left with no offered tee is **no rating**. |
 | CS-RT-05 | A layout's display name is null when it's null, empty, or equal to the course's name (ignoring case); otherwise the saved course is named "{Course} {Layout}", trimmed to 60 characters at a word boundary (DM-OC-02). |
-| CS-RT-06 | `GolfCoreCourseRatingProvider` is the only type that knows GolfCore's URLs and JSON; it decodes through the pure `GolfCoreResponse` mapper over an injected transport, with a 10 s timeout per request. At most **two** requests per lookup. |
+| CS-RT-06 | `GolfCoreCourseRatingProvider` (actor) is the only type that sends requests; it decodes through the pure `GolfCoreResponse` (the JSON, URLs, matching, tee filter and status mapping, 100 %) over an injected `HTTPTransport` (`URLSessionTransport` live), with a 10 s timeout per request. At most **two** requests per lookup: a cached answer, then a back-off, are checked first. A network error is `timeout` or `offline`. |
 | CS-RT-07 | **No API key is sent yet.** Requests carry no `Authorization` header. One marked spot in `GolfCoreCourseRatingProvider` is where the owner adds `Authorization: Bearer {key}` from the gitignored `Config/Secrets.xcconfig` (`GOLFCORE_API_KEY`). The key is never committed, logged or put in an issue. |
-| CS-RT-08 | Tests and previews inject `MockCourseRatingProvider`; UI tests choose it with `-uiTestMockCourseRatings found\|tees\|layouts\|none\|limited\|quota\|fail\|slow`. No test calls GolfCore. |
+| CS-RT-08 | Tests and previews inject `MockCourseRatingProvider`; UI tests choose it with `-uiTestMockCourseRatings found\|tees\|layouts\|none\|limited\|quota\|fail\|slow` (`tees` is the board's five tees plus White for women; `slow` answers `tees` after 1.5 s). **Any UI test without the argument gets `fail`**, so no test calls GolfCore. |
 
 ## 6. Failures and back-off
 | ID | Requirement |
 |----|-------------|
 | CS-FB-01 | **No rating:** no match within 5 miles, a 404, or no offered tee (CS-RT-03, 04). The rating sheet says "Rating Not Found" (HS-FC). |
 | CS-FB-02 | **Failure:** 400, 401, 429, any 5xx, a timeout, no network, or a response the mapper can't read. The rating sheet says "Could Not Connect" (HS-FC). There's no automatic retry while the golfer waits. |
-| CS-FB-03 | After 429 `rate_limited`, GolfCore is skipped until `Retry-After` seconds have passed. After 429 `quota_exceeded`, or a response with `X-RateLimit-Remaining: 0`, it's skipped until `X-RateLimit-Reset`, stored on the device so it holds across launches. After a 401, it's skipped for the rest of the session. A skipped lookup is a failure (CS-FB-02) with no request. |
+| CS-FB-03 | After 429 `rate_limited`, GolfCore is skipped until `Retry-After` seconds have passed. After 429 `quota_exceeded`, or a response with `X-RateLimit-Remaining: 0`, it's skipped until `X-RateLimit-Reset`, stored on the device so it holds across launches. After a 401, it's skipped for the rest of the session. A skipped lookup is a failure (`skipped`, CS-FB-02) with no request. The rules are the pure `GolfCoreBackoff`; the quota time is kept in `UserDefaults` (`golfCore.quotaUntil`, `GolfCoreBackoffStore`). Without `Retry-After` the wait is 60 s; without `X-RateLimit-Reset`, a day. |
 | CS-FB-04 | Errors are logged with the status and `error` code only: no course name, no key. |
 
 ## 7. Cache
 | ID | Requirement |
 |----|-------------|
-| CS-CA-01 | `CourseRatingCache` keeps each lookup's answer (the slug, layouts and tees, or "no rating") in a device-local file in Application Support, keyed by OpenGolf id; never in CloudKit. |
+| CS-CA-01 | `CourseRatingCache` (actor) keeps each lookup's answer (the layouts and tees, or "no rating") with the time it was saved in `CourseRatingCache.json` in Application Support, keyed by OpenGolf id; never in CloudKit. UI tests and previews keep it in memory. |
 | CS-CA-02 | A rated answer is reused for **60 days**, a "no rating" answer for **7 days**; a cached course makes no request. Failures aren't cached. A corrupt cache file is discarded. |
 
 ## 8. Plan limits and risks

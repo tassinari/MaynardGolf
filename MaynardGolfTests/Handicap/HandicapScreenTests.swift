@@ -351,46 +351,44 @@ struct HandicapScreenTests {
     @Test(arguments: [("71.2", 71.2), ("71,2", 71.2), ("70", 70.0), (" 69.8 ", 69.8)])
     func ratingsParseWithADotOrAComma(_ text: String, _ value: Double) {
         let model = AddOutsideCourseViewModel(outsideScores: AppDependencies.preview(.freshInstall).outsideScores)
-        model.ratingText = text
-        #expect(model.rating == value && model.ratingError == nil)
+        model.entry.ratingText = text
+        #expect(model.entry.rating == value && model.entry.ratingError == nil)
     }
 
+    /// HS-AC-02, 03: a name, a valid rating and slope; White tees by default.
     @Test func addCourseValidation() {
         let model = AddOutsideCourseViewModel(outsideScores: AppDependencies.preview(.freshInstall).outsideScores)
-        #expect(!model.canSave && model.ratingError == nil && model.slopeError == nil)
+        #expect(!model.canSave && model.entry.tee == .white && model.entry.ratingError == nil && model.entry.slopeError == nil)
         model.name = "Pine Hollow"
-        model.ratingText = "99"
-        model.slopeText = "20"
-        #expect(model.ratingError == "Enter a rating from 50.0 to 85.0." && model.slopeError == "Enter a slope from 55 to 155.")
-        model.ratingText = "71.25"
-        #expect(model.rating == nil && model.ratingError != nil)
-        model.ratingText = "70.4"
-        model.slopeText = "x"
-        #expect(model.slope == nil && model.slopeError != nil && !model.canSave)
-        model.slopeText = "126"
+        model.entry.ratingText = "99"
+        model.entry.slopeText = "20"
+        #expect(model.entry.ratingError == "Enter a rating from 50.0 to 85.0." && model.entry.slopeError == "Enter a slope from 55 to 155.")
+        model.entry.ratingText = "70.4"
+        model.entry.slopeText = "126"
         #expect(model.canSave)
         model.name = "  "
         #expect(!model.canSave)
     }
 
+    /// HS-AC-03, 04, DM-OC-03: the same name and tee is refused and stays; another tee saves, is handed to Add score.
     @Test func addCourseSavesOrReportsADuplicate() throws {
         let dependencies = AppDependencies.preview(.outsideScores)
-        // Until #302 adds the tee, this form saves no tee: the duplicate is the same name with no tee (DM-OC-03).
-        try dependencies.outsideScores.addCourse(name: "Cedar Ridge", teeName: "", courseRating: 71.2, slope: 128)
-        let model = AddOutsideCourseViewModel(outsideScores: dependencies.outsideScores)
+        let model = AddOutsideCourseViewModel(dependencies: dependencies)
         model.save() // invalid: nothing happens
         #expect(!model.didSave)
-        model.name = " cedar ridge"
-        model.ratingText = "70.0"
-        model.slopeText = "120"
+        model.name = " cedar ridge" // the seed's Cedar Ridge has White tees
+        model.entry.ratingText = "70.0"
+        model.entry.slopeText = "120"
         model.save()
-        #expect(model.nameError == "A course with this name already exists." && !model.didSave)
-        model.name = "Pine Hollow"
+        #expect(model.nameError == "You already have this course with these tees." && !model.didSave)
+        model.entry.tee = .blue
         model.nameChanged()
         #expect(model.nameError == nil)
         model.save()
         #expect(model.didSave && model.saveError == nil)
-        #expect(try dependencies.outsideScores.courses().contains { $0.name == "Pine Hollow" && $0.courseRating == 70 && $0.slope == 120 })
+        let saved = try #require(try dependencies.outsideScores.courses().first { $0.name == "cedar ridge" && $0.teeName == "Blue" })
+        #expect(saved.courseRating == 70 && saved.slope == 120)
+        #expect(dependencies.courseHandoff.take() == saved.id)
     }
 
     @Test func aFailedCourseSaveOffersTryAgain() {
@@ -399,8 +397,8 @@ struct HandicapScreenTests {
                                                       clock: dependencies.clock, failSaves: true)
         let model = AddOutsideCourseViewModel(outsideScores: failing)
         model.name = "Pine Hollow"
-        model.ratingText = "70.4"
-        model.slopeText = "126"
+        model.entry.ratingText = "70.4"
+        model.entry.slopeText = "126"
         model.save()
         #expect(model.saveError == "The course couldn't be saved." && !model.didSave && model.name == "Pine Hollow")
     }

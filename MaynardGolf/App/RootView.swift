@@ -100,7 +100,7 @@ struct AppNavigation: View {
         case .findCourse:
             FindCourseView(model: FindCourseViewModel(dependencies: dependencies))
         case .addOutsideCourse:
-            AddOutsideCourseView(model: AddOutsideCourseViewModel(outsideScores: dependencies.outsideScores))
+            AddOutsideCourseView(model: AddOutsideCourseViewModel(dependencies: dependencies))
         case .marqueePlayer:
             MarqueePlayerView(model: MarqueePlayerViewModel(players: dependencies.players))
         case .settings:

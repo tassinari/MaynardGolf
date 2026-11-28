@@ -24,12 +24,12 @@ final class FindCourseUITests: MaynardUITestCase {
     }
 
     /// Add score is back with the course selected and its tee on the Tee row.
-    private func assertBackOnAddScore(tee: String) {
+    private func assertBackOnAddScore(tee: String, course: String = "Pine Valley") {
         assertExists("addScore.screen")
         let tees = element("addScore.tee")
         XCTAssertTrue(tees.waitForExistence(timeout: timeout))
         XCTAssertEqual(tees.value as? String, tee)
-        let selected = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'addScore.course.' AND label CONTAINS 'Pine Valley'")).firstMatch
+        let selected = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'addScore.course.' AND label CONTAINS %@", course)).firstMatch
         XCTAssertTrue(selected.waitForExistence(timeout: timeout) && selected.isSelected, "the new course isn't selected")
     }
 
@@ -88,6 +88,41 @@ final class FindCourseUITests: MaynardUITestCase {
         app.typeText("zzqqxx")
         assertExists("findCourse.empty")
         tap("findCourse.empty.addManually")
+        assertExists("addCourse.screen")
+    }
+
+    /// Fills in Add course: the name, a tee from the menu, the rating and slope.
+    private func fillAddCourse(name: String, tee: String, rating: String, slope: String) {
+        assertExists("addCourse.screen")
+        tap("addCourse.name")
+        app.typeText(name)
+        tap("addCourse.tees")
+        let option = app.buttons[tee]
+        XCTAssertTrue(option.waitForExistence(timeout: timeout), "no \(tee) in the tee menu")
+        option.tap()
+        tap("addCourse.rating")
+        app.typeText(rating)
+        tap("addCourse.slope")
+        app.typeText(slope)
+        tap("addCourse.save")
+    }
+
+    /// HS-AC-02, 03 (#302): Add manually › name, tees, rating, slope › Save course pops past Find course to Add score,
+    /// with the course selected and its tee shown.
+    func testAddManuallyReturnsToAddScore() {
+        open("fail")
+        tap("findCourse.addManually")
+        fillAddCourse(name: "Pine Hollow", tee: "Blue tees", rating: "70.4", slope: "126")
+        assertBackOnAddScore(tee: "Blue tees", course: "Pine Hollow")
+        assertMissing("findCourse.screen")
+    }
+
+    /// HS-AC-04, DM-OC-03: a name and tee already saved shows the error and stays on Add course.
+    func testADuplicateCourseAndTeeStays() {
+        open("fail")
+        tap("findCourse.addManually")
+        fillAddCourse(name: "cedar ridge", tee: "White tees", rating: "71.2", slope: "128")
+        assertExists("addCourse.name.error")
         assertExists("addCourse.screen")
     }
 }

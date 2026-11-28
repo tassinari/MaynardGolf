@@ -191,16 +191,17 @@ final class AddOutsideScoreViewModel {
     }
 }
 
-/// Add course (19-handicap-screen §4, #253): a course other than Maynard with its rating and slope
-/// (DM-OC-02…05). The rating accepts a dot or a comma; errors show under their field.
+/// Add course, entered by hand (19-handicap-screen §5, #253, #302), as the iPhone C Add course board draws it: the
+/// course's name, its tees, rating and slope (DM-OC-02…05, 09). The numbers are `ManualCourseEntry`, shared with Find
+/// course's rating sheet. Saving stores the course permanently, hands it to Add score (`OutsideCourseHandoff`) and
+/// finishes, which pops past Find course to Add score.
 @MainActor
 @Observable
 final class AddOutsideCourseViewModel {
     var name = ""
-    /// The 18-hole rating as typed, e.g. "71.2" or "71,2".
-    var ratingText = ""
-    var slopeText = ""
-    /// Set when the save found the name taken (DM-OC-03).
+    /// The tee, rating and slope (HS-AC-02).
+    var entry = ManualCourseEntry()
+    /// Set when the save found the name and tee taken (DM-OC-03).
     private(set) var nameError: String?
     /// A failed save, shown with Try again.
     private(set) var saveError: String?
@@ -208,54 +209,35 @@ final class AddOutsideCourseViewModel {
     private(set) var didSave = false
 
     @ObservationIgnored private let outsideScores: OutsideScoreRepository
+    @ObservationIgnored private let handoff: OutsideCourseHandoff
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "Handicap")
 
-    init(outsideScores: OutsideScoreRepository) {
+    init(outsideScores: OutsideScoreRepository, handoff: OutsideCourseHandoff = OutsideCourseHandoff()) {
         self.outsideScores = outsideScores
+        self.handoff = handoff
     }
 
-    /// The rating as a number with at most one decimal, after a dot or a comma; nil otherwise.
-    var rating: Double? {
-        let text = ratingText.trimmingCharacters(in: .whitespaces)
-        guard text.wholeMatch(of: /\d{2}([.,]\d)?/) != nil else { return nil }
-        return Double(text.replacingOccurrences(of: ",", with: "."))
+    convenience init(dependencies: AppDependencies) {
+        self.init(outsideScores: dependencies.outsideScores, handoff: dependencies.courseHandoff)
     }
 
-    var slope: Int? { Int(slopeText.trimmingCharacters(in: .whitespaces)) }
+    /// Save course is enabled with a name and a valid rating and slope (HS-AC-03).
+    var canSave: Bool { (try? OutsideScoreRules.courseName(name)) != nil && entry.isValid }
 
-    /// "Enter a rating from 50.0 to 85.0." once something invalid is typed (DM-OC-04).
-    var ratingError: String? {
-        guard !ratingText.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        if let rating, (try? OutsideScoreRules.courseRating(rating)) != nil { return nil }
-        return String(localized: "Enter a rating from 50.0 to 85.0.", comment: "Add course: the course rating isn't valid.")
-    }
-
-    /// "Enter a slope from 55 to 155." once something invalid is typed (DM-OC-05).
-    var slopeError: String? {
-        guard !slopeText.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
-        if let slope, OutsideScoreRules.slopeRange.contains(slope) { return nil }
-        return String(localized: "Enter a slope from 55 to 155.", comment: "Add course: the slope rating isn't valid.")
-    }
-
-    /// Save course is enabled with a name, a valid rating and a valid slope (HS-AC-03).
-    var canSave: Bool {
-        guard (try? OutsideScoreRules.courseName(name)) != nil, let rating, let slope else { return false }
-        return (try? OutsideScoreRules.courseRating(rating)) != nil && OutsideScoreRules.slopeRange.contains(slope)
-    }
-
-    /// A new name clears the duplicate error.
+    /// A new name or tee clears the duplicate error.
     func nameChanged() { nameError = nil }
 
     /// Saves the course; also Try again.
     func save() {
-        guard canSave, let rating, let slope else { return }
+        guard canSave, let rating = entry.rating, let slope = entry.slope else { return }
         do {
-            // The tee joins this form in #302; until then a course saved here has none (DM-OC-09).
-            try outsideScores.addCourse(name: name, teeName: "", courseRating: rating, slope: slope)
+            let course = try outsideScores.addCourse(name: name, teeName: entry.tee.name, courseRating: rating, slope: slope)
+            handoff.hand(course.id)
             saveError = nil
             didSave = true
         } catch OutsideScoreError.duplicateCourseName {
-            nameError = String(localized: "A course with this name already exists.", comment: "Add course: another outside course has this name.")
+            nameError = String(localized: "You already have this course with these tees.",
+                               comment: "Find course and Add course: a course with this name and tee is already saved.")
         } catch {
             log.error("Couldn't save an outside course: \(String(describing: error), privacy: .public)")
             saveError = String(localized: "The course couldn't be saved.", comment: "Add course: saving failed; Try again is offered.")

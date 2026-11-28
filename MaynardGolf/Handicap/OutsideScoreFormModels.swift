@@ -202,7 +202,8 @@ final class AddOutsideCourseViewModel {
     func save() {
         guard canSave, let rating, let slope else { return }
         do {
-            try outsideScores.addCourse(name: name, courseRating: rating, slope: slope)
+            // The tee joins this form in #302; until then a course saved here has none (DM-OC-09).
+            try outsideScores.addCourse(name: name, teeName: "", courseRating: rating, slope: slope)
             saveError = nil
             didSave = true
         } catch OutsideScoreError.duplicateCourseName {

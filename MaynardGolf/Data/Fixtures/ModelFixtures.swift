@@ -40,9 +40,9 @@ enum ModelFixtures {
 
     /// Inserts an outside course (DM-OC, #252). Values aren't validated: fixtures pass valid ones.
     @discardableResult
-    static func outsideCourse(_ name: String, rating: Double = 71.2, slope: Int = 128, in context: ModelContext,
+    static func outsideCourse(_ name: String, tee: String = "White", rating: Double = 71.2, slope: Int = 128, in context: ModelContext,
                               createdAt: Date = referenceDate) -> OutsideCourse {
-        let course = OutsideCourse(name: name, courseRating: rating, slope: slope, createdAt: createdAt)
+        let course = OutsideCourse(name: name, teeName: tee, courseRating: rating, slope: slope, createdAt: createdAt)
         context.insert(course)
         return course
     }
@@ -158,7 +158,7 @@ enum Fixture: String, CaseIterable, Sendable {
             try Fixture.onePlayer.populate(context)
             let mark = try context.fetch(FetchDescriptor<Player>()).first { $0.firstName == "Mark" }
             let cedar = F.outsideCourse("Cedar Ridge", rating: 71.2, slope: 128, in: context, createdAt: F.daysAgo(40))
-            let heron = F.outsideCourse("Heron Bay", rating: 69.8, slope: 121, in: context, createdAt: F.daysAgo(30))
+            let heron = F.outsideCourse("Heron Bay", tee: "Blue", rating: 69.8, slope: 121, in: context, createdAt: F.daysAgo(30))
             if let mark {
                 F.outsideScore(84, for: mark, at: cedar, playedOn: F.daysAgo(26), in: context)
                 F.outsideScore(41, holeCount: .nine, for: mark, at: heron, playedOn: F.daysAgo(19), in: context)

@@ -216,7 +216,7 @@ struct HandicapScreenTests {
         model.courseID = model.courses.first { $0.name == "Cedar Ridge" }?.id
         model.loadCourses() // nothing new: the choice stays
         #expect(model.courseName == "Cedar Ridge")
-        try dependencies.outsideScores.addCourse(name: "Apple Hill", courseRating: 70, slope: 120)
+        try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "White", courseRating: 70, slope: 120)
         model.loadCourses()
         #expect(model.courseName == "Apple Hill")
     }
@@ -293,6 +293,8 @@ struct HandicapScreenTests {
 
     @Test func addCourseSavesOrReportsADuplicate() throws {
         let dependencies = AppDependencies.preview(.outsideScores)
+        // Until #302 adds the tee, this form saves no tee: the duplicate is the same name with no tee (DM-OC-03).
+        try dependencies.outsideScores.addCourse(name: "Cedar Ridge", teeName: "", courseRating: 71.2, slope: 128)
         let model = AddOutsideCourseViewModel(outsideScores: dependencies.outsideScores)
         model.save() // invalid: nothing happens
         #expect(!model.didSave)
@@ -339,9 +341,11 @@ private final class CoursesFailOnce: OutsideScoreRepository {
         return try base.courses()
     }
 
-    func addCourse(name: String, courseRating: Double, slope: Int) throws -> OutsideCourse {
-        try base.addCourse(name: name, courseRating: courseRating, slope: slope)
+    func addCourse(name: String, teeName: String, courseRating: Double, slope: Int) throws -> OutsideCourse {
+        try base.addCourse(name: name, teeName: teeName, courseRating: courseRating, slope: slope)
     }
+
+    func deleteCourse(_ course: OutsideCourse) throws { try base.deleteCourse(course) }
 
     func scores(for player: Player) throws -> [OutsideScore] { try base.scores(for: player) }
 

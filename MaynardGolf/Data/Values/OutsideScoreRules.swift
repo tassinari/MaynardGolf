@@ -9,8 +9,10 @@ import Foundation
 enum OutsideScoreError: Error, Equatable, Sendable {
     /// The name is empty or longer than 60 characters after trimming.
     case invalidCourseName
-    /// Another course already has this name, ignoring case and surrounding spaces.
+    /// Another course already has this name and tee, ignoring case and surrounding spaces.
     case duplicateCourseName
+    /// The tee name is longer than 30 characters after trimming.
+    case invalidTeeName
     /// Not 50.0 … 85.0, or more than one decimal.
     case ratingOutOfRange
     /// Not 55 … 155.
@@ -26,6 +28,8 @@ enum OutsideScoreError: Error, Equatable, Sendable {
 enum OutsideScoreRules {
     /// The longest course name, after trimming (DM-OC-02).
     static let maximumNameLength = 60
+    /// The longest tee name, after trimming (DM-OC-09).
+    static let maximumTeeLength = 30
     /// A real 18-hole course rating, with margin (DM-OC-04).
     static let ratingRange: ClosedRange<Double> = 50.0...85.0
     /// The WHS slope range (DM-OC-05).
@@ -45,10 +49,23 @@ enum OutsideScoreRules {
         return trimmed
     }
 
+    /// The tee name trimmed (empty is allowed: an unknown tee), or `invalidTeeName` when it's too long (DM-OC-09).
+    static func teeName(_ tee: String) throws(OutsideScoreError) -> String {
+        let trimmed = tee.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count <= maximumTeeLength else { throw .invalidTeeName }
+        return trimmed
+    }
+
     /// Whether two names are the same course name: trimmed, ignoring case (DM-OC-03).
     static func sameName(_ a: String, _ b: String) -> Bool {
         a.trimmingCharacters(in: .whitespacesAndNewlines)
             .caseInsensitiveCompare(b.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame
+    }
+
+    /// Whether two courses are the same: the same name and the same tee, each trimmed and ignoring case
+    /// (DM-OC-03). The same course with another tee is another course.
+    static func sameCourse(name a: String, tee aTee: String, as b: String, tee bTee: String) -> Bool {
+        sameName(a, b) && sameName(aTee, bTee)
     }
 
     /// The rating rounded to exactly one decimal, or `ratingOutOfRange`.

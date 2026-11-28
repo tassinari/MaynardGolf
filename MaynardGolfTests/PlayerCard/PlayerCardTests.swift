@@ -439,7 +439,7 @@ struct PlayerCardLatestScoresTests {
         model.holeFilter = .eighteen
         let maynardStats = model.stats
         #expect(model.latestScores == nil)
-        let course = try store.outsideScores.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try store.outsideScores.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         try store.outsideScores.addScore(for: mark, course: course, gross: 60, holeCount: .eighteen, playedOn: ModelFixtures.daysAgo(2))
         model.load()
         #expect(model.latestScores == nil) // still one Maynard 18: the hint

@@ -13,7 +13,7 @@ and fails when the bundled resource isn't the pinned release's, its row count is
 
     python3 tools/make-course-directory.py            # download the pinned release and rewrite the resource
     python3 tools/make-course-directory.py --check    # exit 1 if the bundled resource is stale or edited
-    python3 tools/make-course-directory.py --csv FILE # build from a local copy of opengolfapi-us.csv(.gz)
+    python3 tools/make-course-directory.py --csv FILE # build from a local copy of the pinned release's opengolfapi-us.csv(.gz)
 """
 
 from __future__ import annotations
@@ -35,6 +35,8 @@ OUTPUT = ROOT / "MaynardGolf" / "CourseSearch" / "CourseDirectory.tsv.deflate"
 TAG = "v2.1.0"
 #: SHA-256 of that release's `opengolfapi-us.csv.gz`, as its SHA256SUMS lists it.
 SOURCE_SHA256 = "6954ca90a28c93ff516156223c9e2130e8a28cd44eb201ddcd9afa58484399ba"
+#: SHA-256 of that release's uncompressed `opengolfapi-us.csv`, as its SHA256SUMS lists it, for `--csv` with the plain file.
+CSV_SHA256 = "ac7e3eb1a163c88b724abdea8e90afd6533360699a1e093d234732b28d18dd4a"
 RELEASE = "https://github.com/opengolfapi/data/releases/download/{tag}/{name}"
 ASSET = "opengolfapi-us.csv.gz"
 
@@ -133,10 +135,16 @@ def download(name: str, tag: str = TAG) -> bytes:
 
 
 def source_csv(path: Path | None) -> str:
-    """The CSV text: a local file, or the pinned release, checked against SHA256SUMS and SOURCE_SHA256."""
+    """The CSV text: a local copy of the pinned release, or the release downloaded and checked against SHA256SUMS. A
+    local file must be the pinned release's `.csv.gz` (SOURCE_SHA256) or `.csv` (CSV_SHA256): anything else would be
+    stamped with the pinned tag and pass `--check`, so it's refused (CS-DIR-03, #307's review)."""
     if path is not None:
         raw = path.read_bytes()
-        return (gzip.decompress(raw) if path.suffix == ".gz" else raw).decode("utf-8")
+        digest = hashlib.sha256(raw).hexdigest()
+        if digest not in (SOURCE_SHA256, CSV_SHA256):
+            sys.exit(f"{path.name} isn't OpenGolf {TAG}'s opengolfapi-us.csv(.gz) (SHA-256 {digest[:12]}…); "
+                     "pin its release (TAG, SOURCE_SHA256, CSV_SHA256) or use the download.")
+        return (gzip.decompress(raw) if digest == SOURCE_SHA256 else raw).decode("utf-8")
     raw = download(ASSET)
     digest = hashlib.sha256(raw).hexdigest()
     sums = download("SHA256SUMS").decode("utf-8")
@@ -149,7 +157,7 @@ def source_csv(path: Path | None) -> str:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="fail if the bundled resource is stale or edited")
-    parser.add_argument("--csv", type=Path, help="build from a local opengolfapi-us.csv or .csv.gz instead of downloading")
+    parser.add_argument("--csv", type=Path, help="build from a local copy of the pinned release's opengolfapi-us.csv or .csv.gz (checked) instead of downloading")
     parser.add_argument("--output", type=Path, default=OUTPUT, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.check:
@@ -164,7 +172,8 @@ def main(argv: list[str] | None = None) -> int:
     resource = encode(compact)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(resource)
-    print(f"Wrote {len(compact)} courses from OpenGolf {TAG} to {args.output.relative_to(ROOT)} ({len(resource):,} bytes).")
+    shown = args.output.relative_to(ROOT) if args.output.is_relative_to(ROOT) else args.output
+    print(f"Wrote {len(compact)} courses from OpenGolf {TAG} to {shown} ({len(resource):,} bytes).")
     return 0
 
 

@@ -50,6 +50,24 @@ struct CourseEntryTests {
         #expect(layouts[1].rows[0].savedTeeName == "Gold" && layouts[1].rows[0].swatch == .yellow)
     }
 
+    /// #310's review: no two rows share a saved name: exact duplicates are dropped, a name without a telling gender gets
+    /// its numbers, and a long name is shortened before its suffix.
+    @Test func savedTeeNamesAreUnique() {
+        let tees = [RatedTee(name: "White", gender: nil, rating: 70.0, slope: 120), RatedTee(name: "White", gender: .men, rating: 70.8, slope: 130),
+                    RatedTee(name: "white", gender: .men, rating: 70.8, slope: 130), // an exact duplicate
+                    RatedTee(name: "Blue", gender: .men, rating: 72.0, slope: 131), RatedTee(name: "Blue", gender: .men, rating: 72.4, slope: 133)]
+        let rows = TeeSheet.sections([RatedLayout(name: nil, tees: tees)], locale: en)[0].rows
+        #expect(rows.map(\.savedTeeName) == ["White 70.0/120", "White (Men)", "Blue 72.0/131", "Blue 72.4/133"])
+        #expect(rows.map(\.detail) == ["70.0/120", "70.8/130 · Men", "72.0/131", "72.4/133"])
+        #expect(Set(rows.map(\.id)).count == rows.count)
+        let long = String(repeating: "x", count: 30)
+        let pair = TeeSheet.sections([RatedLayout(name: nil, tees: [RatedTee(name: long, gender: .men, rating: 70, slope: 120),
+                                                                    RatedTee(name: long, gender: .women, rating: 75, slope: 130)])], locale: en)[0].rows
+        #expect(pair.map(\.savedTeeName) == [String(repeating: "x", count: 24) + " (Men)", String(repeating: "x", count: 22) + " (Women)"])
+        #expect(pair.allSatisfy { $0.savedTeeName.count <= 30 })
+        #expect(TeeSheet.savedName(long + "y", suffix: nil, isGender: false) == long)
+    }
+
     /// CS-RT-05, DM-OC-02: the course name with the layout, trimmed to 60 at a word boundary.
     @Test func courseNames() {
         #expect(TeeSheet.courseName("Pinehurst Resort", layout: "No. 2") == "Pinehurst Resort No. 2")
@@ -206,6 +224,17 @@ struct FindCourseViewModelTests {
         await model.pick(CourseDirectoryEntry.fixtures[0]) // ignored
         await first.value
         #expect(!model.isLookingUp && model.sheet?.course == pine)
+    }
+
+    /// #310's review: a lookup cancelled because the screen went away opens no sheet.
+    @Test func aCancelledLookupOpensNoSheet() async {
+        let model = FindCourseViewModel(directory: dependencies.courseDirectory, ratings: MockCourseRatingProvider(behavior: .slow, delay: .milliseconds(200)),
+                                        outsideScores: dependencies.outsideScores, handoff: dependencies.courseHandoff, location: dependencies.location)
+        let lookup = Task { await model.pick(pine) }
+        try? await Task.sleep(for: .milliseconds(50))
+        lookup.cancel()
+        await lookup.value
+        #expect(model.sheet == nil && !model.isLookingUp)
     }
 
     /// A directory that fails lists nothing.

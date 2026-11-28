@@ -13,6 +13,8 @@ struct FindCourseView: View {
     @State private var model: FindCourseViewModel
     @Environment(Router.self) private var router
     @FocusState private var searchFocused: Bool
+    /// The running lookup, cancelled when the screen goes away so a late answer can't open a sheet over another screen.
+    @State private var lookup: Task<Void, Never>?
 
     init(model: FindCourseViewModel) {
         _model = State(initialValue: model)
@@ -30,18 +32,21 @@ struct FindCourseView: View {
         .padding(.top, DSSpacing.s)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.ds.background.ignoresSafeArea())
-        .overlay { if model.isLookingUp { lookingUp } }
         .dsNavigationBar(Text("Find course", comment: "Find course screen title.")) {
             Button { router.pop() } label: {
                 Label { Text("Score", comment: "Find course: the back link's title, back to Add score.") } icon: { Image(systemName: "chevron.left") }
                     .labelStyle(.titleAndIcon)
             }
             .buttonStyle(.dsTextLink)
+            .disabled(model.isLookingUp)
             .accessibilityLabel(Text("Back to add score", comment: "Add course: the back button's accessibility label."))
             .accessibilityIdentifier("findCourse.back")
         } trailing: {
-            addManually.accessibilityIdentifier("findCourse.addManually")
+            addManually.disabled(model.isLookingUp).accessibilityIdentifier("findCourse.addManually")
         }
+        // After the bar, so the activity view covers it too: nothing else can be tapped while the ratings load (HS-FC-05,
+        // #310's review).
+        .overlay { if model.isLookingUp { lookingUp } }
         .sheet(item: $model.sheet, onDismiss: model.dismissSheet) { sheet in
             switch sheet {
             case .tees(let course, let sections): teeSheet(course, sections)
@@ -51,6 +56,7 @@ struct FindCourseView: View {
         .task(id: model.query) { await model.search() }
         .task { await model.prepare() }
         .onAppear { searchFocused = true }
+        .onDisappear { lookup?.cancel() }
         .onChange(of: model.didFinish) { _, finished in if finished { router.close(.findCourse) } }
         // A container, so the field, rows and buttons keep their own identifiers.
         .accessibilityElement(children: .contain)
@@ -81,7 +87,7 @@ struct FindCourseView: View {
             List {
                 Section {
                     ForEach(model.results) { course in
-                        Button { Task { await model.pick(course) } } label: {
+                        Button { lookup = Task { await model.pick(course) } } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(verbatim: course.name).dsFont(.body).foregroundStyle(Color.ds.textPrimary).lineLimit(1)
                                 Text(verbatim: course.place).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)

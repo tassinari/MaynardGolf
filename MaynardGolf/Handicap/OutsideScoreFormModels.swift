@@ -126,11 +126,14 @@ final class AddOutsideScoreViewModel {
         courseID = id
     }
 
-    /// Reads the courses; also the Courses card's Try again. The selection stays while its course does.
+    /// Reads the courses; also the Courses card's Try again. The selection stays while its course does. A course handed
+    /// over by Find course or Add course is selected by the first read that lists it, so a failed read in between
+    /// doesn't lose it (#309's review).
     func loadCourses() {
         do {
             courses = try outsideScores.courses().map(OutsideCourseSnapshot.init)
             if let courseID, !courses.contains(where: { $0.id == courseID }) { self.courseID = nil }
+            if let handed = handoff.courseID, courses.contains(where: { $0.id == handed }) { courseID = handoff.take() }
             loadError = nil
         } catch {
             log.error("Add score couldn't read courses: \(String(describing: error), privacy: .public)")
@@ -138,10 +141,9 @@ final class AddOutsideScoreViewModel {
         }
     }
 
-    /// Back on screen (HS-AS-04): reads the courses and selects the one Find course or Add course handed over.
+    /// Back on screen (HS-AS-04): reads the courses, which selects the one Find course or Add course handed over.
     func didAppear() {
         loadCourses()
-        if let id = handoff.take() { select(id) }
     }
 
     /// Reads the courses, then again on every store change.

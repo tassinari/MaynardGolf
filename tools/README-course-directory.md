@@ -8,9 +8,9 @@ Settings › About, and this tool (how it was made) stays in the repository.
 ## Every release
 The app never downloads the list; it changes only with app releases (CS-DIR-03).
 
-1. Find the newest release at https://github.com/opengolfapi/data/releases and copy `opengolfapi-us.csv.gz`'s line from
-   its `SHA256SUMS`.
-2. In the tool, set `TAG` and `SOURCE_SHA256` to them.
+1. Find the newest release at https://github.com/opengolfapi/data/releases and copy the `opengolfapi-us.csv.gz` and
+   `opengolfapi-us.csv` lines from its `SHA256SUMS`.
+2. In the tool, set `TAG`, `SOURCE_SHA256` (the `.csv.gz`) and `CSV_SHA256` (the `.csv`) to them.
 3. `python3 tools/make-course-directory.py`: downloads the release, checks it, rewrites the resource.
 4. Commit the tool and the resource together. `scripts/build.sh selftest` (part of `scripts/build.sh test`) fails until
    the resource matches the pinned release.
@@ -19,7 +19,8 @@ The app never downloads the list; it changes only with app releases (CS-DIR-03).
 ```sh
 python3 tools/make-course-directory.py              # download the pinned release, rewrite the resource
 python3 tools/make-course-directory.py --check      # exit 1 if the resource is stale or was edited (no network)
-python3 tools/make-course-directory.py --csv FILE   # build from a local opengolfapi-us.csv or .csv.gz
+python3 tools/make-course-directory.py --csv FILE   # build from a local copy of the pinned release's opengolfapi-us.csv or .csv.gz
+                                                    # (refused unless its SHA-256 is the pinned release's)
 ```
 
 ## Format (CS-DIR-02)

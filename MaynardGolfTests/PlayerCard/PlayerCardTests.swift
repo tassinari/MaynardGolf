@@ -653,19 +653,19 @@ struct HandicapTrendTests {
         #expect(make([point(now.addingTimeInterval(60), 9.0)]) == nil)
     }
 
-    /// PC-HC-02: a history under 2 months old plots its days, carried to now; labels "Nov 1", the summary by day.
+    /// PC-HC-02, #284: a history under 2 months old plots each day as it is, not carried to now; labels "Nov 1", the
+    /// summary by day.
     @Test func startingOutPlotsDays() throws {
         let trend = try #require(make([point(ago(10, .day), 13.6), point(ago(19, .day), 14.2)])) // unsorted in
         #expect(trend.scale == .days)
-        #expect(trend.points == [point(ago(19, .day), 14.2), point(ago(10, .day), 13.6), point(now, 13.6)])
-        #expect(trend.labels == ["Nov 1", "Nov 10", "Nov 20"])
+        #expect(trend.points == [point(ago(19, .day), 14.2), point(ago(10, .day), 13.6)])
+        #expect(trend.labels == ["Nov 1", "Nov 10"])
         #expect(trend.accessibilitySummary == "Handicap index fell from 14.2 on November 1 to 13.6 now")
         #expect(trend.lastLabel(locale: en) == "13.6")
-        #expect(trend.xDomain == ago(19, .day)...now)
-        // A point already at now isn't repeated; two points get two labels.
-        let two = try #require(make([point(ago(3, .day), 12.0), point(now, 12.9)]))
-        #expect(two.points.count == 2 && two.labels == ["Nov 17", "Nov 20"])
-        #expect(two.accessibilitySummary == "Handicap index rose from 12.0 on November 17 to 12.9 now")
+        #expect(trend.xDomain == ago(19, .day)...ago(10, .day))
+        let three = try #require(make([point(ago(3, .day), 12.0), point(ago(2, .day), 12.4), point(now, 12.9)]))
+        #expect(three.points.count == 3 && three.labels == ["Nov 17", "Nov 18", "Nov 20"])
+        #expect(three.accessibilitySummary == "Handicap index rose from 12.0 on November 17 to 12.9 now")
     }
 
     /// The first index today: one point, one label, at the trailing edge of a day-wide X range (PC-HC-05).
@@ -677,34 +677,26 @@ struct HandicapTrendTests {
         #expect(trend.gridlines == [11, 12, 13])
     }
 
-    /// PC-HC-02: older than 2 months → month ends from the first point's month, each the last value by then.
-    @Test func moreHistoryPlotsMonths() throws {
+    /// PC-HC-02, #284: older than 2 months still plots every round's value, never month ends; dates read by month.
+    @Test func moreHistoryPlotsEveryRound() throws {
         let history = [point(ago(5, .month), 14.0), point(ago(3, .month), 12.0), point(ago(5, .day), 11.0)]
         let trend = try #require(make(history))
         #expect(trend.scale == .months)
-        #expect(trend.points.map(\.index) == [14.0, 14.0, 12.0, 12.0, 12.0, 11.0]) // Jun…Oct ends, then now
-        #expect(trend.points.last?.date == now)
-        #expect(trend.labels == ["Jun", "Sep", "Nov"])
+        #expect(trend.points == history)
+        #expect(trend.labels == ["Jun", "Aug", "Nov"])
         #expect(trend.accessibilitySummary == "Handicap index fell from 14.0 in June 2026 to 11.0 now")
-        let flat = try #require(make([point(ago(4, .month), 9.0)]))
+        let weekly = (0..<26).map { point(ago(7 * (25 - $0), .day), 12 - Double($0) * 0.1) }
+        #expect(try #require(make(weekly)).points == weekly) // one a week for 6 months: all 26
+        let flat = try #require(make([point(ago(4, .month), 9.0), point(ago(1, .month), 9.0)]))
         #expect(flat.accessibilitySummary == "Handicap index has stayed at 9.0 since July 2026")
     }
 
-    /// PC-HC-02: capped at 2 years, with years on the labels; the value carried in from before the window counts.
+    /// PC-HC-02: capped at 2 years, with years on the labels; the newest value from before the window starts it.
     @Test func capsAtTwoYears() throws {
-        let trend = try #require(make([point(ago(30, .month), 15.0), point(ago(13, .month), 10.0)]))
+        let trend = try #require(make([point(ago(30, .month), 15.0), point(ago(28, .month), 14.0), point(ago(13, .month), 10.0)]))
         #expect(trend.scale == .months)
-        #expect(trend.points.count == HandicapTrend.maxMonths + 1)
-        #expect(trend.points.first?.index == 15.0 && trend.points.last?.index == 10.0)
-        #expect(trend.labels == ["Nov 24", "Nov 25", "Nov 26"])
-    }
-
-    /// Month ends: each month's last second from the start's month; the current month ends now.
-    @Test func monthEnds() {
-        let ends = HandicapTrend.monthEnds(from: ago(2, .month), to: now, calendar: utc)
-        #expect(ends.count == 3 && ends.last == now)
-        #expect(ends.first == utc.date(from: DateComponents(year: 2026, month: 10, day: 1))!.addingTimeInterval(-1))
-        #expect(HandicapTrend.monthEnds(from: now, to: now, calendar: utc) == [now])
+        #expect(trend.points == [point(ago(HandicapTrend.maxMonths, .month), 14.0), point(ago(13, .month), 10.0)])
+        #expect(trend.labels == ["Nov 24", "Oct 25"])
     }
 
     /// Never built empty, but the ranges and summary stay valid.

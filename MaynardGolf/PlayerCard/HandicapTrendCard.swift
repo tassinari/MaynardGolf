@@ -7,9 +7,10 @@ import Charts
 import MaynardUI
 import SwiftUI
 
-/// "Handicap History" (PC-HC-01…07): the calculated index over a span that fits the history (days while it's new,
-/// then months, up to 2 years, `HandicapTrend`) as a Blue line over a 10 % area, three gridlines, a ringed dot
-/// with its value on the last point, and the first, middle and last dates under it. Always shown: without a
+/// "Handicap History" (PC-HC-01…07): the calculated index after each day with a round, up to 2 years
+/// (`HandicapTrend`), drawn like Latest Scores above it: a Blue line with a dot on every point over a 10 % area
+/// (#284), three gridlines, a ringed dot with its value on the last point, and the first, middle and last dates
+/// under it. Always shown: without a
 /// calculated index a hint replaces the chart (PC-HC-06). A tap anywhere on the card,
 /// or on More, opens the Handicap screen (PC-HC-07). The chart is read by VoiceOver as one summary.
 struct HandicapTrendCard: View {
@@ -82,11 +83,14 @@ struct HandicapTrendCard: View {
                          yStart: .value(PlayerSummaryCard.indexAxisLabel, trend.domain.lowerBound),
                          yEnd: .value(PlayerSummaryCard.indexAxisLabel, point.index))
                     .foregroundStyle(Color.ds.emphasis.opacity(0.1))
-                    .interpolationMethod(.monotone)
                 LineMark(x: .value(PlayerSummaryCard.dateAxisLabel, point.date), y: .value(PlayerSummaryCard.indexAxisLabel, point.index))
                     .foregroundStyle(Color.ds.emphasis)
                     .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.monotone)
+                // A dot on every point, as Latest Scores draws them (#284); the last gets the ringed dot below.
+                if point.id != trend.points.last?.id {
+                    PointMark(x: .value(PlayerSummaryCard.dateAxisLabel, point.date), y: .value(PlayerSummaryCard.indexAxisLabel, point.index))
+                        .symbol { Circle().fill(Color.ds.emphasis).frame(width: 8, height: 8) }
+                }
             }
             if let last = trend.points.last {
                 PointMark(x: .value(PlayerSummaryCard.dateAxisLabel, last.date), y: .value(PlayerSummaryCard.indexAxisLabel, last.index))

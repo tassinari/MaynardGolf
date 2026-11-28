@@ -7,20 +7,21 @@ import Foundation
 import MaynardUI
 
 /// The Player card's Handicap History chart (09-player-card §6): the points, their scale, the three Y gridlines,
-/// the date labels, the last point's label and the VoiceOver summary. The span fits the history (PC-HC-02, 04):
-/// a point per day the index changed while it's under 2 months old, then one per month end, back at most 2 years
-/// (`maxMonths`). The last point is always now. Pure, 100 % unit coverage (PC-DT-02).
+/// the date labels, the last point's label and the VoiceOver summary (PC-HC-02, 04): the index after each day with a
+/// usable round (HC-MG-09), back at most 2 years (`maxMonths`), not resampled to month ends or carried to now (#284).
+/// The scale only picks how dates read.
+/// Pure, 100 % unit coverage (PC-DT-02).
 struct HandicapTrend: Equatable, Sendable {
-    /// How the points are spaced and labeled.
+    /// How the dates read.
     enum Scale: Equatable, Sendable {
-        /// A point at the end of each day with a round, labeled "NOV 3" (a history under 2 months old).
+        /// Labeled "NOV 3": a history under 2 months old.
         case days
-        /// A point at each month end, labeled "DEC", or "DEC 25" when the history is over a year long.
+        /// Labeled "DEC", or "DEC 25" when the history is over a year long.
         case months
     }
 
     let scale: Scale
-    /// Oldest first; the last one is now.
+    /// One per day with a usable round, oldest first; the last is the current index.
     let points: [PlayerSummaryCard.HandicapPoint]
     /// The first, middle and last points' dates ("Dec", "May", "Nov", shown in caps); fewer with fewer points.
     let labels: [String]
@@ -50,27 +51,21 @@ struct HandicapTrend: Equatable, Sendable {
     }
 
     /// The chart for a history (`HandicapManager.history`: the index after each day with a round, oldest first),
-    /// or nil without one: the card shows its hint (PC-HC-06). The scale follows the first point's age: under
-    /// `dailyMonths` the days themselves, else month ends from the first point's month (at most `maxMonths` back),
-    /// each the index of the last day by then. The current value is carried to now.
+    /// or nil without one: the card shows its hint (PC-HC-06). Each history point is plotted as it is (#284). Points
+    /// over `maxMonths` old are dropped; the newest of them, when there is one, starts the chart at the window's
+    /// start, since that was the index then (as HC-MG-09 windows it). The scale follows the first point's age:
+    /// days under `dailyMonths`, else months.
     static func make(_ history: [PlayerSummaryCard.HandicapPoint], now: Date, locale: Locale = .current,
                      calendar: Calendar = .current) -> HandicapTrend? {
         let history = history.filter { $0.date <= now }.sorted { $0.date < $1.date }
-        guard let first = history.first, let latest = history.last else { return nil }
-        // Calendar arithmetic is optional only in theory; a missing date leaves months (and no cap).
+        // Calendar arithmetic is optional only in theory; a missing date leaves no cap and months.
+        let windowStart = calendar.date(byAdding: .month, value: -maxMonths, to: now) ?? .distantPast
+        let before = history.last { $0.date < windowStart }
+        let points = (before.map { [PlayerSummaryCard.HandicapPoint(date: windowStart, index: $0.index)] } ?? [])
+            + history.filter { $0.date >= windowStart }
+        guard let first = points.first else { return nil }
         let isNew = calendar.date(byAdding: .month, value: -dailyMonths, to: now).map { first.date > $0 } == true
         let scale: Scale = isNew ? .days : .months
-        var points: [PlayerSummaryCard.HandicapPoint]
-        switch scale {
-        case .days:
-            points = history
-            if latest.date < now { points.append(.init(date: now, index: latest.index)) }
-        case .months:
-            let start = [calendar.date(byAdding: .month, value: -maxMonths, to: now)].compactMap(\.self).reduce(first.date, max)
-            points = monthEnds(from: start, to: now, calendar: calendar).compactMap { end in
-                history.last { $0.date <= end }.map { .init(date: end, index: $0.index) }
-            }
-        }
         let values = points.map(\.index)
         let labelled = points.count > 2 ? [points[0], points[points.count / 2], points[points.count - 1]]
             : (points.count == 2 ? [points[0], points[1]] : points)
@@ -80,17 +75,6 @@ struct HandicapTrend: Equatable, Sendable {
         return HandicapTrend(scale: scale, points: points, labels: labelled.map { $0.date.formatted(style) },
                              accessibilitySummary: summary(points, scale: scale, locale: locale, calendar: calendar),
                              gridlines: gridlines(low: values.reduce(.infinity, min), high: values.reduce(-.infinity, max)))
-    }
-
-    /// The last instant of every month from `start`'s month to `now`'s, oldest first; the current month's is `now`.
-    static func monthEnds(from start: Date, to now: Date, calendar: Calendar) -> [Date] {
-        var month = calendar.dateInterval(of: .month, for: start)?.start
-        var ends: [Date] = []
-        while let current = month, let next = calendar.date(byAdding: .month, value: 1, to: current), next <= now {
-            ends.append(next.addingTimeInterval(-1))
-            month = next
-        }
-        return ends + [now]
     }
 
     /// "Nov 3" for days; "Dec" for months, "Dec 25" over a year (PC-HC-02).

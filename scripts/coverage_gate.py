@@ -147,12 +147,15 @@ def target_summary(report: dict) -> Dict[str, float]:
     return {t["name"]: 100.0 * float(t.get("lineCoverage", 0)) for t in report.get("targets", [])}
 
 
-def format_text(report: dict, results: List[GroupResult]) -> str:
-    lines = ["Coverage by target:"]
+def format_text(report: dict, results: List[GroupResult], report_only: bool = False) -> str:
+    lines = []
+    if report_only:
+        lines.extend(["Partial-suite coverage (report only). Run scripts/build.sh test for the combined unit + UI coverage gate.", ""])
+    lines.append("Coverage by target:")
     for name, pct in sorted(target_summary(report).items()):
         lines.append(f"  {name:<32} {pct:6.2f} %")
     lines.append("")
-    lines.append("Coverage gate:")
+    lines.append("Coverage comparison (not gated):" if report_only else "Coverage gate:")
     for r in results:
         if r.problem:
             lines.append(f"  FAIL {r.group.name}: {r.problem}")
@@ -167,9 +170,11 @@ def format_text(report: dict, results: List[GroupResult]) -> str:
     return "\n".join(lines)
 
 
-def format_markdown(report: dict, results: List[GroupResult]) -> str:
+def format_markdown(report: dict, results: List[GroupResult], report_only: bool = False) -> str:
     """Table for the PR description (TS-CI-03)."""
     rows = ["| Coverage | Lines | Minimum | Result |", "|---|---|---|---|"]
+    if report_only:
+        rows[:0] = ["> Partial-suite coverage (report only). Run `scripts/build.sh test` for the combined unit + UI coverage gate.", ""]
     for r in results:
         if r.problem:
             rows.append(f"| {r.group.name} | {r.problem} | {r.group.minimum:g} % | ❌ |")
@@ -197,10 +202,10 @@ def main(argv: List[str]) -> int:
         groups = load_groups(json.load(f))
 
     results = evaluate(report, groups, args.root)
-    print(format_text(report, results))
+    print(format_text(report, results, report_only=args.report_only))
     if args.markdown:
         with open(args.markdown, "w") as f:
-            f.write(format_markdown(report, results))
+            f.write(format_markdown(report, results, report_only=args.report_only))
     if args.report_only:
         return EXIT_PASS
     return EXIT_PASS if all(r.passed for r in results) else EXIT_COVERAGE

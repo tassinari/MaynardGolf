@@ -3,7 +3,7 @@
 #
 #   scripts/build.sh test        unit + UI tests on one iPhone (iPhone 18 Pro), coverage gate,
 #                                String Catalog lint
-#   scripts/build.sh test-unit   unit tests only (coverage printed, not gated)
+#   scripts/build.sh test-unit   app + MaynardUI unit tests (coverage printed, not gated)
 #   scripts/build.sh test-ui     UI tests only (coverage printed, not gated)
 #   scripts/build.sh lint        build, then String Catalog lint only
 #   scripts/build.sh selftest    the build scripts' own unit tests
@@ -378,7 +378,7 @@ case "$command" in
         ;;
     test-unit)
         resolve_simulator
-        run_tests test-unit -only-testing:MaynardGolfTests; tests=$?
+        run_tests test-unit -only-testing:MaynardGolfTests -only-testing:MaynardUITests; tests=$?
         coverage test-unit --report-only
         summary "$tests" skip skip
         ;;

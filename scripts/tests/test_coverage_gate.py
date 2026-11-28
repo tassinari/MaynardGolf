@@ -63,8 +63,22 @@ class CoverageGateTests(unittest.TestCase):
                 self.assertIn("| v2 app code | target MaynardGolf.app is not in the report | 90 % | ❌ |", f.read())
 
     def test_report_only_never_fails(self):
-        code, _ = run("xccov-fail.json", "--report-only")
+        code, out = run("xccov-fail.json", "--report-only")
         self.assertEqual(code, coverage_gate.EXIT_PASS)
+        self.assertIn("Partial-suite coverage (report only)", out)
+        self.assertIn("scripts/build.sh test", out)
+        self.assertIn("Coverage comparison (not gated):", out)
+        self.assertNotIn("Coverage gate:", out)
+
+    def test_partial_suite_markdown_identifies_the_report_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "coverage.md")
+            run("xccov-fail.json", "--report-only", "--markdown", path)
+            with open(path) as f:
+                table = f.read()
+        self.assertTrue(table.startswith("> Partial-suite coverage (report only)."))
+        self.assertIn("`scripts/build.sh test`", table)
+        self.assertIn("60.0 % (120/200)", table)
 
     def test_writes_a_markdown_table_for_the_pr(self):
         with tempfile.TemporaryDirectory() as tmp:

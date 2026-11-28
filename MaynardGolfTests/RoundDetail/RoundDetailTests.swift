@@ -194,6 +194,23 @@ struct RoundDetailTests {
         #expect(model.sharedPDF != nil)
     }
 
+    /// The production delay also advances progress; the held renderer keeps this independent of PDF speed.
+    @Test func shareUsesTheProductionProgressDelay() async throws {
+        let round = try ModelFixtures.completedRound(players: [ModelFixtures.player("Mark", in: context)], in: context)
+        pdfRenderer.isHeld = true
+        let model = RoundDetailViewModel(roundID: round.id, rounds: rounds, courses: BundleCourseProvider(),
+                                         exporter: exporter(), progressDelay: .zero)
+        model.load()
+        let sharing = Task { await model.share() }
+        await until { model.shareState == .preparing(showsProgress: true) }
+        #expect(model.shareState == .preparing(showsProgress: true))
+        pdfRenderer.release()
+        await sharing.value
+        #expect(model.sharedPDF != nil)
+        model.finishSharing()
+        #expect(model.shareState == .idle && pdfFiles.files.isEmpty)
+    }
+
     /// RP-EX-03: a PDF that finishes after the screen has gone is removed, not presented.
     @Test func shareFinishingOffScreenCleansUp() async throws {
         pdfRenderer.isHeld = true // still rendering when the screen goes

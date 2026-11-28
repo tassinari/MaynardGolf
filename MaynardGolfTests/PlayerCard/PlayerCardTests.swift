@@ -677,6 +677,18 @@ struct HandicapTrendTests {
         #expect(trend.gridlines == [11, 12, 13])
     }
 
+    /// PC-HC-02: days apply strictly below two months; the exact boundary switches to month ends.
+    @Test(arguments: [-1.0, 0.0, 1.0])
+    func dailyScaleBoundary(offset: TimeInterval) throws {
+        let first = ago(HandicapTrend.dailyMonths, .month).addingTimeInterval(offset)
+        let trend = try #require(make([point(first, 12.0)]))
+        #expect(trend.scale == (offset > 0 ? .days : .months))
+        #expect(trend.points.count == (offset > 0 ? 2 : 3))
+        #expect(trend.points.allSatisfy { $0.date >= first && $0.index == 12.0 })
+        #expect(trend.points.last?.date == now)
+        #expect(trend.domain == 12...14)
+    }
+
     /// PC-HC-02: older than 2 months → month ends from the first point's month, each the last value by then.
     @Test func moreHistoryPlotsMonths() throws {
         let history = [point(ago(5, .month), 14.0), point(ago(3, .month), 12.0), point(ago(5, .day), 11.0)]

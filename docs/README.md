@@ -96,5 +96,17 @@ When a phase's status changes, update its row here in the same PR that changes i
 | X-20 | **Previews for every view.** Every SwiftUI view has `#Preview`s for every state and data variation it can show, plus Dark and AX3, built from shared preview data that mirrors the UI-test seeds ([testing-standards §3](requirements/testing-standards.md#3-visual-checks), TS-VS-01, 03…06). Every story with a view has this as an acceptance criterion. |
 | X-21 | **Documentation is part of done.** A feature isn't done until its documentation is written or updated: the requirement rows match what was built, new types and non-obvious methods have `///` doc comments citing their requirement IDs, `docs/data-model.drawio` follows model changes, and any new or changed script, tool, build step or asset pipeline is documented. Missing or stale documentation means the story or task is not done. Every story and task has this as an acceptance criterion. |
 
+## Data that leaves the device
+Everything the app stores is on the device and in the user's private iCloud database (13-icloud-sync). Besides Apple's
+own services (WeatherKit for the weather at tee off), only one feature sends anything out:
+
+| What | Where | When | Requirement |
+|----|----|----|----|
+| The name and location (latitude, longitude) of a course the golfer picked in Find course, from the course list on the device, and then that course's GolfCore id | GolfCore Course Data API (`api.golfcore.org`) | Only when the golfer taps a course in Find course, at most two requests, none when the answer is cached | 20-course-search CS-RT |
+
+Nothing about the golfer or their scores is sent; the course list itself ships with the app and is never downloaded
+(CS-DIR-03). The privacy policy (https://maynardgolf.tassinari.org/privacy, SET-AB-05) and the App Store privacy answers
+must say the same before release; neither is in this repository, so the owner updates them (#303).
+
 ## Deferred decisions
 - **New round player order:** whether the order players are selected in New round sets the play / leaderboard order. To be decided later; until then, columns follow selection order (`RoundEntry.cardPosition`).

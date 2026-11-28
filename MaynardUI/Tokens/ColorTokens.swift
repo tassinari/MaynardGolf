@@ -131,7 +131,7 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     /// Scores by Hole bars two over par: orange.
     case scoreBinDouble
     /// Scores by Hole's "+" bar (triple or worse, or double or worse on a hole with an eagle): red.
-    case scoreBinWorse
+    case scoreBinOther
     /// Chart legend labels (Scores by Hole): Gray 700, light gray in Dark.
     case chartLegend
     /// Latest Scores' best-round point (PC-LS-05).
@@ -378,7 +378,7 @@ public struct DSColors: Sendable {
     public var scoreBinPar: Color { Color(DSColorToken.scoreBinPar) }
     public var scoreBinBogey: Color { Color(DSColorToken.scoreBinBogey) }
     public var scoreBinDouble: Color { Color(DSColorToken.scoreBinDouble) }
-    public var scoreBinWorse: Color { Color(DSColorToken.scoreBinWorse) }
+    public var scoreBinOther: Color { Color(DSColorToken.scoreBinOther) }
     public var chartLegend: Color { Color(DSColorToken.chartLegend) }
     public var bestScoreMarker: Color { Color(DSColorToken.bestScoreMarker) }
     // MARK: Imagery: over photos and glass, the same in both appearances (DS-DM-05)

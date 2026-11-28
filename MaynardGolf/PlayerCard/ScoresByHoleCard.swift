@@ -70,8 +70,8 @@ struct ScoresByHoleCard: View {
         .accessibilityIdentifier("playerCard.scoresByHole.hole.\(hole.number)")
     }
 
-    /// Eagle / Birdie / Par / Bogey / Double / Worse swatches (PC-SH-05), wrapping onto more rows when they don't fit.
-    /// Each cell already reads its scores, so VoiceOver skips it.
+    /// A swatch for each colour on screen (`ScoresByHole.legend`: Eagle / Birdie / Par / Bogey / Double / Other, PC-SH-05),
+    /// wrapping onto more rows when they don't fit. Each cell already reads its scores, so VoiceOver skips it.
     private var legend: some View {
         FlowLayout(spacing: DSSpacing.s) { legendItems }
         .dsFont(.caption)
@@ -79,19 +79,24 @@ struct ScoresByHoleCard: View {
         .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var legendItems: some View {
-        swatch(.eagle, Text(verbatim: ScoreFormatter.ScoreName.eagle.title))
-        swatch(.birdie, Text(verbatim: ScoreFormatter.ScoreName.birdie.title))
-        swatch(.par, Text(verbatim: ScoreFormatter.ScoreName.par.title))
-        swatch(.bogey, Text(verbatim: ScoreFormatter.ScoreName.bogey.title))
-        swatch(.double, Text(verbatim: ScoreFormatter.ScoreName.double.title))
-        swatch(.worse, Text("Worse", comment: "Player card, Scores by Hole: the legend for the + bar, scores worse than the bars before it (triple bogey or worse, or double bogey or worse on a hole with an eagle)."))
+    private var legendItems: some View {
+        ForEach(scores.legend, id: \.self) { toPar in
+            HStack(spacing: DSSpacing.xs) {
+                RoundedRectangle(cornerRadius: 3).fill(Self.color(toPar)).frame(width: 10, height: 10)
+                Self.title(toPar)
+            }
+        }
     }
 
-    private func swatch(_ toPar: ScoresByHole.ToPar, _ label: Text) -> some View {
-        HStack(spacing: DSSpacing.xs) {
-            RoundedRectangle(cornerRadius: 3).fill(Self.color(toPar)).frame(width: 10, height: 10)
-            label
+    /// The legend's label: MaynardUI's score name, or "Other" for the + bar.
+    private static func title(_ toPar: ScoresByHole.ToPar) -> Text {
+        switch toPar {
+        case .eagle: Text(verbatim: ScoreFormatter.ScoreName.eagle.title)
+        case .birdie: Text(verbatim: ScoreFormatter.ScoreName.birdie.title)
+        case .par: Text(verbatim: ScoreFormatter.ScoreName.par.title)
+        case .bogey: Text(verbatim: ScoreFormatter.ScoreName.bogey.title)
+        case .double: Text(verbatim: ScoreFormatter.ScoreName.double.title)
+        case .other: Text("Other", comment: "Player card, Scores by Hole: the legend for the + bar, the scores beyond the bars before it (triple bogey or worse, or double bogey or worse on a hole with an eagle).")
         }
     }
 
@@ -103,7 +108,7 @@ struct ScoresByHoleCard: View {
         case .par: Color.ds.scoreBinPar
         case .bogey: Color.ds.scoreBinBogey
         case .double: Color.ds.scoreBinDouble
-        case .worse: Color.ds.scoreBinWorse
+        case .other: Color.ds.scoreBinOther
         }
     }
 }

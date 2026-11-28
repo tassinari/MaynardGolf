@@ -61,7 +61,7 @@ struct ColorTokenTests {
         (.onScoreNamePar, "#1D1D1F", "#1D1D1F"), (.scoreNameOver, "#0071E3", "#0071E3"), (.teeBlue, "#0071E3", "#0071E3"),
         (.teeWhite, "#FFFFFF", "#FFFFFF"), (.teeYellow, "#F2C94C", "#F2C94C"), (.teeRed, "#E5352B", "#E5352B"),
         (.teeWhiteRing, "#C7C7CC", "#C7C7CC"), (.scoreBinEagle, "#AF52DE", "#AF52DE"), (.scoreBinBirdie, "#0071E3", "#5AA9F5"), (.scoreBinPar, "#34C759", "#34C759"),
-        (.scoreBinBogey, "#FFCC00", "#FFCC00"), (.scoreBinDouble, "#FF9F0A", "#FF9F0A"), (.scoreBinWorse, "#E5352B", "#E5352B"), (.chartLegend, "#424245", "#D1D1D6"),
+        (.scoreBinBogey, "#FFCC00", "#FFCC00"), (.scoreBinDouble, "#FF9F0A", "#FF9F0A"), (.scoreBinOther, "#E5352B", "#E5352B"), (.chartLegend, "#424245", "#D1D1D6"),
         (.bestScoreMarker, "#FF9F0A", "#FF9F0A"), (.compactTitle, "#000000", "#F5F5F7"), (.controlShadow, "#000000", "#000000"),
         (.swatchRing, "#FFFFFF", "#000000"), (.placeholderTurf, "#507A07", "#507A07"), (.placeholderTurfStripe, "#416308", "#416308"),
         (.placeholderSand, "#FFCF85", "#FFCF85"), (.playerLake, "#0071E3", "#0071E3"), (.playerSand, "#FFCF85", "#FFCF85"),

@@ -86,7 +86,7 @@ struct ColorAccessorTests {
         (Color.ds.scoreBinPar, .scoreBinPar),
         (Color.ds.scoreBinBogey, .scoreBinBogey),
         (Color.ds.scoreBinDouble, .scoreBinDouble),
-        (Color.ds.scoreBinWorse, .scoreBinWorse),
+        (Color.ds.scoreBinOther, .scoreBinOther),
         (Color.ds.chartLegend, .chartLegend),
         (Color.ds.bestScoreMarker, .bestScoreMarker),
         (Color.ds.compactTitle, .compactTitle),

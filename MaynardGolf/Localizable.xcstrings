@@ -941,11 +941,14 @@
     "Options" : {
       "comment" : "Settings section title."
     },
+    "Other" : {
+      "comment" : "Player card, Scores by Hole: the legend for the + bar, the scores beyond the bars before it (triple bogey or worse, or double bogey or worse on a hole with an eagle)."
+    },
     "Out" : {
       "comment" : "Scorecard: the front nine's total, shown in caps."
     },
     "Par" : {
-      "comment" : "Player card, Scores by Hole: the legend for bars of par scores.\nScorecard column title, shown in caps."
+      "comment" : "Scorecard column title, shown in caps."
     },
     "Par %lld" : {
       "comment" : "Player card, Scores by Hole: a hole's par, e.g. 'Par 4'.\nPlayers sheet: the hole's par under its title, e.g. 'Par 4'. Shown in caps.\nRound detail: the round's par, e.g. 'Par 72'. Shown in caps."
@@ -1355,9 +1358,6 @@
     },
     "Weather data" : {
       "comment" : "Settings: the weather attribution row."
-    },
-    "Worse" : {
-      "comment" : "Player card, Scores by Hole: the legend for the + bar, scores worse than the bars before it (triple bogey or worse, or double bogey or worse on a hole with an eagle)."
     },
     "Write to %@ to send feedback." : {
       "comment" : "Settings: alert message when there's no way to send mail; the argument is the support address."

@@ -157,6 +157,9 @@ This is the required architecture for all v2 code.
   `GolfCoreCourseRatingProvider` with `CourseRatingCache`, and `MockCourseRatingProvider`
   (`-uiTestMockCourseRatings`; a UI test without it gets `fail`). **No API key is sent**: the marked spot in
   `GolfCoreCourseRatingProvider.get` is where the owner adds it, from the gitignored `Config/Secrets.xcconfig`.
+  Find course is here too (#301): `FindCourseView` / `FindCourseViewModel` (search, the activity view, the tee and rating
+  sheets) and the pure `CourseEntry` (`ManualCourseEntry`, `ManualTee`, `TeeSheet`, `TeeSwatch`, 100 %); its sheets save
+  the course and hand it to Add score through `OutsideCourseHandoff`.
 - `tools/frame-hole-cameras.py`: frames the hole cameras so tee boxes, approach shots and pins clear the controls
   (HM-CAM-02, #186); then re-cut with `cut-course-map.py`. The course master isn't in the repository.
 - `Simulation/`: GPX files for Xcode's Simulate Location menu, one per hole tee, green and tee-to-green walk, plus

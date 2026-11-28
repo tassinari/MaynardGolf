@@ -84,15 +84,16 @@ Entered by the user in Add course (19-handicap-screen) so scores played there co
 |----|----------|------|------|
 | DM-OC-01 | `id` | `UUID` = `UUID()` | Not unique-constrained (CloudKit). |
 | DM-OC-02 | `name` | `String` = "" | Trimmed, 1–60 characters; otherwise `invalidCourseName`. |
-| DM-OC-03 | Unique name | | `OutsideScoreRepository.addCourse` refuses a name another course already has, ignoring case and surrounding spaces (`duplicateCourseName`). The store has no unique constraint (DM-SC-08): a sync conflict that brings in two with the same name keeps both, listed oldest first. |
+| DM-OC-03 | Unique name and tee | | A course is **one tee** of one course: `OutsideScoreRepository.addCourse` refuses a **name and tee** another course already has together, each ignoring case and surrounding spaces (`duplicateCourseName`, `OutsideScoreRules.sameCourse`); the same name with another tee is another course (#296). The store has no unique constraint (DM-SC-08): a sync conflict that brings in two the same keeps both, listed oldest first. |
 | DM-OC-04 | `courseRating` | `Double` = 72.0 | The 18-hole course rating, 50.0…85.0 with at most one decimal, stored rounded to one (`ratingOutOfRange`). |
 | DM-OC-05 | `slope` | `Int` = 113 | 55…155, the WHS range (`slopeOutOfRange`). |
 | DM-OC-06 | `createdAt` | `Date` = `.now` | The injected clock's time on insert. Breaks ties in ordering. |
-| DM-OC-07 | `scores` | `[OutsideScore]?` | `@Relationship(deleteRule: .nullify, inverse: \OutsideScore.course)`. Courses aren't deleted from the UI in 1.2; a deleted course leaves its scores (DM-OS-06). |
-| DM-OC-08 | Queries | | `courses()`: A–Z by name (case- and diacritic-insensitive), then oldest first. |
+| DM-OC-07 | `scores` | `[OutsideScore]?` | `@Relationship(deleteRule: .nullify, inverse: \OutsideScore.course)`. `deleteCourse(_:)` deletes a course permanently in one save (swiped away on Add score, HS-AS-04): its scores stay, their `course` set to nil explicitly, with the values they copied (DM-OS-06); a failed save rolls back (#296). |
+| DM-OC-08 | Queries | | `courses()`: A–Z by name, then by tee (case- and diacritic-insensitive), then oldest first. |
+| DM-OC-09 | `teeName` | `String` = "" | The tee played, as the scorecard or GolfCore names it ("White", "Championship"), trimmed, at most 30 characters (`invalidTeeName`); empty means unknown. Shown as "{tee} tees". Set when the course is added: from the tee sheet, the rating sheet or Add course (19-handicap-screen HS-FC, HS-AC), never edited (#296). |
 
 ### 3.5 OutsideScore (one score posted from an outside course, #252)
-A gross total only: no hole-by-hole card and no tee (an outside course has one rating and slope).
+A gross total only: no hole-by-hole card. Its course is one tee, so the rating and slope are that tee's.
 | ID | Property | Type | Rule |
 |----|----------|------|------|
 | DM-OS-01 | `id` | `UUID` = `UUID()` | Not unique-constrained (CloudKit). |
@@ -100,11 +101,11 @@ A gross total only: no hole-by-hole card and no tee (an outside course has one r
 | DM-OS-03 | `holeCountRaw` | `Int` = 18 | `HoleCount` raw value; exposed as `holeCount`, an unknown value reads as `.nine` (DM-EN-05). |
 | DM-OS-04 | `playedOn` | `Date` = `.now` | The **calendar day** played, not an instant: stored as 12:00 UTC on the date the user's calendar shows (`OutsideScoreRules.storedDay`), and read back and shown only through `OutsideScoreRules.dayCalendar` (the user's calendar system in UTC). Local midnight would read as the day before anywhere west of where it was saved (a synced device, or after travel). "Today" comes from the injected clock in the repository's calendar, `Calendar.autoupdatingCurrent` by default, so it follows a time zone change without relaunching; a later day is refused (`futureDate`). |
 | DM-OS-05 | `createdAt` | `Date` = `.now` | The injected clock's time on insert. |
-| DM-OS-06 | `courseName`, `courseRating`, `slope` | `String` = "", `Double` = 72.0, `Int` = 113 | **Copied from the course when the score is saved**, so a later change to the course, or its deletion, never changes this score's differential, and the score still has a name to show. |
+| DM-OS-06 | `courseName`, `teeName`, `courseRating`, `slope` | `String` = "", `String` = "", `Double` = 72.0, `Int` = 113 | **Copied from the course when the score is saved**, so a later change to the course, or its deletion, never changes this score's differential, and the score still has a name to show. |
 | DM-OS-07 | Queries | | `scores(for:)`: a player's scores, newest `playedOn` first, then newest `createdAt`. |
 | DM-OS-08 | `player`, `course` | `Player?`, `OutsideCourse?` | Inverses of `Player.outsideScores` and `OutsideCourse.scores`; `course` is nil once the course is gone. |
 | DM-OS-09 | Delete | | `delete(_:)` removes the score permanently in one save: there's no Trash for outside scores (no round to restore). |
-| DM-OS-10 | Repository | `OutsideScoreRepository` | Protocol on `AppDependencies.outsideScores` with a SwiftData implementation on the main context: `courses()`, `addCourse(name:courseRating:slope:)`, `scores(for:)`, `addScore(for:course:gross:holeCount:playedOn:)`, `delete(_:)`, `changes()`. Every write validates first and rolls back with `discardChanges()` on a failed save (DM-SC-06); `-uiTestFailPersistence` fails its saves too. Inserts and deletes reach observers on the shared change stream (DM-SC-09). |
+| DM-OS-10 | Repository | `OutsideScoreRepository` | Protocol on `AppDependencies.outsideScores` with a SwiftData implementation on the main context: `courses()`, `addCourse(name:teeName:courseRating:slope:)`, `deleteCourse(_:)`, `scores(for:)`, `addScore(for:course:gross:holeCount:playedOn:)`, `delete(_:)`, `changes()`. Every write validates first and rolls back with `discardChanges()` on a failed save (DM-SC-06); `-uiTestFailPersistence` fails its saves too. Inserts and deletes reach observers on the shared change stream (DM-SC-09). |
 
 ## 4. Values and enums stored in models
 | ID | Type | Fields / cases | Rule |
@@ -203,10 +204,10 @@ Trash regression tests (#224) cover completed/unfinished records, duplicate ids,
 |----|------|
 | DM-TS-70 | `OutsideScoreRules` (100 %): names trimmed, empty / 61 characters refused, same name ignoring case and spaces; rating 50.0 / 85.0 accepted, 49.9 / 85.1 / two decimals / NaN / infinity refused; slope 55 / 155 accepted, 54 / 156 refused; gross bounds per hole count; `playedOn` is the day at noon UTC, reads back as the same date from UTC−11 to UTC+14, keeps the calendar system, uses the user's today, and tomorrow is refused. |
 | DM-TS-71 | Model defaults and the hole-count fallback; snapshots copy every field. |
-| DM-TS-72 | `addCourse` validates, stamps the clock and refuses a duplicate name; `courses()` order, including a synced duplicate. |
-| DM-TS-73 | `addScore` validates, links player and course, copies name / rating / slope and stores the day; the copies survive a course change and deletion; `scores(for:)` order. |
+| DM-TS-72 | `addCourse` validates (name, tee, rating, slope), stamps the clock and refuses a duplicate name and tee while allowing another tee; `courses()` order by name then tee, including a synced duplicate. |
+| DM-TS-73 | `addScore` validates, links player and course, copies name / tee / rating / slope and stores the day; the copies survive a course change and deletion; `scores(for:)` order. |
 | DM-TS-74 | Deleting a score is permanent and leaves the course; deleting a player deletes their scores only; a player delete whose save fails rolls back with the scores and the course intact (DM-RL-06). |
-| DM-TS-75 | A failed save (injected) rolls back an added course, an added score and a delete. |
+| DM-TS-75 | A failed save (injected) rolls back an added course, an added score, a score delete and a course delete. `deleteCourse` keeps the course's scores with their copied name, tee, rating and slope (#296). |
 | DM-TS-76 | Adding a course, posting and deleting a score each publish on the change stream; the `outsideScores` fixture has what its name says. |
 
 ### 9.6 Course data

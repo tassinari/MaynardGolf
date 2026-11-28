@@ -77,34 +77,50 @@ enum TeeSheet {
     struct Row: Equatable, Identifiable, Sendable {
         let layout: String?
         let tee: RatedTee
-        /// The tee name saved on the course (DM-OC-09): the tee's name, with "(Men)" or "(Women)" when the layout rates
-        /// the same name for both, so the two stay two courses (DM-OC-03).
+        /// The tee name saved on the course (DM-OC-09), unique in its layout so no two rows share a saved course
+        /// (DM-OC-03): the tee's name, or, when the layout lists the name more than once, the name with its gender
+        /// ("White (Women)") or, without a gender that tells it apart, its numbers ("White 70.8/130").
         let savedTeeName: String
         /// "White tees".
         let title: String
-        /// "70.8/130", with " · Women" when the layout rates the same name for both.
+        /// "70.8/130", with " · Women" when the gender tells the row apart from another with the same name.
         let detail: String
         let swatch: TeeSwatch
 
-        var id: String { "\(layout ?? "")|\(savedTeeName)|\(tee.rating)|\(tee.slope)" }
+        var id: String { "\(layout ?? "")|\(savedTeeName)" }
     }
 
     static func sections(_ layouts: [RatedLayout], locale: Locale = .current) -> [Section] {
         layouts.map { layout in
-            // Tee names this layout rates for both men and women.
-            let forBoth = Set(Dictionary(grouping: layout.tees, by: { CourseDirectory.normalize($0.name) })
-                .filter { Set($0.value.compactMap(\.gender)).count > 1 }.keys)
-            let rows = layout.tees.map { tee -> Row in
-                let both = forBoth.contains(CourseDirectory.normalize(tee.name))
-                let gender = both ? tee.gender.map(genderName) : nil
+            // Exact duplicates (GolfCore doesn't de-duplicate) are one tee (#310's review).
+            var seen = Set<RatedTee>()
+            let tees = layout.tees.filter { seen.insert(RatedTee(name: CourseDirectory.normalize($0.name), gender: $0.gender,
+                                                                 rating: $0.rating, slope: $0.slope)).inserted }
+            let rows = tees.map { tee -> Row in
+                let sameName = tees.filter { CourseDirectory.normalize($0.name) == CourseDirectory.normalize(tee.name) }
                 let numbers = AddOutsideScoreViewModel.ratingAndSlope(rating: tee.rating, slope: tee.slope, locale: locale)
-                let saved = gender.map { String(localized: "\(tee.name) (\($0))", comment: "A tee saved for one gender when the course rates it for both, e.g. 'White (Women)'.") } ?? tee.name
-                return Row(layout: layout.name, tee: tee, savedTeeName: String(saved.prefix(OutsideScoreRules.maximumTeeLength)),
+                // The gender tells the row apart only when no other tee with this name has the same (or no) gender.
+                let gender = sameName.count > 1 && tee.gender != nil && sameName.filter({ $0.gender == tee.gender }).count == 1
+                    ? tee.gender.map(genderName) : nil
+                let suffix: String? = sameName.count == 1 ? nil : gender ?? numbers
+                return Row(layout: layout.name, tee: tee, savedTeeName: savedName(tee.name, suffix: suffix, isGender: gender != nil),
                            title: AddOutsideScoreViewModel.tees(tee.name),
                            detail: gender.map { "\(numbers) · \($0)" } ?? numbers, swatch: TeeSwatch(teeName: tee.name))
             }
             return Section(title: layout.name, rows: rows)
         }
+    }
+
+    /// The tee name to save: `name`, or with `suffix` ("White (Women)", "White 70.8/130"), within
+    /// `OutsideScoreRules.maximumTeeLength` by shortening the name, never the suffix, so it stays unique.
+    static func savedName(_ name: String, suffix: String?, isGender: Bool) -> String {
+        let limit = OutsideScoreRules.maximumTeeLength
+        guard let suffix else { return String(name.prefix(limit)) }
+        let tail = isGender ? " (\(suffix))" : " \(suffix)"
+        let base = String(name.prefix(max(0, limit - tail.count))).trimmingCharacters(in: .whitespaces)
+        return isGender
+            ? String(localized: "\(base) (\(suffix))", comment: "A tee saved for one gender when the course rates it for both, e.g. 'White (Women)'.")
+            : base + tail
     }
 
     static func genderName(_ gender: TeeGender) -> String {

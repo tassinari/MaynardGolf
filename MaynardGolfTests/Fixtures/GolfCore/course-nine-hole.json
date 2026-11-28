@@ -1,0 +1,214 @@
+{
+  "slug": "nine-hole-us",
+  "name": "Nine Hole Links",
+  "url": "https://www.golfcore.org/courses/pine-valley-golf-club-us/",
+  "city": "Pine Valley",
+  "region": "New Jersey",
+  "country": "us",
+  "lat": 39.792023,
+  "lng": -74.972229,
+  "hole_count": 9,
+  "par_total": 70,
+  "timezone": "America/New_York",
+  "coverage": {
+    "contours": true,
+    "traced": true,
+    "scorecard": true,
+    "rated": true,
+    "wind": true
+  },
+  "app_url": "https://www.golfcore.app/courses/pine-valley-golf-club-us?ref=golfcore.org",
+  "layouts": [
+    {
+      "name": null,
+      "par": 35,
+      "yards": 3100,
+      "holes": [
+        {
+          "position": 1,
+          "par": 4,
+          "stroke_index": 1,
+          "yards": 380
+        },
+        {
+          "position": 2,
+          "par": 4,
+          "stroke_index": 2,
+          "yards": 380
+        },
+        {
+          "position": 3,
+          "par": 4,
+          "stroke_index": 3,
+          "yards": 380
+        },
+        {
+          "position": 4,
+          "par": 4,
+          "stroke_index": 4,
+          "yards": 380
+        },
+        {
+          "position": 5,
+          "par": 4,
+          "stroke_index": 5,
+          "yards": 380
+        },
+        {
+          "position": 6,
+          "par": 4,
+          "stroke_index": 6,
+          "yards": 380
+        },
+        {
+          "position": 7,
+          "par": 4,
+          "stroke_index": 7,
+          "yards": 380
+        },
+        {
+          "position": 8,
+          "par": 4,
+          "stroke_index": 8,
+          "yards": 380
+        },
+        {
+          "position": 9,
+          "par": 4,
+          "stroke_index": 9,
+          "yards": 380
+        }
+      ],
+      "tees": [
+        {
+          "name": "White",
+          "gender": "M",
+          "yards": 6500,
+          "par": 72,
+          "rating": 34.8,
+          "slope": 118,
+          "holes": [
+            {
+              "position": 1,
+              "par": 4,
+              "stroke_index": 1,
+              "yards": 380
+            },
+            {
+              "position": 2,
+              "par": 4,
+              "stroke_index": 2,
+              "yards": 380
+            },
+            {
+              "position": 3,
+              "par": 4,
+              "stroke_index": 3,
+              "yards": 380
+            },
+            {
+              "position": 4,
+              "par": 4,
+              "stroke_index": 4,
+              "yards": 380
+            },
+            {
+              "position": 5,
+              "par": 4,
+              "stroke_index": 5,
+              "yards": 380
+            },
+            {
+              "position": 6,
+              "par": 4,
+              "stroke_index": 6,
+              "yards": 380
+            },
+            {
+              "position": 7,
+              "par": 4,
+              "stroke_index": 7,
+              "yards": 380
+            },
+            {
+              "position": 8,
+              "par": 4,
+              "stroke_index": 8,
+              "yards": 380
+            },
+            {
+              "position": 9,
+              "par": 4,
+              "stroke_index": 9,
+              "yards": 380
+            }
+          ]
+        },
+        {
+          "name": "Red",
+          "gender": "F",
+          "yards": 6500,
+          "par": 72,
+          "rating": 35.6,
+          "slope": 121,
+          "holes": [
+            {
+              "position": 1,
+              "par": 4,
+              "stroke_index": 1,
+              "yards": 380
+            },
+            {
+              "position": 2,
+              "par": 4,
+              "stroke_index": 2,
+              "yards": 380
+            },
+            {
+              "position": 3,
+              "par": 4,
+              "stroke_index": 3,
+              "yards": 380
+            },
+            {
+              "position": 4,
+              "par": 4,
+              "stroke_index": 4,
+              "yards": 380
+            },
+            {
+              "position": 5,
+              "par": 4,
+              "stroke_index": 5,
+              "yards": 380
+            },
+            {
+              "position": 6,
+              "par": 4,
+              "stroke_index": 6,
+              "yards": 380
+            },
+            {
+              "position": 7,
+              "par": 4,
+              "stroke_index": 7,
+              "yards": 380
+            },
+            {
+              "position": 8,
+              "par": 4,
+              "stroke_index": 8,
+              "yards": 380
+            },
+            {
+              "position": 9,
+              "par": 4,
+              "stroke_index": 9,
+              "yards": 380
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

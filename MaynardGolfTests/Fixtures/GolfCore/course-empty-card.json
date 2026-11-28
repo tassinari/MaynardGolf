@@ -1,0 +1,40 @@
+{
+  "slug": "empty-card-us",
+  "name": "Empty Card Golf Club",
+  "url": "https://www.golfcore.org/courses/pine-valley-golf-club-us/",
+  "city": "Pine Valley",
+  "region": "New Jersey",
+  "country": "us",
+  "lat": 39.792023,
+  "lng": -74.972229,
+  "hole_count": 18,
+  "par_total": 70,
+  "timezone": "America/New_York",
+  "coverage": {
+    "contours": true,
+    "traced": true,
+    "scorecard": true,
+    "rated": true,
+    "wind": true
+  },
+  "app_url": "https://www.golfcore.app/courses/pine-valley-golf-club-us?ref=golfcore.org",
+  "layouts": [
+    {
+      "name": null,
+      "par": null,
+      "yards": null,
+      "holes": [],
+      "tees": [
+        {
+          "name": "White",
+          "gender": "M",
+          "yards": 6500,
+          "par": 72,
+          "rating": 71.4,
+          "slope": 128,
+          "holes": []
+        }
+      ]
+    }
+  ]
+}

@@ -132,8 +132,8 @@ public struct NumberChip: View {
 
 /// A player's gross score on a `RoundRow` (DS-CH-08), in one of the row's layouts (`Style`, chosen by
 /// `RoundRow.ChipLayout`): a tile with the first name over the score for three or four players, or a wide chip
-/// with the avatar, the name and the score for one or two (the All rounds — variation board, iPhone C). The
-/// round's lowest gross gets `chipHighlight` in place of `chipFill`; the solo chip has no fill.
+/// with the avatar, the name and the score for one or two (the All rounds — variation board, iPhone C). Every chip
+/// has the same `chipFill`: none is highlighted.
 public struct PlayerScoreChip: View {
     /// How the chip is drawn.
     public enum Style: Sendable, Equatable, CaseIterable {
@@ -141,28 +141,23 @@ public struct PlayerScoreChip: View {
         case tile
         /// `tile`, as wide as the name: for wrapping at accessibility sizes, so no name is cut off (DS-TY-06).
         case tileFitting
-        /// One player: 44 pt avatar, name and a 22 pt score across the row, no fill.
-        case solo
-        /// Two players: `solo`'s chip on a fill with a 20 pt score; the two share the row.
-        case split
+        /// One or two players: 44 pt avatar, name and a 20 pt score, half the row.
+        case wide
 
         /// Whether the chip shows the avatar and spans its share of the row.
-        public var isWide: Bool { self == .solo || self == .split }
+        public var isWide: Bool { self == .wide }
     }
 
     private let name: String
     private let score: Int
-    private let isLowest: Bool
     private let style: Style
     private let color: PlayerPalette
     private let photo: UIImage?
 
     /// `color` and `photo` draw the avatar on the wide styles; tiles have none.
-    public init(name: String, score: Int, isLowest: Bool = false, style: Style = .tile,
-                color: PlayerPalette = .moss, photo: UIImage? = nil) {
+    public init(name: String, score: Int, style: Style = .tile, color: PlayerPalette = .moss, photo: UIImage? = nil) {
         self.name = name
         self.score = score
-        self.isLowest = isLowest
         self.style = style
         self.color = color
         self.photo = photo
@@ -176,8 +171,6 @@ public struct PlayerScoreChip: View {
         .accessibilityLabel(Text(verbatim: Self.accessibilityLabel(name: name, score: score)))
     }
 
-    private var fill: Color { isLowest ? Color.ds.chipHighlight : Color.ds.chipFill }
-
     private var tile: some View {
         VStack(spacing: 1) {
             Text(verbatim: name).dsFont(.caption).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(style == .tile ? 0.8 : 1)
@@ -187,7 +180,7 @@ public struct PlayerScoreChip: View {
         .padding(.vertical, DSSpacing.xs)
         .padding(.horizontal, DSSpacing.xxs)
         .frame(minWidth: 0, maxWidth: style == .tile ? 70 : nil)
-        .background(RoundedRectangle(cornerRadius: DSRadius.chipTile, style: .continuous).fill(fill))
+        .background(RoundedRectangle(cornerRadius: DSRadius.chipTile, style: .continuous).fill(Color.ds.chipFill))
     }
 
     private var wide: some View {
@@ -195,15 +188,14 @@ public struct PlayerScoreChip: View {
             PlayerAvatar(name: name, color: color, photo: photo, size: .m)
             Text(verbatim: name).dsFont(.bodyEmphasized).lineLimit(1).minimumScaleFactor(0.8) // DS-TY-06
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: "\(score)").dsFont(style == .solo ? .dateDay : .chipScoreWide)
+            Text(verbatim: "\(score)").dsFont(.chipScoreWide)
         }
         .foregroundStyle(Color.ds.textPrimary)
         .padding(.leading, DSSpacing.xs)
         .padding(.trailing, DSSpacing.ml)
         .padding(.vertical, DSSpacing.xs)
         .frame(maxWidth: .infinity, minHeight: 56)
-        .background(RoundedRectangle(cornerRadius: DSRadius.chipTile, style: .continuous)
-            .fill(style == .solo ? Color.clear : fill))
+        .background(RoundedRectangle(cornerRadius: DSRadius.chipTile, style: .continuous).fill(Color.ds.chipFill))
     }
 
     /// "{name}, {score}".

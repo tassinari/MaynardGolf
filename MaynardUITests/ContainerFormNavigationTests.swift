@@ -40,23 +40,24 @@ struct DisplayFormattingTests {
         #expect(DisplayFormatting.roundDate(day, calendar: utc, locale: Locale(identifier: "de_DE")) == "1. Juni")
     }
 
-    /// DS-CH-08: the lowest gross is highlighted, every tie with it; nothing on a solo or empty row.
-    @Test func lowestScores() {
-        let a = UUID(), b = UUID(), c = UUID()
-        #expect(RoundRow.lowestScoreIDs([.init(id: a, name: "A", score: 80), .init(id: b, name: "B", score: 77), .init(id: c, name: "C", score: 79)]) == [b])
-        #expect(RoundRow.lowestScoreIDs([.init(id: a, name: "A", score: 77), .init(id: b, name: "B", score: 77)]) == [a, b])
-        #expect(RoundRow.lowestScoreIDs([.init(id: a, name: "A", score: 41)]).isEmpty)
-        #expect(RoundRow.lowestScoreIDs([]).isEmpty)
+    /// DS-CN-04: chips run from the lowest gross on the left to the highest; equal scores keep round order.
+    @Test func chipsRunLowestFirst() {
+        let a = UUID(), b = UUID(), c = UUID(), d = UUID()
+        let ordered = RoundRow.ordered([.init(id: a, name: "A", score: 80), .init(id: b, name: "B", score: 77),
+                                        .init(id: c, name: "C", score: 80), .init(id: d, name: "D", score: 79)])
+        #expect(ordered.map(\.id) == [b, d, a, c])
+        #expect(RoundRow.ordered([.init(id: a, name: "A", score: 41)]).map(\.id) == [a])
+        #expect(RoundRow.ordered([]).isEmpty)
     }
 
-    /// DS-CN-04: one player is a solo chip, two split the row, three and four keep the tiles.
-    @Test(arguments: [(0, RoundRow.ChipLayout.tiles), (1, .solo), (2, .split), (3, .tiles), (4, .tiles)])
+    /// DS-CN-04: one or two players get the wide chips, three and four the tiles.
+    @Test(arguments: [(0, RoundRow.ChipLayout.tiles), (1, .wide), (2, .wide), (3, .tiles), (4, .tiles)])
     func chipLayout(players: Int, layout: RoundRow.ChipLayout) {
         #expect(RoundRow.ChipLayout.forPlayers(players) == layout)
     }
 
-    /// DS-CH-08: only the solo and split chips are wide, with an avatar.
-    @Test(arguments: [(PlayerScoreChip.Style.tile, false), (.tileFitting, false), (.solo, true), (.split, true)])
+    /// DS-CH-08: only the wide chip shows an avatar.
+    @Test(arguments: [(PlayerScoreChip.Style.tile, false), (.tileFitting, false), (.wide, true)])
     func wideChipStyles(style: PlayerScoreChip.Style, isWide: Bool) {
         #expect(style.isWide == isWide)
     }

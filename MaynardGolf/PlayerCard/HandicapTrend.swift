@@ -59,7 +59,7 @@ struct HandicapTrend: Equatable, Sendable {
                      calendar: Calendar = .current) -> HandicapTrend? {
         let history = history.filter { $0.date <= now }.sorted { $0.date < $1.date }
         // Calendar arithmetic is optional only in theory; a missing date leaves no cap and months.
-        let windowStart = calendar.date(byAdding: .month, value: -maxMonths, to: now) ?? .distantPast
+        let windowStart = [calendar.date(byAdding: .month, value: -maxMonths, to: now)].compactMap(\.self).reduce(.distantPast, max)
         let before = history.last { $0.date < windowStart }
         let points = (before.map { [PlayerSummaryCard.HandicapPoint(date: windowStart, index: $0.index)] } ?? [])
             + history.filter { $0.date >= windowStart }

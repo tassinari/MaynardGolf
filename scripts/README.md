@@ -12,7 +12,7 @@ and the macOS system Python 3 (standard library only; nothing to install). `rele
 
 ```sh
 scripts/build.sh test        # self-tests, unit + UI tests on iPhone 18 Pro, coverage gate, lint
-scripts/build.sh test-unit   # unit tests only; coverage is printed, not gated
+scripts/build.sh test-unit   # MaynardGolfTests + MaynardUITests; coverage is printed, not gated
 scripts/build.sh test-ui     # UI tests only; coverage is printed, not gated
 scripts/build.sh lint        # build, then String Catalog lint only
 scripts/build.sh selftest    # this folder's own unit tests
@@ -145,6 +145,9 @@ The gate's rules. Each group names an xccov target, a minimum percentage and `in
   after resolving symlinks, so a path mismatch can't pass at 0/0 lines.
 
 Coverage counts unit and UI tests together, which is why only `test` is gated.
+`test-unit` includes both the app and design-system unit targets. Its report and `test-ui`'s report
+are labeled partial-suite coverage: neither can establish whether the combined coverage gate passes.
+Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage table.
 
 ## Other scripts
 - `coverage_gate.py REPORT.json [--config] [--root] [--markdown FILE] [--report-only]`

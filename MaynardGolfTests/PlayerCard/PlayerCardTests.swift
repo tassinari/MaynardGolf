@@ -690,6 +690,17 @@ struct HandicapTrendTests {
         #expect(trend.gridlines == [11, 12, 13])
     }
 
+    /// PC-HC-02: the two-month boundary changes date labels while preserving the recorded points.
+    @Test(arguments: [-1.0, 0.0, 1.0])
+    func dailyScaleBoundary(offset: TimeInterval) throws {
+        let first = ago(HandicapTrend.dailyMonths, .month).addingTimeInterval(offset)
+        let history = [point(first, 12.0)]
+        let trend = try #require(make(history))
+        #expect(trend.scale == (offset > 0 ? .days : .months))
+        #expect(trend.points == history)
+        #expect(trend.domain == 12...14)
+    }
+
     /// PC-HC-02, #284: older than 2 months still plots every round's value, never month ends; dates read by month.
     @Test func moreHistoryPlotsEveryRound() throws {
         let history = [point(ago(5, .month), 14.0), point(ago(3, .month), 12.0), point(ago(5, .day), 11.0)]

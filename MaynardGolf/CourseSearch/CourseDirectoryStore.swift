@@ -11,6 +11,8 @@ import OSLog
 protocol CourseDirectorySearching: Sendable {
     /// Up to 20 courses for `query`, ranked (CS-SR-01…03); `near` only when location is already allowed.
     func search(_ query: String, near: Coordinate?) async throws -> [CourseDirectoryEntry]
+    /// Builds the index ahead of the first keystroke (Find course calls it when it opens).
+    func prepare() async throws
 }
 
 /// The bundled course list (CS-DIR-02, CS-SR-05): inflated, parsed and indexed once, off the main actor, on first use.
@@ -35,7 +37,6 @@ actor BundleCourseDirectory: CourseDirectorySearching {
         try loaded().search(query, near: near)
     }
 
-    /// Builds the index now, so the first keystroke doesn't wait for it (Find course calls this when it opens).
     func prepare() async throws {
         _ = try loaded()
     }
@@ -68,6 +69,8 @@ struct StaticCourseDirectory: CourseDirectorySearching {
     func search(_ query: String, near: Coordinate?) async throws -> [CourseDirectoryEntry] {
         directory.search(query, near: near)
     }
+
+    func prepare() async throws {}
 }
 
 #if DEBUG

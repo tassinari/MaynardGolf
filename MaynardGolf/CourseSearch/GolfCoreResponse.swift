@@ -170,15 +170,18 @@ struct GolfCoreBackoff: Equatable, Sendable {
     /// `X-RateLimit-Remaining`, `X-RateLimit-Reset` Unix seconds).
     mutating func record(status: Int, code: String?, headers: [String: String], now: Date) {
         let reset = headers["x-ratelimit-reset"].flatMap(Double.init).map { Date(timeIntervalSince1970: $0) }
+        let quotaEnd = reset ?? now.addingTimeInterval(24 * 3600)
         switch (status, code) {
         case (401, _):
             unauthorized = true
         case (429, "quota_exceeded"):
-            quotaUntil = reset ?? now.addingTimeInterval(24 * 3600)
+            quotaUntil = quotaEnd
         case (429, _):
             retryUntil = now.addingTimeInterval(headers["retry-after"].flatMap(Double.init) ?? 60)
         default:
-            if headers["x-ratelimit-remaining"].flatMap(Int.init) == 0 { quotaUntil = reset ?? now.addingTimeInterval(24 * 3600) }
+            break
         }
+        // A used-up quota counts on any response, a 429 `rate_limited` too, not only on a 200 (#308's review).
+        if headers["x-ratelimit-remaining"].flatMap(Int.init) == 0 { quotaUntil = max(quotaUntil ?? quotaEnd, quotaEnd) }
     }
 }

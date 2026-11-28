@@ -52,6 +52,8 @@ struct FindCourseView: View {
         .task { await model.prepare() }
         .onAppear { searchFocused = true }
         .onChange(of: model.didFinish) { _, finished in if finished { router.close(.findCourse) } }
+        // A container, so the field, rows and buttons keep their own identifiers.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("findCourse.screen")
     }
 
@@ -70,6 +72,7 @@ struct FindCourseView: View {
             }
             .padding(.horizontal, DSSpacing.xl)
             .padding(.top, DSSpacing.xxl)
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("findCourse.empty")
             Spacer()
         } else if model.results.isEmpty {

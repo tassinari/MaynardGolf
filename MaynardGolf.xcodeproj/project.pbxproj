@@ -293,6 +293,8 @@
 		231A1A26D3D3217CB902AD41 /* CourseEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AAA7917163CE9DF04CE9E3E /* CourseEntry.swift */; };
 		FE840F49A70FB0F40885EF8B /* FindCourseViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A135AC42F250BBB2411D7DC5 /* FindCourseViewModel.swift */; };
 		627D5A42788693FF5ED969F0 /* FindCourseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A3DA582387120D02B6C1B1C /* FindCourseView.swift */; };
+		70B62CB2A7FAB7777A063368 /* FindCourseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C7021AFBD340411F234C5E1 /* FindCourseTests.swift */; };
+		AA8E76A40D74D13E1CF801B9 /* FindCourseUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517ACE5F8E24DD418A99DAAD /* FindCourseUITests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -672,6 +674,8 @@
 		7AAA7917163CE9DF04CE9E3E /* CourseEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseEntry.swift; sourceTree = "<group>"; };
 		A135AC42F250BBB2411D7DC5 /* FindCourseViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindCourseViewModel.swift; sourceTree = "<group>"; };
 		6A3DA582387120D02B6C1B1C /* FindCourseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindCourseView.swift; sourceTree = "<group>"; };
+		3C7021AFBD340411F234C5E1 /* FindCourseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindCourseTests.swift; sourceTree = "<group>"; };
+		517ACE5F8E24DD418A99DAAD /* FindCourseUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FindCourseUITests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1088,6 +1092,7 @@
 		480B02952C8FB07B00287523 /* MaynardGolfUITests */ = {
 			isa = PBXGroup;
 			children = (
+				517ACE5F8E24DD418A99DAAD /* FindCourseUITests.swift */,
 				40FB82A73AE39737654380E3 /* Marquee */,
 				F0D707F1C42B92AC19F7F7EF /* AllRounds */,
 				CC92ED08022B31927B66D3AE /* ShotLineUITests.swift */,
@@ -1710,6 +1715,7 @@
 		BA6CABE12AEDFC12323C3CB7 /* CourseSearch */ = {
 			isa = PBXGroup;
 			children = (
+				3C7021AFBD340411F234C5E1 /* FindCourseTests.swift */,
 				2E911EAC50F92657F9C84D17 /* GolfCoreTests.swift */,
 				99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */,
 			);
@@ -2126,6 +2132,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				70B62CB2A7FAB7777A063368 /* FindCourseTests.swift in Sources */,
 				0365548E08AD57C9CACD77CB /* GolfCoreTests.swift in Sources */,
 				E2AAAECDAA6B39B94E812F8B /* CourseDirectoryTests.swift in Sources */,
 				E8E03679485CF96CE55CA166 /* MarqueeTests.swift in Sources */,
@@ -2179,6 +2186,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AA8E76A40D74D13E1CF801B9 /* FindCourseUITests.swift in Sources */,
 				51EA6072FCDAB3957626F7F5 /* MarqueeUITests.swift in Sources */,
 				7CF73CC7D8793DE909A84023 /* AllRoundsUITests.swift in Sources */,
 				83BA7EDDE9B16921C77B0C71 /* ShotLineUITests.swift in Sources */,

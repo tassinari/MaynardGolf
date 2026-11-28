@@ -91,9 +91,11 @@ enum TeeSheet {
 
     static func sections(_ layouts: [RatedLayout], locale: Locale = .current) -> [Section] {
         layouts.map { layout in
-            let names = Dictionary(grouping: layout.tees, by: { CourseDirectory.normalize($0.name) })
+            // Tee names this layout rates for both men and women.
+            let forBoth = Set(Dictionary(grouping: layout.tees, by: { CourseDirectory.normalize($0.name) })
+                .filter { Set($0.value.compactMap(\.gender)).count > 1 }.keys)
             let rows = layout.tees.map { tee -> Row in
-                let both = Set(names[CourseDirectory.normalize(tee.name)]?.compactMap(\.gender) ?? []).count > 1
+                let both = forBoth.contains(CourseDirectory.normalize(tee.name))
                 let gender = both ? tee.gender.map(genderName) : nil
                 let numbers = AddOutsideScoreViewModel.ratingAndSlope(rating: tee.rating, slope: tee.slope, locale: locale)
                 let saved = gender.map { String(localized: "\(tee.name) (\($0))", comment: "A tee saved for one gender when the course rates it for both, e.g. 'White (Women)'.") } ?? tee.name

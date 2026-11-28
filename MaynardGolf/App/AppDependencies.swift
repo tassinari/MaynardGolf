@@ -20,6 +20,8 @@ final class AppDependencies {
     let rounds: RoundRepository
     /// Outside courses and the scores posted from them (#252).
     let outsideScores: OutsideScoreRepository
+    /// The course list Find course searches, on the device (20-course-search CS-SR-05, #297).
+    let courseDirectory: CourseDirectorySearching
     let courses: CourseProvider
     let weather: WeatherProviding
     let location: LocationProviding
@@ -44,7 +46,8 @@ final class AppDependencies {
     init(container: ModelContainer, configuration: PersistenceController.Configuration, courses: CourseProvider,
          weather: WeatherProviding, location: LocationProviding, haptics: HapticsProviding, clock: AppClock,
          settings: SettingsStore, photos: PhotoLoading = LivePhotoLoader(), courseImagery: CourseImageryLoading = BundleCourseImageryLoader(),
-         pdf: RoundPDFExporter = RoundPDFExporter(), about: AboutInfo = .live, failSaves: Bool = false, failMarqueeOnce: Bool = false, router: Router = Router()) {
+         pdf: RoundPDFExporter = RoundPDFExporter(), about: AboutInfo = .live, courseDirectory: CourseDirectorySearching? = nil,
+         failSaves: Bool = false, failMarqueeOnce: Bool = false, router: Router = Router()) {
         self.container = container
         tracker = ModelChangeTracker(context: container.mainContext)
         let store = BackgroundStore(modelContainer: container)
@@ -54,6 +57,8 @@ final class AppDependencies {
         rounds = SwiftDataRoundRepository(context: container.mainContext, tracker: tracker, clock: clock, failSaves: failSaves)
         outsideScores = SwiftDataOutsideScoreRepository(context: container.mainContext, tracker: tracker, clock: clock, failSaves: failSaves)
         self.courses = courses
+        // The bundled list, without the home course (CS-DIR-04).
+        self.courseDirectory = courseDirectory ?? BundleCourseDirectory(home: try? courses.course(id: Self.courseID).coordinate)
         self.weather = weather
         self.location = location
         self.haptics = haptics
@@ -175,7 +180,9 @@ final class AppDependencies {
                                weather: MockWeatherService(behavior: .success(ModelFixtures.weather(.sunny))),
                                location: MockLocationService(answer: .granted, position: Coordinate(latitude: 42.44322, longitude: -71.44873)),
                                haptics: HapticsService(performer: SilentHapticPerformer()), clock: clock, settings: .inMemory(),
-                               photos: MockPhotoLoader(), about: .preview)
+                               photos: MockPhotoLoader(), about: .preview,
+                               courseDirectory: StaticCourseDirectory(CourseDirectoryEntry.fixtures,
+                                                                      excludingNear: Coordinate(latitude: 42.44322, longitude: -71.44873)))
     }
     #endif
 }

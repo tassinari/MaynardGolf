@@ -268,6 +268,10 @@
 		8E5C1FF1A009DEA5A82ED09B /* AllRoundsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE5AB31C9D351A0A48445118 /* AllRoundsTests.swift */; };
 		7CF73CC7D8793DE909A84023 /* AllRoundsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6ABA3FE39178DC6954515062 /* AllRoundsUITests.swift */; };
 		081D0F61250A23545F98E9D6 /* AllRoundsPreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 796452D3F850E355F44CFDE5 /* AllRoundsPreviewData.swift */; };
+		28007963414A461A138CA244 /* CourseDirectory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70915C6AC93B491C5160D257 /* CourseDirectory.swift */; };
+		4A2EBE4EA21A680122DD8EDB /* CourseDirectoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4DCB753B9C1729B57CEC28 /* CourseDirectoryStore.swift */; };
+		26F6B08144225972BA41CCBD /* CourseDirectory.tsv.deflate in Resources */ = {isa = PBXBuildFile; fileRef = 70E8E185117657818C85BB22 /* CourseDirectory.tsv.deflate */; };
+		E2AAAECDAA6B39B94E812F8B /* CourseDirectoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -622,6 +626,10 @@
 		FE5AB31C9D351A0A48445118 /* AllRoundsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllRoundsTests.swift; sourceTree = "<group>"; };
 		6ABA3FE39178DC6954515062 /* AllRoundsUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllRoundsUITests.swift; sourceTree = "<group>"; };
 		796452D3F850E355F44CFDE5 /* AllRoundsPreviewData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AllRoundsPreviewData.swift; sourceTree = "<group>"; };
+		70915C6AC93B491C5160D257 /* CourseDirectory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDirectory.swift; sourceTree = "<group>"; };
+		9E4DCB753B9C1729B57CEC28 /* CourseDirectoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDirectoryStore.swift; sourceTree = "<group>"; };
+		70E8E185117657818C85BB22 /* CourseDirectory.tsv.deflate */ = {isa = PBXFileReference; lastKnownFileType = file; path = CourseDirectory.tsv.deflate; sourceTree = "<group>"; };
+		99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDirectoryTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -986,6 +994,7 @@
 		480B02782C8FB07B00287523 /* MaynardGolf */ = {
 			isa = PBXGroup;
 			children = (
+				61AA9D60AEABB0D70DC2FF8C /* CourseSearch */,
 				8B3C33D69F047DAF76EF29CB /* Marquee */,
 				81663744E2E298CE515434A1 /* AllRounds */,
 				FD8809C3F5D7EF7DCA5FE59A /* ShotLines */,
@@ -1273,6 +1282,7 @@
 		7D4645589DC1A13D8976B671 /* MaynardGolfTests */ = {
 			isa = PBXGroup;
 			children = (
+				BA6CABE12AEDFC12323C3CB7 /* CourseSearch */,
 				10946578311F1F019A9F6F96 /* Marquee */,
 				EE45C5C2577FF4FE08766A16 /* AllRounds */,
 				D5510E65D232CADCA35E4BA4 /* ShotLines */,
@@ -1636,6 +1646,24 @@
 			path = AllRounds;
 			sourceTree = "<group>";
 		};
+		61AA9D60AEABB0D70DC2FF8C /* CourseSearch */ = {
+			isa = PBXGroup;
+			children = (
+				70E8E185117657818C85BB22 /* CourseDirectory.tsv.deflate */,
+				9E4DCB753B9C1729B57CEC28 /* CourseDirectoryStore.swift */,
+				70915C6AC93B491C5160D257 /* CourseDirectory.swift */,
+			);
+			path = CourseSearch;
+			sourceTree = "<group>";
+		};
+		BA6CABE12AEDFC12323C3CB7 /* CourseSearch */ = {
+			isa = PBXGroup;
+			children = (
+				99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */,
+			);
+			path = CourseSearch;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXHeadersBuildPhase section */
@@ -1798,6 +1826,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				26F6B08144225972BA41CCBD /* CourseDirectory.tsv.deflate in Resources */,
 				480B02AE2C91B56B00287523 /* MaynardGC.json in Resources */,
 				480B02832C8FB07B00287523 /* Preview Assets.xcassets in Resources */,
 				CC97D9CDD96243F98D2CB2F8 /* LaunchScreen.storyboard in Resources */,
@@ -1859,6 +1888,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4A2EBE4EA21A680122DD8EDB /* CourseDirectoryStore.swift in Sources */,
+				28007963414A461A138CA244 /* CourseDirectory.swift in Sources */,
 				B353070D277C7B0A12D2C38E /* MarqueePlayerContent.swift in Sources */,
 				DA6E07579DA8C6E9BBD6DCCD /* MarqueePlayerView.swift in Sources */,
 				06D3C93274C772BE8646983A /* MarqueePreviews.swift in Sources */,
@@ -1996,6 +2027,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E2AAAECDAA6B39B94E812F8B /* CourseDirectoryTests.swift in Sources */,
 				E8E03679485CF96CE55CA166 /* MarqueeTests.swift in Sources */,
 				8E5C1FF1A009DEA5A82ED09B /* AllRoundsTests.swift in Sources */,
 				2F2E0EE8247B55BD05513B93 /* LeaderboardLayoutTests.swift in Sources */,

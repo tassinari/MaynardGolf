@@ -240,6 +240,14 @@
       "include": [
         "MaynardGolf/AllRounds/AllRoundsViewModel.swift"
       ]
+    },
+    {
+      "name": "course search logic",
+      "target": "MaynardGolf.app",
+      "minimum": 100,
+      "include": [
+        "MaynardGolf/CourseSearch/CourseDirectory.swift"
+      ]
     }
   ]
 }

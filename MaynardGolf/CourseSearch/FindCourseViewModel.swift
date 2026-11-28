@@ -114,13 +114,14 @@ final class FindCourseViewModel {
         isLookingUp = true
         defer { isLookingUp = false }
         sheetError = nil
-        do {
-            switch try await ratings.ratings(for: course) {
-            case .rated(let layouts): sheet = .tees(course, TeeSheet.sections(layouts))
-            case .noRating: openRatingSheet(course, .notFound)
-            }
-        } catch {
-            openRatingSheet(course, .couldNotConnect)
+        let answer: CourseRatingAnswer?
+        do { answer = try await ratings.ratings(for: course) } catch { answer = nil }
+        // The screen went away meanwhile: no sheet (#310's review).
+        guard !Task.isCancelled else { return }
+        switch answer {
+        case .rated(let layouts)?: sheet = .tees(course, TeeSheet.sections(layouts))
+        case .noRating?: openRatingSheet(course, .notFound)
+        case nil: openRatingSheet(course, .couldNotConnect)
         }
     }
 

@@ -153,6 +153,14 @@ struct GolfCoreBackoffTests {
         var lastOneNoReset = GolfCoreBackoff()
         lastOneNoReset.record(status: 200, code: nil, headers: ["x-ratelimit-remaining": "0"], now: now)
         #expect(lastOneNoReset.quotaUntil == now.addingTimeInterval(86_400))
+        // #308's review: a 429 rate_limited that also says the quota is used up waits for the reset, not just Retry-After.
+        var both = GolfCoreBackoff()
+        both.record(status: 429, code: "rate_limited",
+                    headers: ["retry-after": "30", "x-ratelimit-remaining": "0", "x-ratelimit-reset": "\(Int(reset.timeIntervalSince1970))"], now: now)
+        #expect(both.isSkipping(at: now.addingTimeInterval(31)) && both.quotaUntil == reset)
+        var later = GolfCoreBackoff(quotaUntil: reset.addingTimeInterval(3600))
+        later.record(status: 200, code: nil, headers: ["x-ratelimit-remaining": "0", "x-ratelimit-reset": "\(Int(reset.timeIntervalSince1970))"], now: now)
+        #expect(later.quotaUntil == reset.addingTimeInterval(3600)) // never shortened
         var plenty = GolfCoreBackoff()
         plenty.record(status: 200, code: nil, headers: ["x-ratelimit-remaining": "412"], now: now)
         #expect(plenty == GolfCoreBackoff())
@@ -242,6 +250,17 @@ struct GolfCoreCourseRatingProviderTests {
         await #expect(throws: CourseRatingFailure.unauthorized) { try await provider.ratings(for: pineValley) }
         await #expect(throws: CourseRatingFailure.skipped) { try await provider.ratings(for: pineValley) }
         #expect(await transport.requests.count == 1)
+    }
+
+    /// #308's review: a search that says the quota is used up stops the lookup before the second request.
+    @Test func aUsedUpQuotaOnTheSearchStopsTheSecondRequest() async throws {
+        let reset = clock.now.addingTimeInterval(86_400)
+        let (provider, transport) = provider([.status(200, try fixture("search-pine-valley"),
+                                                      ["X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "\(Int(reset.timeIntervalSince1970))"]),
+                                              try ok("course-pine-valley")])
+        await #expect(throws: CourseRatingFailure.skipped) { try await provider.ratings(for: pineValley) }
+        #expect(await transport.requests.count == 1)
+        #expect(store.stored == reset)
     }
 
     @Test func theQuotaBackoffIsStoredAcrossLaunches() async throws {

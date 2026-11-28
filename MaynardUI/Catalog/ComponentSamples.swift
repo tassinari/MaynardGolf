@@ -124,12 +124,11 @@ struct ChipSamples: View {
                 NumberChip(1)
                 NumberChip(12)
                 PlayerScoreChip(name: "Mark", score: 41)
-                PlayerScoreChip(name: "Scottie", score: 38, isLowest: true)
+                PlayerScoreChip(name: "Scottie", score: 38)
             }
-            PlayerScoreChip(name: "Mark", score: 77, style: .solo, color: .lake)
             HStack(spacing: DSSpacing.xs) {
-                PlayerScoreChip(name: "Mark", score: 78, isLowest: true, style: .split, color: .lake)
-                PlayerScoreChip(name: "Phil", score: 85, style: .split, color: .fairway)
+                PlayerScoreChip(name: "Mark", score: 78, style: .wide, color: .lake)
+                PlayerScoreChip(name: "Phil", score: 85, style: .wide, color: .fairway)
             }
         }
     }

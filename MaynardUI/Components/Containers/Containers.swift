@@ -170,18 +170,19 @@ public struct PlayerRow: View {
 }
 
 /// A round's row (DS-CN-04): the date ("Nov 8") with the meta ("18 holes · Blue") or IN PROGRESS on the right, the
-/// score chips under it in the layout `ChipLayout` picks for the player count, and a chevron. With two or more
-/// players the lowest gross is highlighted (`PlayerScoreChip.isLowest`); ties all are. No course name (every row is a Maynard round), weather or to-par. Hide the disclosure for read-only Trash
-/// rows (#224). Callers give the row its accessibility label.
+/// score chips under it in the layout `ChipLayout` picks for the player count, and a chevron. The chips run from the
+/// lowest gross on the left to the highest (`ordered`), with no highlight on any of them. No course name (every row
+/// is a Maynard round), weather or to-par. Hide the disclosure for read-only Trash rows (#224). Callers give the row
+/// its accessibility label.
 public struct RoundRow: View {
     /// One player's chip on the row.
     public struct Score: Identifiable, Sendable {
         public let id: UUID
         public let name: String
         public let score: Int
-        /// The avatar's color on the solo and split layouts.
+        /// The avatar's color on the wide layout.
         public let color: PlayerPalette
-        /// The avatar's decoded photo on the solo and split layouts; nil shows the initial.
+        /// The avatar's decoded photo on the wide layout; nil shows the initial.
         public let photo: UIImage?
 
         /// `id` must be stable across renders (the player's id), so the chips keep their identity.
@@ -194,21 +195,15 @@ public struct RoundRow: View {
         }
     }
 
-    /// How the chips are laid out, by player count (the All rounds — variation board, iPhone C).
+    /// How the chips are laid out, by player count (the All rounds — variation board, iPhone C): two kinds.
     public enum ChipLayout: Sendable, Equatable {
-        /// One player: one wide chip with the avatar, no fill.
-        case solo
-        /// Two players: two wide chips with avatars sharing the row (stacked at accessibility sizes).
-        case split
-        /// Three or four players: name-over-score tiles on one line (wrapping at accessibility sizes).
+        /// One or two players: wide chips with the avatar, each half the row (stacked at accessibility sizes).
+        case wide
+        /// Three or four players: small name-over-score tiles on one line (wrapping at accessibility sizes).
         case tiles
 
         public nonisolated static func forPlayers(_ count: Int) -> ChipLayout {
-            switch count {
-            case 1: .solo
-            case 2: .split
-            default: .tiles
-            }
+            count == 1 || count == 2 ? .wide : .tiles
         }
     }
 
@@ -228,22 +223,19 @@ public struct RoundRow: View {
         self.showsChevron = showsChevron
     }
 
-    /// The ids of the chips holding the round's lowest gross: every tied player. None for a solo round, where there's
-    /// nothing to compare, or an empty one.
-    public nonisolated static func lowestScoreIDs(_ scores: [Score]) -> Set<UUID> {
-        guard scores.count > 1, let lowest = scores.map(\.score).min() else { return [] }
-        return Set(scores.filter { $0.score == lowest }.map(\.id))
+    /// The chips left to right: lowest gross first; equal scores keep the order they were given (round order).
+    public nonisolated static func ordered(_ scores: [Score]) -> [Score] {
+        scores.enumerated().sorted { ($0.element.score, $0.offset) < ($1.element.score, $1.offset) }.map(\.element)
     }
 
     public var body: some View {
-        let lowest = Self.lowestScoreIDs(scores)
         HStack(alignment: .center, spacing: DSSpacing.m) {
             VStack(alignment: .leading, spacing: DSSpacing.s) {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) { dateText; Spacer(minLength: DSSpacing.s); metaText }
                     VStack(alignment: .leading, spacing: 2) { dateText; metaText }
                 }
-                chipRow(lowest)
+                chipRow(Self.ordered(scores))
             }
             if showsChevron {
                 Image(systemName: "chevron.right").font(.system(size: chevronSize, weight: .semibold))
@@ -256,37 +248,37 @@ public struct RoundRow: View {
     }
 
     /// Tiles: one row of equal chips up to 70 pt; at accessibility sizes they take their names' full width and wrap,
-    /// so no name is cut off (DS-TY-06). Split: two wide chips side by side, stacked at accessibility sizes or when
-    /// a name wouldn't fit beside the other chip.
-    @ViewBuilder private func chipRow(_ lowest: Set<UUID>) -> some View {
+    /// so no name is cut off (DS-TY-06). Wide: each chip half the row, so a lone player's chip leaves the other half
+    /// empty; stacked full width at accessibility sizes or when a name wouldn't fit in its half.
+    @ViewBuilder private func chipRow(_ ordered: [Score]) -> some View {
         let large = dynamicTypeSize.isAccessibilitySize
-        switch ChipLayout.forPlayers(scores.count) {
-        case .solo:
-            chips(lowest, style: .solo)
-        case .split:
-            let stacked = VStack(spacing: DSSpacing.xs) { chips(lowest, style: .split) }
+        switch ChipLayout.forPlayers(ordered.count) {
+        case .wide:
+            let stacked = VStack(spacing: DSSpacing.xs) { chips(ordered, style: .wide) }
             if large {
                 stacked
             } else {
-                // Side by side when both names fit at full size; otherwise stacked, so a long name isn't cut off (DS-TY-06).
+                // Half the row each when the names fit; otherwise stacked, so a long name isn't cut off (DS-TY-06).
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: DSSpacing.xs) { chips(lowest, style: .split) }
+                    HStack(spacing: DSSpacing.xs) {
+                        chips(ordered, style: .wide)
+                        if ordered.count == 1 { Color.clear.frame(maxWidth: .infinity, maxHeight: 0) }
+                    }
                     stacked
                 }
             }
         case .tiles:
             if large {
-                FlowLayout(spacing: DSSpacing.xs) { chips(lowest, style: .tileFitting) }
+                FlowLayout(spacing: DSSpacing.xs) { chips(ordered, style: .tileFitting) }
             } else {
-                HStack(spacing: DSSpacing.xs) { chips(lowest, style: .tile); Spacer(minLength: 0) }
+                HStack(spacing: DSSpacing.xs) { chips(ordered, style: .tile); Spacer(minLength: 0) }
             }
         }
     }
 
-    private func chips(_ lowest: Set<UUID>, style: PlayerScoreChip.Style) -> some View {
-        ForEach(scores) {
-            PlayerScoreChip(name: $0.name, score: $0.score, isLowest: lowest.contains($0.id), style: style,
-                            color: $0.color, photo: $0.photo)
+    private func chips(_ ordered: [Score], style: PlayerScoreChip.Style) -> some View {
+        ForEach(ordered) {
+            PlayerScoreChip(name: $0.name, score: $0.score, style: style, color: $0.color, photo: $0.photo)
         }
     }
 

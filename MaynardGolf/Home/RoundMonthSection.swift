@@ -46,7 +46,7 @@ enum RoundMonthGrouping {
 }
 
 extension RoundSummary {
-    /// The round's chips for the shared `RoundRow` (DS-CN-04), in card order. `avatar` gives a player's decoded photo
+    /// The round's chips for the shared `RoundRow` (DS-CN-04), in card order (the row orders them by score). `avatar` gives a player's decoded photo
     /// from its owner's `AvatarCache`; it's asked only when the row draws avatars (one or two players), so a three- or
     /// four-player row decodes nothing.
     func rowScores(avatar: (UUID, Data?) -> UIImage?) -> [RoundRow.Score] {

@@ -85,8 +85,6 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case avatarPlaceholder
     /// `PlayerScoreChip` tile (DS-CH-08).
     case chipFill
-    /// The `PlayerScoreChip` tile holding the round's lowest gross (DS-CH-08).
-    case chipHighlight
     // MARK: Scores and tables
     /// Under-par numbers on app surfaces.
     case underPar
@@ -355,7 +353,6 @@ public struct DSColors: Sendable {
     public var swatchRing: Color { Color(DSColorToken.swatchRing) }
     public var avatarPlaceholder: Color { Color(DSColorToken.avatarPlaceholder) }
     public var chipFill: Color { Color(DSColorToken.chipFill) }
-    public var chipHighlight: Color { Color(DSColorToken.chipHighlight) }
     // MARK: Scores and tables
     public var underPar: Color { Color(DSColorToken.underPar) }
     public var surfaceTotals: Color { Color(DSColorToken.surfaceTotals) }

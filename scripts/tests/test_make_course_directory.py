@@ -52,5 +52,20 @@ class MakeCourseDirectoryTests(unittest.TestCase):
                          "Run python3 tools/make-course-directory.py and commit MaynardGolf/CourseSearch/.")
 
 
+    def test_a_local_csv_must_be_the_pinned_release(self):
+        # #307's review: an unrelated or older CSV would be stamped with the pinned tag and pass --check.
+        import contextlib, io, tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "opengolfapi-us.csv"
+            path.write_text(CSV)
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as refused:
+                tool.source_csv(path)
+            self.assertIn("isn't OpenGolf", str(refused.exception.code))
+            output = Path(folder) / "out.deflate"
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                tool.main(["--csv", str(path), "--output", str(output)])
+            self.assertFalse(output.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

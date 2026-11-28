@@ -129,7 +129,6 @@ actor GolfCoreCourseRatingProvider: CourseRatingProviding {
 
     func ratings(for course: CourseDirectoryEntry) async throws(CourseRatingFailure) -> CourseRatingAnswer {
         if let cached = await cache.answer(for: course.id) { return cached }
-        guard !backoff.isSkipping(at: clock.now) else { throw .skipped }
         let (searchData, searchStatus) = try await get(GolfCoreResponse.searchURL(for: course))
         guard searchStatus == 200 else { throw failure(searchStatus, searchData) }
         guard let slug = GolfCoreResponse.match(try GolfCoreResponse.searchPage(searchData), for: course) else {
@@ -148,7 +147,10 @@ actor GolfCoreCourseRatingProvider: CourseRatingProviding {
     }
 
     /// One GET, recording what its headers say about the limits (CS-FB-03). Network errors become `timeout` or `offline`.
+    /// The back-off is checked before **every** request, not only the first: the search's own headers, or another lookup
+    /// while this one waited, can say to stop before the second request (#308's review).
     private func get(_ url: URL) async throws(CourseRatingFailure) -> (Data, Int) {
+        guard !backoff.isSkipping(at: clock.now) else { throw .skipped }
         var request = URLRequest(url: url, timeoutInterval: Self.timeout)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         // ┌─ API KEY (CS-RT-07) ──────────────────────────────────────────────────────────────────────────────────────┐

@@ -941,11 +941,14 @@
     "Options" : {
       "comment" : "Settings section title."
     },
+    "Other" : {
+      "comment" : "Player card, Scores by Hole: the legend for the + bar, the scores beyond the bars before it (triple bogey or worse, or double bogey or worse on a hole with an eagle)."
+    },
     "Out" : {
       "comment" : "Scorecard: the front nine's total, shown in caps."
     },
     "Par" : {
-      "comment" : "Player card, Scores by Hole: the legend for bars of par scores.\nScorecard column title, shown in caps."
+      "comment" : "Scorecard column title, shown in caps."
     },
     "Par %lld" : {
       "comment" : "Player card, Scores by Hole: a hole's par, e.g. 'Par 4'.\nPlayers sheet: the hole's par under its title, e.g. 'Par 4'. Shown in caps.\nRound detail: the round's par, e.g. 'Par 72'. Shown in caps."
@@ -1343,9 +1346,6 @@
     },
     "Turn on Precise Location for Maynard Golf in Settings to measure from where you're standing. Until then, distances are from the tee." : {
       "comment" : "Hole play: the alert's message when only Approximate location is allowed (HP-CTL-03)."
-    },
-    "Under par" : {
-      "comment" : "Player card, Scores by Hole: the legend for bars of scores under par."
     },
     "Used until 3 rounds are played. Add recent scores from other courses on the Handicap screen to start from your real index." : {
       "comment" : "Add / Edit player: the hint under the Starting index field."

@@ -252,6 +252,21 @@ struct HandicapScreenTests {
         #expect(model.courseID == model.courses[0].id)
     }
 
+    /// #309's review: a failed read when coming back keeps the handed-over course pending; the read that succeeds
+    /// (Try again) selects it.
+    @Test func aHandedOverCourseSurvivesAFailedRead() throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let apple = try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "Blue", courseRating: 70, slope: 120)
+        let model = AddOutsideScoreViewModel(playerID: mark.id, players: dependencies.players, outsideScores: CoursesFailOnce(dependencies.outsideScores),
+                                             clock: dependencies.clock, homeCourseName: nil, handoff: dependencies.courseHandoff)
+        dependencies.courseHandoff.hand(apple.id)
+        model.didAppear() // the read fails
+        #expect(model.loadError != nil && model.courseID == nil && dependencies.courseHandoff.courseID == apple.id)
+        model.loadCourses() // Try again
+        #expect(model.loadError == nil && model.courseID == apple.id && dependencies.courseHandoff.courseID == nil)
+    }
+
     /// HS-AS-04, DM-OC-07: a swiped course is deleted; deleting the selected one clears the selection; a course removed
     /// elsewhere drops the selection on the next read.
     @Test func deletingACourse() throws {

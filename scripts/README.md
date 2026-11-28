@@ -28,7 +28,9 @@ at a time, which is easier to debug). The unit tests always run on the device it
 
 `test` is what runs before every PR (TS-CI-01). Its steps:
 1. **Self-tests** of these scripts (`python3 -m unittest`). They include `tools/make-gpx.py`'s, and fail when
-   the GPX files in `Simulation/` no longer match the course data (`python3 tools/make-gpx.py` rewrites them).
+   the GPX files in `Simulation/` no longer match the course data (`python3 tools/make-gpx.py` rewrites them),
+   and `tools/make-course-directory.py`'s, which fail when the bundled course list isn't the OpenGolf release the
+   tool is pinned to (20-course-search CS-DIR-03; see Release below).
 2. **Unit and UI tests** in one `xcodebuild test` run on iPhone 18 Pro, with coverage on, plus the
    UI tests on each `--devices` device if given. Logs and result bundles go to `build/test.log` /
    `build/test.xcresult` (and `build/test-<device>.*`). Tests come from the shared
@@ -68,6 +70,11 @@ When more than one step fails, the lowest code wins. Everything the script write
 `build/`, which git ignores.
 
 ## Release (TestFlight, #98)
+
+**Before every release, refresh the course list** (20-course-search CS-DIR-03): the app never downloads it, so a new
+OpenGolf release reaches users only through an app release. Pin the newest release in `tools/make-course-directory.py`
+(`TAG`, `SOURCE_SHA256`), run `python3 tools/make-course-directory.py` and commit the resource with the tool;
+`tools/README-course-directory.md` has the steps. The self-tests fail until they match.
 
 ```sh
 scripts/build.sh release --dry-run     # every check, then prints each step; uploads nothing

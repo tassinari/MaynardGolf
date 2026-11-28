@@ -22,6 +22,8 @@ final class AppDependencies {
     let outsideScores: OutsideScoreRepository
     /// The course list Find course searches, on the device (20-course-search CS-SR-05, #297).
     let courseDirectory: CourseDirectorySearching
+    /// Finds a picked course's rated tees on GolfCore (20-course-search CS-RT-01, #299).
+    let courseRatings: CourseRatingProviding
     let courses: CourseProvider
     let weather: WeatherProviding
     let location: LocationProviding
@@ -47,6 +49,7 @@ final class AppDependencies {
          weather: WeatherProviding, location: LocationProviding, haptics: HapticsProviding, clock: AppClock,
          settings: SettingsStore, photos: PhotoLoading = LivePhotoLoader(), courseImagery: CourseImageryLoading = BundleCourseImageryLoader(),
          pdf: RoundPDFExporter = RoundPDFExporter(), about: AboutInfo = .live, courseDirectory: CourseDirectorySearching? = nil,
+         courseRatings: CourseRatingProviding? = nil,
          failSaves: Bool = false, failMarqueeOnce: Bool = false, router: Router = Router()) {
         self.container = container
         tracker = ModelChangeTracker(context: container.mainContext)
@@ -59,6 +62,8 @@ final class AppDependencies {
         self.courses = courses
         // The bundled list, without the home course (CS-DIR-04).
         self.courseDirectory = courseDirectory ?? BundleCourseDirectory(home: try? courses.course(id: Self.courseID).coordinate)
+        self.courseRatings = courseRatings
+            ?? GolfCoreCourseRatingProvider(cache: CourseRatingCache(fileURL: CourseRatingCache.liveFileURL, clock: clock), clock: clock)
         self.weather = weather
         self.location = location
         self.haptics = haptics
@@ -127,6 +132,14 @@ final class AppDependencies {
         }
     }
 
+    /// GolfCore, or a mock in any UI test (`-uiTestMockCourseRatings`, else `fail`): no UI test calls GolfCore (CS-RT-08).
+    static func courseRatings(for arguments: LaunchArguments) -> CourseRatingProviding? {
+        #if DEBUG
+        if arguments.isUITest { return MockCourseRatingProvider(behavior: arguments.courseRatings ?? .fail) }
+        #endif
+        return nil
+    }
+
     /// Live services, or UI-test mocks where launch arguments ask for them.
     static func make(container: ModelContainer, arguments: LaunchArguments) -> AppDependencies {
         let clock: AppClock = arguments.fixedDate.map { FixedClock(now: $0) } ?? SystemClock()
@@ -152,7 +165,7 @@ final class AppDependencies {
                                            haptics: haptics, clock: clock, settings: settings(for: arguments),
                                            photos: photoLoader(for: arguments),
                                            pdf: RoundPDFExporter(renderer: pdfRenderer(for: arguments)),
-                                           about: about(for: arguments),
+                                           about: about(for: arguments), courseRatings: courseRatings(for: arguments),
                                            failSaves: arguments.failPersistence, failMarqueeOnce: arguments.failMarqueeOnce, router: router)
         // A share interrupted by the app quitting leaves its PDF behind; nothing is kept (RP-EX-03).
         dependencies.pdf.removeLeftovers()
@@ -182,7 +195,8 @@ final class AppDependencies {
                                haptics: HapticsService(performer: SilentHapticPerformer()), clock: clock, settings: .inMemory(),
                                photos: MockPhotoLoader(), about: .preview,
                                courseDirectory: StaticCourseDirectory(CourseDirectoryEntry.fixtures,
-                                                                      excludingNear: Coordinate(latitude: 42.44322, longitude: -71.44873)))
+                                                                      excludingNear: Coordinate(latitude: 42.44322, longitude: -71.44873)),
+                               courseRatings: MockCourseRatingProvider(behavior: .tees))
     }
     #endif
 }

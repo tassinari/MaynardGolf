@@ -272,6 +272,23 @@
 		4A2EBE4EA21A680122DD8EDB /* CourseDirectoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E4DCB753B9C1729B57CEC28 /* CourseDirectoryStore.swift */; };
 		26F6B08144225972BA41CCBD /* CourseDirectory.tsv.deflate in Resources */ = {isa = PBXBuildFile; fileRef = 70E8E185117657818C85BB22 /* CourseDirectory.tsv.deflate */; };
 		E2AAAECDAA6B39B94E812F8B /* CourseDirectoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */; };
+		D1DBA6AF744E36E392312DA6 /* CourseRatings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AB1535094AD42304D1A9F02 /* CourseRatings.swift */; };
+		4255961B3D71DC7B58B92607 /* GolfCoreResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33DD2D70EF1E7B3DBE39DBB6 /* GolfCoreResponse.swift */; };
+		AE03A2CF1E9C075D879FA12B /* GolfCoreCourseRatingProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCCD42AC49DF7C748F3512D6 /* GolfCoreCourseRatingProvider.swift */; };
+		C28BCFBB6FEACD8EB1CF6166 /* changed-shape.json in Resources */ = {isa = PBXBuildFile; fileRef = 4E4390D9F68D3A2832FF2840 /* changed-shape.json */; };
+		58953372A1791E30A8CF738C /* course-bad-numbers.json in Resources */ = {isa = PBXBuildFile; fileRef = BE39BC86175139E4C338CE38 /* course-bad-numbers.json */; };
+		0769A1FF6E939750929947A1 /* course-empty-card.json in Resources */ = {isa = PBXBuildFile; fileRef = 1DE29DFC2C726380F76FE3DA /* course-empty-card.json */; };
+		C2AF5C1616CD1C98BB0E3CD0 /* course-layouts.json in Resources */ = {isa = PBXBuildFile; fileRef = 8EA3609957C2A671117C0159 /* course-layouts.json */; };
+		B4BF4B6EE57495383F11AA2D /* course-nine-hole.json in Resources */ = {isa = PBXBuildFile; fileRef = DDFAE981C01533996D2CB13D /* course-nine-hole.json */; };
+		9D70252B91CA6B35A4F010D9 /* course-pine-valley.json in Resources */ = {isa = PBXBuildFile; fileRef = BEE3AD2BA6EC0C25834F3F7D /* course-pine-valley.json */; };
+		A31160CEA2587972A02F5BB5 /* error-invalid-api-key.json in Resources */ = {isa = PBXBuildFile; fileRef = 31BA86A68ADCF40BD9A3D148 /* error-invalid-api-key.json */; };
+		1BF99B7428CE311BEA821D2B /* error-not-found.json in Resources */ = {isa = PBXBuildFile; fileRef = E7FDA3C8CA974B9D222E4303 /* error-not-found.json */; };
+		D42123B066A2AD797C05DE41 /* error-quota-exceeded.json in Resources */ = {isa = PBXBuildFile; fileRef = 06DD4C1CA6E33D18E09A93C4 /* error-quota-exceeded.json */; };
+		94A8BD6204AAAE0AC2E3FBA6 /* error-rate-limited.json in Resources */ = {isa = PBXBuildFile; fileRef = E658E162281F3E174D6AC82E /* error-rate-limited.json */; };
+		68DBABBAB29DF1D24338C030 /* search-empty.json in Resources */ = {isa = PBXBuildFile; fileRef = 563375B4FA997AC4C851A38B /* search-empty.json */; };
+		C54A76E30ACE27B1320FD94A /* search-pine-valley.json in Resources */ = {isa = PBXBuildFile; fileRef = 391564E375971F0EE2BB82B1 /* search-pine-valley.json */; };
+		858BC89B8B0F94574A018C39 /* search-too-far.json in Resources */ = {isa = PBXBuildFile; fileRef = 17D6E9913CBD61465C24860F /* search-too-far.json */; };
+		0365548E08AD57C9CACD77CB /* GolfCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E911EAC50F92657F9C84D17 /* GolfCoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -630,6 +647,23 @@
 		9E4DCB753B9C1729B57CEC28 /* CourseDirectoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDirectoryStore.swift; sourceTree = "<group>"; };
 		70E8E185117657818C85BB22 /* CourseDirectory.tsv.deflate */ = {isa = PBXFileReference; lastKnownFileType = file; path = CourseDirectory.tsv.deflate; sourceTree = "<group>"; };
 		99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseDirectoryTests.swift; sourceTree = "<group>"; };
+		4AB1535094AD42304D1A9F02 /* CourseRatings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseRatings.swift; sourceTree = "<group>"; };
+		33DD2D70EF1E7B3DBE39DBB6 /* GolfCoreResponse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolfCoreResponse.swift; sourceTree = "<group>"; };
+		BCCD42AC49DF7C748F3512D6 /* GolfCoreCourseRatingProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolfCoreCourseRatingProvider.swift; sourceTree = "<group>"; };
+		4E4390D9F68D3A2832FF2840 /* changed-shape.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = changed-shape.json; sourceTree = "<group>"; };
+		BE39BC86175139E4C338CE38 /* course-bad-numbers.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = course-bad-numbers.json; sourceTree = "<group>"; };
+		1DE29DFC2C726380F76FE3DA /* course-empty-card.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = course-empty-card.json; sourceTree = "<group>"; };
+		8EA3609957C2A671117C0159 /* course-layouts.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = course-layouts.json; sourceTree = "<group>"; };
+		DDFAE981C01533996D2CB13D /* course-nine-hole.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = course-nine-hole.json; sourceTree = "<group>"; };
+		BEE3AD2BA6EC0C25834F3F7D /* course-pine-valley.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = course-pine-valley.json; sourceTree = "<group>"; };
+		31BA86A68ADCF40BD9A3D148 /* error-invalid-api-key.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = error-invalid-api-key.json; sourceTree = "<group>"; };
+		E7FDA3C8CA974B9D222E4303 /* error-not-found.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = error-not-found.json; sourceTree = "<group>"; };
+		06DD4C1CA6E33D18E09A93C4 /* error-quota-exceeded.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = error-quota-exceeded.json; sourceTree = "<group>"; };
+		E658E162281F3E174D6AC82E /* error-rate-limited.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = error-rate-limited.json; sourceTree = "<group>"; };
+		563375B4FA997AC4C851A38B /* search-empty.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = search-empty.json; sourceTree = "<group>"; };
+		391564E375971F0EE2BB82B1 /* search-pine-valley.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = search-pine-valley.json; sourceTree = "<group>"; };
+		17D6E9913CBD61465C24860F /* search-too-far.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = search-too-far.json; sourceTree = "<group>"; };
+		2E911EAC50F92657F9C84D17 /* GolfCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolfCoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -776,6 +810,7 @@
 		6DEAA381F26CF5BA218CAB01 /* Fixtures */ = {
 			isa = PBXGroup;
 			children = (
+				06EC9BF5271C7356B4C19EC8 /* GolfCore */,
 				EBD608404ABE40B1930E1E93 /* PDF */,
 			);
 			path = Fixtures;
@@ -1649,6 +1684,9 @@
 		61AA9D60AEABB0D70DC2FF8C /* CourseSearch */ = {
 			isa = PBXGroup;
 			children = (
+				BCCD42AC49DF7C748F3512D6 /* GolfCoreCourseRatingProvider.swift */,
+				33DD2D70EF1E7B3DBE39DBB6 /* GolfCoreResponse.swift */,
+				4AB1535094AD42304D1A9F02 /* CourseRatings.swift */,
 				70E8E185117657818C85BB22 /* CourseDirectory.tsv.deflate */,
 				9E4DCB753B9C1729B57CEC28 /* CourseDirectoryStore.swift */,
 				70915C6AC93B491C5160D257 /* CourseDirectory.swift */,
@@ -1659,9 +1697,30 @@
 		BA6CABE12AEDFC12323C3CB7 /* CourseSearch */ = {
 			isa = PBXGroup;
 			children = (
+				2E911EAC50F92657F9C84D17 /* GolfCoreTests.swift */,
 				99FF36BF43B24B7F147BD227 /* CourseDirectoryTests.swift */,
 			);
 			path = CourseSearch;
+			sourceTree = "<group>";
+		};
+		06EC9BF5271C7356B4C19EC8 /* GolfCore */ = {
+			isa = PBXGroup;
+			children = (
+				17D6E9913CBD61465C24860F /* search-too-far.json */,
+				391564E375971F0EE2BB82B1 /* search-pine-valley.json */,
+				563375B4FA997AC4C851A38B /* search-empty.json */,
+				E658E162281F3E174D6AC82E /* error-rate-limited.json */,
+				06DD4C1CA6E33D18E09A93C4 /* error-quota-exceeded.json */,
+				E7FDA3C8CA974B9D222E4303 /* error-not-found.json */,
+				31BA86A68ADCF40BD9A3D148 /* error-invalid-api-key.json */,
+				BEE3AD2BA6EC0C25834F3F7D /* course-pine-valley.json */,
+				DDFAE981C01533996D2CB13D /* course-nine-hole.json */,
+				8EA3609957C2A671117C0159 /* course-layouts.json */,
+				1DE29DFC2C726380F76FE3DA /* course-empty-card.json */,
+				BE39BC86175139E4C338CE38 /* course-bad-numbers.json */,
+				4E4390D9F68D3A2832FF2840 /* changed-shape.json */,
+			);
+			path = GolfCore;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -1860,6 +1919,19 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				858BC89B8B0F94574A018C39 /* search-too-far.json in Resources */,
+				C54A76E30ACE27B1320FD94A /* search-pine-valley.json in Resources */,
+				68DBABBAB29DF1D24338C030 /* search-empty.json in Resources */,
+				94A8BD6204AAAE0AC2E3FBA6 /* error-rate-limited.json in Resources */,
+				D42123B066A2AD797C05DE41 /* error-quota-exceeded.json in Resources */,
+				1BF99B7428CE311BEA821D2B /* error-not-found.json in Resources */,
+				A31160CEA2587972A02F5BB5 /* error-invalid-api-key.json in Resources */,
+				9D70252B91CA6B35A4F010D9 /* course-pine-valley.json in Resources */,
+				B4BF4B6EE57495383F11AA2D /* course-nine-hole.json in Resources */,
+				C2AF5C1616CD1C98BB0E3CD0 /* course-layouts.json in Resources */,
+				0769A1FF6E939750929947A1 /* course-empty-card.json in Resources */,
+				58953372A1791E30A8CF738C /* course-bad-numbers.json in Resources */,
+				C28BCFBB6FEACD8EB1CF6166 /* changed-shape.json in Resources */,
 				7D2B28B2EE2189F70FCD34F4 /* round-pdf-18.png in Resources */,
 				C032F4B812700C7971FF5AEA /* round-pdf-9.png in Resources */,
 			);
@@ -1888,6 +1960,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AE03A2CF1E9C075D879FA12B /* GolfCoreCourseRatingProvider.swift in Sources */,
+				4255961B3D71DC7B58B92607 /* GolfCoreResponse.swift in Sources */,
+				D1DBA6AF744E36E392312DA6 /* CourseRatings.swift in Sources */,
 				4A2EBE4EA21A680122DD8EDB /* CourseDirectoryStore.swift in Sources */,
 				28007963414A461A138CA244 /* CourseDirectory.swift in Sources */,
 				B353070D277C7B0A12D2C38E /* MarqueePlayerContent.swift in Sources */,
@@ -2027,6 +2102,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0365548E08AD57C9CACD77CB /* GolfCoreTests.swift in Sources */,
 				E2AAAECDAA6B39B94E812F8B /* CourseDirectoryTests.swift in Sources */,
 				E8E03679485CF96CE55CA166 /* MarqueeTests.swift in Sources */,
 				8E5C1FF1A009DEA5A82ED09B /* AllRoundsTests.swift in Sources */,

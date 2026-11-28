@@ -246,7 +246,9 @@
       "target": "MaynardGolf.app",
       "minimum": 100,
       "include": [
-        "MaynardGolf/CourseSearch/CourseDirectory.swift"
+        "MaynardGolf/CourseSearch/CourseDirectory.swift",
+        "MaynardGolf/CourseSearch/GolfCoreResponse.swift",
+        "MaynardGolf/CourseSearch/CourseRatings.swift"
       ]
     }
   ]

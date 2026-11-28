@@ -26,6 +26,7 @@ import Foundation
 /// | `-uiTestCatalogSection <group>` | With `-uiTestCatalog`, open scrolled to that component group (`ComponentCatalogView.Group` raw value, e.g. `Golf display`), so UI tests don't scroll the long list. |
 /// | `-uiTestReduceTransparency` | Force Reduce Transparency for MaynardUI materials (DS-MT-04). |
 /// | `-uiTestAutoAdvance` | Start with Settings › Auto-advance holes on (SET-OPT-03); UI tests' settings are otherwise in-memory defaults. |
+/// | `-uiTestMockCourseRatings found\|tees\|layouts\|none\|limited\|quota\|fail\|slow` | Find course's rating lookup answers this way (`MockCourseRatingProvider.Behavior`, CS-RT-08). Without it a UI test gets `fail`: no UI test calls GolfCore. |
 struct LaunchArguments: Equatable, Sendable {
     enum WeatherMock: String, Sendable { case success, fail }
     enum LocationMock: String, Sendable { case granted, denied, approximate }
@@ -55,6 +56,8 @@ struct LaunchArguments: Equatable, Sendable {
     var reduceTransparency = false
     /// `-uiTestAutoAdvance`: Auto-advance starts on (HP-NAV-02, HP-OO-06 UI tests).
     var autoAdvance = false
+    /// `-uiTestMockCourseRatings`: the rating lookup's mock answer (CS-RT-08).
+    var courseRatings: MockCourseRatingProvider.Behavior?
 
     /// Parses the options in Debug builds. In Release every option is ignored, so test hooks can never
     /// touch the live store of a shipping build.
@@ -81,6 +84,7 @@ struct LaunchArguments: Equatable, Sendable {
         catalogSection = value(after: "-uiTestCatalogSection")
         reduceTransparency = arguments.contains("-uiTestReduceTransparency")
         autoAdvance = arguments.contains("-uiTestAutoAdvance")
+        courseRatings = value(after: "-uiTestMockCourseRatings").flatMap(MockCourseRatingProvider.Behavior.init(rawValue:))
         #endif
     }
 }

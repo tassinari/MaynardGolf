@@ -161,6 +161,7 @@ struct HandicapScreenTests {
         return calendar
     }
 
+    /// HS-AS-03, 06 (#300): nothing is selected on load, so Save stays off even with a valid score; the Tee row is "—".
     @Test func addScoreDefaultsAndValidation() throws {
         let dependencies = AppDependencies.preview(.outsideScores)
         let mark = try #require(try dependencies.players.allPlayers().first)
@@ -169,10 +170,14 @@ struct HandicapScreenTests {
         #expect(model.playedOn == dependencies.clock.now && model.latestDate == dependencies.clock.now)
         #expect(model.holeCount == .eighteen)
         #expect(model.courses.map(\.name) == ["Cedar Ridge", "Heron Bay"])
-        #expect(model.courseName == "Heron Bay") // the newest added
+        #expect(model.courseID == nil && model.selectedCourse == nil && model.teeText == "—")
         #expect(!model.hasNoCourses && !model.canSave && model.scoreError == nil)
-        #expect(model.homeCourseNote == "Scores from Maynard Golf Club are added automatically.")
+        #expect(model.homeCourseNote == "Scores from Maynard Golf Club tracked by this app do not need to be entered")
 
+        model.scoreText = "84"
+        #expect(model.scoreError == nil && !model.canSave) // no course yet
+        model.select(model.courses[0].id)
+        #expect(model.canSave && model.teeText == "White tees")
         model.scoreText = "30"
         #expect(model.scoreError == "Enter a score from 40 to 200." && !model.canSave)
         model.holeCount = .nine
@@ -182,6 +187,24 @@ struct HandicapScreenTests {
         model.scoreText = " 84 "
         model.holeCount = .eighteen
         #expect(model.gross == 84 && model.canSave)
+        model.select(UUID()) // not a course: the selection stays
+        #expect(model.selectedCourse?.name == "Cedar Ridge")
+    }
+
+    /// HS-AS-04: a row's second line and the Tee row, in the locale.
+    @Test func courseDetails() throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let cedar = OutsideCourseSnapshot(try #require(try dependencies.outsideScores.courses().first))
+        #expect(AddOutsideScoreViewModel.detail(cedar, locale: Locale(identifier: "en_US")) == "White Tees: 71.2/128")
+        #expect(AddOutsideScoreViewModel.ratingAndSlope(rating: 70.8, slope: 130, locale: Locale(identifier: "de_DE")) == "70,8/130")
+        let noTee = OutsideCourseSnapshot(try dependencies.outsideScores.addCourse(name: "Old Course", teeName: "", courseRating: 72, slope: 113))
+        #expect(AddOutsideScoreViewModel.detail(noTee, locale: Locale(identifier: "en_US")) == "72.0/113")
+        #expect(AddOutsideScoreViewModel.tees("Championship") == "Championship tees")
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let model = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
+        model.loadCourses()
+        model.select(noTee.id)
+        #expect(model.teeText == "—")
     }
 
     @Test func addScoreSaves() async throws {
@@ -189,13 +212,14 @@ struct HandicapScreenTests {
         let mark = try #require(try dependencies.players.allPlayers().first)
         let model = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
         model.loadCourses()
-        model.save() // nothing typed: nothing happens
+        model.save() // nothing typed or selected: nothing happens
         #expect(!model.didSave)
         model.scoreText = "84"
+        model.select(try #require(model.courses.first { $0.name == "Heron Bay" }).id)
         model.save()
         #expect(model.didSave && model.saveError == nil)
         let newest = try #require(try dependencies.outsideScores.scores(for: mark).first)
-        #expect(newest.gross == 84 && newest.courseName == "Heron Bay" && newest.holeCount == .eighteen)
+        #expect(newest.gross == 84 && newest.courseName == "Heron Bay" && newest.teeName == "Blue" && newest.holeCount == .eighteen)
     }
 
     @Test func addScoreWithoutCoursesCantSave() throws {
@@ -204,21 +228,63 @@ struct HandicapScreenTests {
         let model = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
         model.loadCourses()
         model.scoreText = "84"
-        #expect(model.hasNoCourses && model.courseID == nil && !model.canSave && model.courseName == nil)
+        #expect(model.hasNoCourses && model.courseID == nil && !model.canSave)
     }
 
-    /// A course made in Add course is chosen when Add score reads the courses again.
-    @Test func aNewCourseIsSelected() throws {
+    /// HS-AS-04: coming back from Find course or Add course selects the course they handed over, once; a course
+    /// that's gone from the list is never selected.
+    @Test func theHandedOverCourseIsSelected() throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let model = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
+        model.didAppear()
+        #expect(model.courseID == nil)
+        let apple = try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "Blue", courseRating: 70, slope: 120)
+        dependencies.courseHandoff.hand(apple.id)
+        model.didAppear()
+        #expect(model.selectedCourse?.name == "Apple Hill" && model.teeText == "Blue tees")
+        #expect(dependencies.courseHandoff.courseID == nil) // taken
+        model.select(model.courses[0].id)
+        model.didAppear() // nothing handed: the choice stays
+        #expect(model.courseID == model.courses[0].id && model.selectedCourse?.name == "Apple Hill")
+        dependencies.courseHandoff.hand(UUID())
+        model.didAppear()
+        #expect(model.courseID == model.courses[0].id)
+    }
+
+    /// HS-AS-04, DM-OC-07: a swiped course is deleted; deleting the selected one clears the selection; a course removed
+    /// elsewhere drops the selection on the next read.
+    @Test func deletingACourse() throws {
         let dependencies = AppDependencies.preview(.outsideScores)
         let mark = try #require(try dependencies.players.allPlayers().first)
         let model = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
         model.loadCourses()
-        model.courseID = model.courses.first { $0.name == "Cedar Ridge" }?.id
-        model.loadCourses() // nothing new: the choice stays
-        #expect(model.courseName == "Cedar Ridge")
-        try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "White", courseRating: 70, slope: 120)
+        model.select(model.courses[0].id)
+        model.scoreText = "84"
+        model.delete(model.courses[0])
+        #expect(model.courses.map(\.name) == ["Heron Bay"] && model.courseID == nil && !model.canSave && model.deleteError == nil)
+        #expect(try dependencies.outsideScores.scores(for: mark).contains { $0.courseName == "Cedar Ridge" }) // its scores stay
+        model.select(model.courses[0].id)
+        try dependencies.outsideScores.deleteCourse(try #require(try dependencies.outsideScores.courses().first))
         model.loadCourses()
-        #expect(model.courseName == "Apple Hill")
+        #expect(model.courseID == nil && model.hasNoCourses)
+    }
+
+    /// A failed delete keeps the course and says so.
+    @Test func aFailedDeleteSaysSo() throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let failing = SwiftDataOutsideScoreRepository(context: dependencies.container.mainContext, tracker: dependencies.tracker,
+                                                      clock: dependencies.clock, failSaves: true)
+        let model = AddOutsideScoreViewModel(playerID: mark.id, players: dependencies.players, outsideScores: failing, clock: dependencies.clock,
+                                             homeCourseName: nil)
+        model.loadCourses()
+        model.delete(model.courses[0])
+        #expect(model.deleteError == "The course couldn't be deleted." && model.courses.count == 2)
+        let stale = model.courses[0]
+        try dependencies.outsideScores.deleteCourse(try #require(try dependencies.outsideScores.courses().first))
+        model.delete(stale) // already gone: just reads again
+        #expect(model.courses.count == 1)
     }
 
     @Test func addScoreFailuresKeepTheValues() throws {
@@ -230,13 +296,14 @@ struct HandicapScreenTests {
                                              homeCourseName: nil)
         #expect(model.homeCourseNote == nil)
         model.loadCourses()
+        model.select(model.courses[0].id)
         model.scoreText = "84"
         model.save()
         #expect(!model.didSave && model.saveError == "Your score couldn't be saved." && model.scoreText == "84")
 
-        model.playedOn = dependencies.clock.now.addingTimeInterval(3 * 86_400)
         let future = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
         future.loadCourses()
+        future.select(future.courses[0].id)
         future.scoreText = "84"
         future.playedOn = dependencies.clock.now.addingTimeInterval(3 * 86_400)
         future.save()
@@ -244,13 +311,14 @@ struct HandicapScreenTests {
 
         let gone = AddOutsideScoreViewModel(playerID: UUID(), dependencies: dependencies)
         gone.loadCourses()
+        gone.select(gone.courses[0].id)
         gone.scoreText = "84"
         gone.save()
         #expect(gone.saveError == "Your score couldn't be saved." && !gone.didSave)
     }
 
-    /// HS-AS-05: a failed course read shows in the course card, not as "Add a course first" or a save
-    /// error; its Try again reads again and clears it.
+    /// HS-AS-05: a failed course read shows in the Courses card, not as "No courses yet" or a save error; its Try
+    /// again reads again and clears it.
     @Test func aFailedCourseReadOffersTryAgain() throws {
         let dependencies = AppDependencies.preview(.outsideScores)
         let mark = try #require(try dependencies.players.allPlayers().first)
@@ -261,7 +329,21 @@ struct HandicapScreenTests {
         #expect(model.loadError == "The courses couldn't be loaded.")
         #expect(!model.hasNoCourses && model.saveError == nil && model.courseID == nil)
         model.loadCourses() // Try again
-        #expect(model.loadError == nil && model.courses.count == 2 && model.courseID != nil)
+        #expect(model.loadError == nil && model.courses.count == 2 && model.courseID == nil)
+    }
+
+    /// HS-AS-04: Add score observes the store, so a course saved elsewhere appears.
+    @Test func coursesFollowTheStore() async throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let model = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
+        let task = Task { await model.observe() }
+        defer { task.cancel() }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.courses.count == 2)
+        try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "Blue", courseRating: 70, slope: 120)
+        for _ in 0..<50 where model.courses.count < 3 { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(model.courses.count == 3)
     }
 
     // MARK: HS-TS-04: Add course

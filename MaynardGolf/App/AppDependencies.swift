@@ -24,6 +24,8 @@ final class AppDependencies {
     let courseDirectory: CourseDirectorySearching
     /// Finds a picked course's rated tees on GolfCore (20-course-search CS-RT-01, #299).
     let courseRatings: CourseRatingProviding
+    /// The course just saved or picked, for Add score to select (HS-AS-04, #300).
+    let courseHandoff = OutsideCourseHandoff()
     let courses: CourseProvider
     let weather: WeatherProviding
     let location: LocationProviding

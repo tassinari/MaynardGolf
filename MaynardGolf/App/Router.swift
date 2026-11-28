@@ -18,7 +18,9 @@ enum Destination: Hashable, Sendable {
     case handicap(UUID)
     /// Add score for a player, from Handicap (HS-AS).
     case addOutsideScore(UUID)
-    /// Add course, from Add score (HS-AC).
+    /// Find course, from Add score's + Add (HS-FC, #301).
+    case findCourse
+    /// Add course, entered by hand, from Find course's Add manually (HS-AC).
     case addOutsideCourse
     case roundDetail(UUID)
     case holePlay(UUID)
@@ -100,6 +102,7 @@ final class Router {
         case "playerCard": if let player { push(.playerCard(player)) }
         case "handicap": if let player { push(.playerCard(player)); push(.handicap(player)) }
         case "addOutsideScore": if let player { push(.playerCard(player)); push(.handicap(player)); push(.addOutsideScore(player)) }
+        case "findCourse": if let player { push(.playerCard(player)); push(.handicap(player)); push(.addOutsideScore(player)); push(.findCourse) }
         case "roundDetail": if let round { push(.roundDetail(round)) }
         case "holePlay": if let round { push(.holePlay(round)) }
         case "editRound": if let round { push(.editRound(round)) }

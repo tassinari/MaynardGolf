@@ -6,144 +6,212 @@
 import MaynardUI
 import SwiftUI
 
-/// Add score (19-handicap-screen §3, #253), pushed from Handicap: the score, the day, 9 or 18 holes and the
-/// outside course, with Add course under the course menu and Save score pinned at the bottom.
+/// Add score (19-handicap-screen §3, #253, #300), pushed from Handicap, as the iPhone C Add score board draws it: a text
+/// back link and **Save** in the bar, the intro, the Score / Date / Tee / Holes played card, and the Courses list with
+/// **+ Add** (which pushes Find course). An inset-grouped list, so a course row can be swiped away (HS-AS-04).
 struct AddOutsideScoreView: View {
     @State private var model: AddOutsideScoreViewModel
     @Environment(Router.self) private var router
+    @ScaledMetric(relativeTo: .body) private var holesWidth: CGFloat = 140
 
     init(model: AddOutsideScoreViewModel) {
         _model = State(initialValue: model)
     }
 
     var body: some View {
-        @Bindable var model = model
-        ScrollView {
-            VStack(alignment: .leading, spacing: DSSpacing.xl) {
-                VStack(alignment: .leading, spacing: DSSpacing.xs) {
-                    Text("Add scores from other courses to count them toward your handicap.",
-                         comment: "Add score: the intro above the form.")
-                        .dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
-                    if let note = model.homeCourseNote {
-                        Text(verbatim: note).dsFont(.label).foregroundStyle(Color.ds.textSecondary)
-                    }
+        List {
+            Section { intro }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 0, leading: DSSpacing.ml, bottom: 0, trailing: DSSpacing.ml))
+            Section {
+                scoreRow
+                dateRow
+                teeRow
+                holesRow
+            } footer: {
+                if let error = model.scoreError {
+                    Text(verbatim: error).dsFont(.caption).foregroundStyle(Color.ds.underPar).accessibilityIdentifier("addScore.score.error")
                 }
-                FormFieldCard(fields: [
-                    .init(id: "addScore.score", label: Text("Score", comment: "Add score: the label of the gross score field, shown in caps."),
-                          placeholder: "78", text: $model.scoreText, keyboard: .numberPad, capitalization: .never,
-                          error: model.scoreError.map { Text(verbatim: $0) }),
-                ])
-                field(Text("Date", comment: "Add score: the label of the date played, shown in caps.")) {
-                    DatePicker(selection: $model.playedOn, in: ...model.latestDate, displayedComponents: .date) {
-                        Text("Date", comment: "Add score: the label of the date played, shown in caps.")
-                    }
-                    .labelsHidden()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier("addScore.date")
-                }
-                VStack(alignment: .leading, spacing: DSSpacing.s) {
-                    label(Text("Holes played", comment: "Add score: the label of the 9 / 18 choice, shown in caps."))
-                    DSSegmented(Text("Holes played", comment: "Add score: the label of the 9 / 18 choice, shown in caps."),
-                                selection: $model.holeCount,
-                                options: HoleCount.allCases.map { count in
-                                    (count, Text("\(count.rawValue) holes", comment: "Player card, VoiceOver: a value of the Holes toggle, e.g. '18 holes'."))
-                                },
-                                identifier: "addScore.holes")
-                }
-                course
             }
-            .padding(.horizontal, DSSpacing.gutter)
-            .padding(.vertical, DSSpacing.l)
+            .listRowBackground(Color.ds.surfaceCard)
+            .listRowSeparatorTint(Color.ds.divider)
+            courses
+            if let error = model.saveError { saveError(error) }
         }
-        // On the scroll view, not the whole screen: an outer identifier would replace Save score's.
-        .accessibilityIdentifier("addScore.screen")
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) { saveBar }
         .background(Color.ds.background.ignoresSafeArea())
-        .dsNavigationBar(Text("Add score", comment: "Add score screen title."), titleAlignment: .leading) {
-            CircleIconButton(Text("Back to handicap", comment: "Add score: the back button's accessibility label."),
-                             systemImage: "chevron.left") { router.pop() }
-                .accessibilityIdentifier("addScore.back")
+        .accessibilityIdentifier("addScore.screen")
+        .dsNavigationBar(Text("Add score", comment: "Add score screen title.")) {
+            Button { router.pop() } label: {
+                Label { Text("Handicap", comment: "Add score: the back link's title, the screen it goes back to.") } icon: { Image(systemName: "chevron.left") }
+                    .labelStyle(.titleAndIcon)
+            }
+            .buttonStyle(.dsTextLink)
+            .accessibilityLabel(Text("Back to handicap", comment: "Add score: the back button's accessibility label."))
+            .accessibilityIdentifier("addScore.back")
+        } trailing: {
+            Button(action: model.save) { Text("Save", comment: "Add score: saves the score (the navigation bar's button).").fontWeight(.semibold) }
+                .buttonStyle(.dsTextLink)
+                .disabled(!model.canSave)
+                .accessibilityIdentifier("addScore.save")
         }
+        .onAppear { model.didAppear() }
         .onChange(of: model.didSave) { _, saved in if saved { router.pop() } }
         .task { await model.observe() }
     }
 
-    /// The outside courses, "Add a course first" or a failed read with Try again, and the Add course button (HS-AS-04, 05).
-    private var course: some View {
-        @Bindable var model = model
-        return VStack(alignment: .leading, spacing: DSSpacing.s) {
-            label(Text("Course", comment: "Add score: the label of the course menu, shown in caps."))
-            CardContainer(radius: DSRadius.card) {
-                if let error = model.loadError {
-                    HStack {
-                        Text(verbatim: error).dsFont(.caption).foregroundStyle(Color.ds.underPar)
-                        Button(action: model.loadCourses) { Text("Try again", comment: "Add score: reads the courses again after a failure.") }
-                            .buttonStyle(.dsTextLink)
-                            .accessibilityIdentifier("addScore.reloadCourses")
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, DSSpacing.m)
-                    .accessibilityIdentifier("addScore.loadError")
-                } else if model.hasNoCourses {
-                    Text("Add a course first", comment: "Add score: the course menu when there are no outside courses yet.")
-                        .dsFont(.body).foregroundStyle(Color.ds.textTertiary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, DSSpacing.m)
-                        .accessibilityIdentifier("addScore.noCourses")
-                } else {
-                    Picker(selection: $model.courseID) {
-                        ForEach(model.courses) { course in Text(verbatim: course.name).tag(Optional(course.id)) }
-                    } label: {
-                        Text("Course", comment: "Add score: the label of the course menu, shown in caps.")
-                    }
-                    .pickerStyle(.menu)
-                    .tint(Color.ds.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, DSSpacing.xs)
-                    .accessibilityIdentifier("addScore.course")
-                }
+    /// "Outside courses can be tracked here by manually adding" over the home-course note (HS-AS-02).
+    private var intro: some View {
+        VStack(alignment: .leading, spacing: DSSpacing.xxs) {
+            Text("Outside courses can be tracked here by manually adding", comment: "Add score: the intro above the form.")
+                .dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
+            if let note = model.homeCourseNote {
+                Text(verbatim: note).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
             }
-            Button { router.push(.addOutsideCourse) } label: {
-                Label { Text("Add course", comment: "Add score: opens Add course.") } icon: { Image(systemName: "plus") }
-            }
-            .buttonStyle(.dsTinted)
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("addScore.addCourse")
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// Save score, and a failed save's message with Try again (HS-AS-06, 07).
-    private var saveBar: some View {
-        VStack(spacing: DSSpacing.s) {
-            if let error = model.saveError {
+    private var scoreRow: some View {
+        @Bindable var model = model
+        return HStack {
+            Text("Score", comment: "Add score: the label of the gross score field.").dsFont(.body).foregroundStyle(Color.ds.textPrimary)
+            TextField(text: $model.scoreText, prompt: Text(verbatim: "78").foregroundStyle(Color.ds.textTertiary)) {
+                Text("Score", comment: "Add score: the label of the gross score field.")
+            }
+            .keyboardType(.numberPad)
+            .multilineTextAlignment(.trailing)
+            .dsFont(.body)
+            .foregroundStyle(Color.ds.textPrimary)
+            .accessibilityIdentifier("addScore.score")
+        }
+        .frame(minHeight: 48)
+    }
+
+    private var dateRow: some View {
+        @Bindable var model = model
+        return DatePicker(selection: $model.playedOn, in: ...model.latestDate, displayedComponents: .date) {
+            Text("Date", comment: "Add score: the label of the date played.").dsFont(.body).foregroundStyle(Color.ds.textPrimary)
+        }
+        .datePickerStyle(.compact)
+        .frame(minHeight: 48)
+        .accessibilityIdentifier("addScore.date")
+    }
+
+    /// Read-only: the tee belongs to the course (HS-AS-03).
+    private var teeRow: some View {
+        HStack {
+            Text("Tee", comment: "Add score: the label of the selected course's tee.").dsFont(.body).foregroundStyle(Color.ds.textPrimary)
+            Spacer()
+            Text(verbatim: model.teeText).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
+        }
+        .frame(minHeight: 48)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Tee", comment: "Add score: the label of the selected course's tee."))
+        .accessibilityValue(Text(verbatim: model.teeText))
+        .accessibilityIdentifier("addScore.tee")
+    }
+
+    private var holesRow: some View {
+        @Bindable var model = model
+        return HStack {
+            Text("Holes played", comment: "Add score: the label of the 9 / 18 choice.").dsFont(.body).foregroundStyle(Color.ds.textPrimary)
+            Spacer()
+            DSSegmented(Text("Holes played", comment: "Add score: the label of the 9 / 18 choice."), selection: $model.holeCount,
+                        options: HoleCount.allCases.map { ($0, Text(verbatim: "\($0.rawValue)")) }, compact: true, identifier: "addScore.holes")
+                .frame(width: holesWidth)
+        }
+        .frame(minHeight: 48)
+    }
+
+    /// "COURSES" with + Add, then a row per course with a checkmark on the selected one, swipe to delete (HS-AS-04, 05).
+    private var courses: some View {
+        Section {
+            if let error = model.loadError {
                 HStack {
                     Text(verbatim: error).dsFont(.caption).foregroundStyle(Color.ds.underPar)
-                    Button(action: model.save) { Text("Try again", comment: "Add score: saves the score again after a failure.") }
+                    Spacer()
+                    Button(action: model.loadCourses) { Text("Try again", comment: "Add score: reads the courses again after a failure.") }
                         .buttonStyle(.dsTextLink)
-                        .accessibilityIdentifier("addScore.retry")
+                        .accessibilityIdentifier("addScore.reloadCourses")
                 }
-                .accessibilityIdentifier("addScore.error")
+                .frame(minHeight: 48)
+                .accessibilityIdentifier("addScore.loadError")
+            } else if model.hasNoCourses {
+                Text("No courses yet. Tap Add to find one.", comment: "Add score: the Courses card when there are no outside courses yet.")
+                    .dsFont(.body).foregroundStyle(Color.ds.textSecondary)
+                    .frame(minHeight: 48)
+                    .accessibilityIdentifier("addScore.noCourses")
+            } else {
+                ForEach(model.courses) { course in
+                    courseRow(course)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) { model.delete(course) } label: {
+                                Label { Text("Delete", comment: "Add score: swipe action that deletes a course.") } icon: { Image(systemName: "trash") }
+                            }
+                            .accessibilityIdentifier("addScore.course.\(course.id).delete")
+                        }
+                }
             }
-            Button(action: model.save) { Text("Save score", comment: "Add score: saves the score.") }
-                .buttonStyle(.dsPrimary(height: .large, fullWidth: true))
-                .disabled(!model.canSave)
-                .accessibilityIdentifier("addScore.save")
+        } header: {
+            HStack {
+                Text("Courses", comment: "Add score: the header over the course list, shown in caps.")
+                    .dsFont(.caption).textCase(.uppercase).foregroundStyle(Color.ds.textSecondary)
+                Spacer()
+                Button { router.push(.findCourse) } label: {
+                    Label { Text("Add", comment: "Add score: opens Find course.") } icon: { Image(systemName: "plus") }
+                        .labelStyle(.titleAndIcon)
+                }
+                .buttonStyle(.dsCompactTextLink)
+                .accessibilityIdentifier("addScore.addCourse")
+            }
+            .textCase(nil)
+        } footer: {
+            if let error = model.deleteError {
+                Text(verbatim: error).dsFont(.caption).foregroundStyle(Color.ds.underPar).accessibilityIdentifier("addScore.deleteError")
+            }
         }
-        .padding(.horizontal, DSSpacing.gutter)
-        .padding(.vertical, DSSpacing.s)
-        .background(Color.ds.background)
+        .listRowBackground(Color.ds.surfaceCard)
+        .listRowSeparatorTint(Color.ds.divider)
     }
 
-    private func label(_ text: Text) -> some View {
-        text.dsFont(.labelSmall).textCase(.uppercase).foregroundStyle(Color.ds.textSecondary)
+    private func courseRow(_ course: OutsideCourseSnapshot) -> some View {
+        let isSelected = course.id == model.courseID
+        return Button { model.select(course.id) } label: {
+            HStack(spacing: DSSpacing.m) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: course.name).dsFont(.body).foregroundStyle(Color.ds.textPrimary)
+                    Text(verbatim: AddOutsideScoreViewModel.detail(course)).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                }
+                .padding(.vertical, DSSpacing.xs)
+                Spacer(minLength: 0)
+                if isSelected {
+                    Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.ds.link).accessibilityHidden(true)
+                }
+            }
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("addScore.course.\(course.id)")
     }
 
-    private func field<Content: View>(_ title: Text, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: DSSpacing.s) {
-            label(title)
-            CardContainer(radius: DSRadius.card) { content().padding(.vertical, DSSpacing.xs) }
+    /// A failed save's message with Try again (HS-AS-07).
+    private func saveError(_ error: String) -> some View {
+        Section {
+            HStack {
+                Text(verbatim: error).dsFont(.caption).foregroundStyle(Color.ds.underPar)
+                Spacer()
+                Button(action: model.save) { Text("Try again", comment: "Add score: saves the score again after a failure.") }
+                    .buttonStyle(.dsTextLink)
+                    .accessibilityIdentifier("addScore.retry")
+            }
+            .accessibilityIdentifier("addScore.error")
         }
+        .listRowBackground(Color.ds.surfaceCard)
     }
 }
 
@@ -218,10 +286,14 @@ struct AddOutsideCourseView: View {
 
 #if DEBUG
 @MainActor
-private func addScore(_ fixture: Fixture = .outsideScores, setup: (AddOutsideScoreViewModel) -> Void = { _ in }) -> some View {
+private func addScore(_ fixture: Fixture = .outsideScores, failingCourses: Bool = false,
+                      setup: (AddOutsideScoreViewModel) -> Void = { _ in }) -> some View {
     let dependencies = AppDependencies.preview(fixture)
     let id = (try? dependencies.players.allPlayers().first?.id) ?? UUID()
-    let model = AddOutsideScoreViewModel(playerID: id, dependencies: dependencies)
+    let model = failingCourses
+        ? AddOutsideScoreViewModel(playerID: id, players: dependencies.players, outsideScores: CoursesAlwaysFail(dependencies.outsideScores),
+                                   clock: dependencies.clock, homeCourseName: try? dependencies.course().name)
+        : AddOutsideScoreViewModel(playerID: id, dependencies: dependencies)
     setup(model)
     return NavigationStack { AddOutsideScoreView(model: model) }
         .environment(dependencies.router).environment(\.dependencies, dependencies)
@@ -236,11 +308,35 @@ private func addCourse(setup: (AddOutsideCourseViewModel) -> Void = { _ in }) ->
         .environment(dependencies.router).environment(\.dependencies, dependencies)
 }
 
-#Preview("Add score: empty") { addScore() }
-#Preview("Add score: filled") { addScore { $0.scoreText = "84" } }
+/// Course reads always fail (the load-error preview).
+@MainActor
+private final class CoursesAlwaysFail: OutsideScoreRepository {
+    private let base: OutsideScoreRepository
+    init(_ base: OutsideScoreRepository) { self.base = base }
+    struct Failure: Error {}
+    func courses() throws -> [OutsideCourse] { throw Failure() }
+    func addCourse(name: String, teeName: String, courseRating: Double, slope: Int) throws -> OutsideCourse {
+        try base.addCourse(name: name, teeName: teeName, courseRating: courseRating, slope: slope)
+    }
+    func deleteCourse(_ course: OutsideCourse) throws { try base.deleteCourse(course) }
+    func scores(for player: Player) throws -> [OutsideScore] { try base.scores(for: player) }
+    func addScore(for player: Player, course: OutsideCourse, gross: Int, holeCount: HoleCount, playedOn: Date) throws -> OutsideScore {
+        try base.addScore(for: player, course: course, gross: gross, holeCount: holeCount, playedOn: playedOn)
+    }
+    func delete(_ score: OutsideScore) throws { try base.delete(score) }
+    func changes() -> AsyncStream<ModelChanges> { base.changes() }
+}
+
+#Preview("Add score: courses, none selected") { addScore() }
+#Preview("Add score: selected, ready to save") { addScore { $0.loadCourses(); $0.select($0.courses[0].id); $0.scoreText = "84" } }
 #Preview("Add score: no courses") { addScore(.onePlayer) }
 #Preview("Add score: invalid score") { addScore { $0.scoreText = "300" } }
-#Preview("Add score: 9 holes, Dark") { addScore { $0.scoreText = "42"; $0.holeCount = .nine }.preferredColorScheme(.dark) }
+#Preview("Add score: load error") {
+    addScore(failingCourses: true)
+}
+#Preview("Add score: 9 holes, Dark") {
+    addScore { $0.loadCourses(); $0.select($0.courses[1].id); $0.scoreText = "42"; $0.holeCount = .nine }.preferredColorScheme(.dark)
+}
 #Preview("Add course: empty") { addCourse() }
 #Preview("Add course: filled") { addCourse { $0.name = "Pine Hollow"; $0.ratingText = "70.4"; $0.slopeText = "126" } }
 #Preview("Add course: duplicate name") { addCourse { $0.name = "Cedar Ridge"; $0.ratingText = "71.2"; $0.slopeText = "128"; $0.save() } }

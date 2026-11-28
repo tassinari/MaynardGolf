@@ -289,6 +289,7 @@
 		C54A76E30ACE27B1320FD94A /* search-pine-valley.json in Resources */ = {isa = PBXBuildFile; fileRef = 391564E375971F0EE2BB82B1 /* search-pine-valley.json */; };
 		858BC89B8B0F94574A018C39 /* search-too-far.json in Resources */ = {isa = PBXBuildFile; fileRef = 17D6E9913CBD61465C24860F /* search-too-far.json */; };
 		0365548E08AD57C9CACD77CB /* GolfCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E911EAC50F92657F9C84D17 /* GolfCoreTests.swift */; };
+		E211A9681F56A245E67757C2 /* OutsideCourseHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BA47DAA3ACE52E6351E6E48 /* OutsideCourseHandoff.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -664,6 +665,7 @@
 		391564E375971F0EE2BB82B1 /* search-pine-valley.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = search-pine-valley.json; sourceTree = "<group>"; };
 		17D6E9913CBD61465C24860F /* search-too-far.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = search-too-far.json; sourceTree = "<group>"; };
 		2E911EAC50F92657F9C84D17 /* GolfCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolfCoreTests.swift; sourceTree = "<group>"; };
+		8BA47DAA3ACE52E6351E6E48 /* OutsideCourseHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutsideCourseHandoff.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1191,6 +1193,7 @@
 		5A2E77C25BE02F85CB9E0CD5 /* Handicap */ = {
 			isa = PBXGroup;
 			children = (
+				8BA47DAA3ACE52E6351E6E48 /* OutsideCourseHandoff.swift */,
 				69219BC81037D3A912BDDB74 /* HandicapCalculator.swift */,
 				8375DCFB01BB57C3F9208D41 /* HandicapManager.swift */,
 				15357026C86E7C1C5AC0B7F9 /* OutsideScoreForms.swift */,
@@ -1960,6 +1963,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E211A9681F56A245E67757C2 /* OutsideCourseHandoff.swift in Sources */,
 				AE03A2CF1E9C075D879FA12B /* GolfCoreCourseRatingProvider.swift in Sources */,
 				4255961B3D71DC7B58B92607 /* GolfCoreResponse.swift in Sources */,
 				D1DBA6AF744E36E392312DA6 /* CourseRatings.swift in Sources */,

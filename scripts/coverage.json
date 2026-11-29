@@ -184,6 +184,7 @@
       "include": [
         "MaynardGolf/NewRound/NewRoundViewModel.swift",
         "MaynardGolf/NewRound/PlayerSlots.swift",
+        "MaynardGolf/NewRound/PickPlayerViewModel.swift",
         "MaynardGolf/Players/AvatarCache.swift"
       ]
     },

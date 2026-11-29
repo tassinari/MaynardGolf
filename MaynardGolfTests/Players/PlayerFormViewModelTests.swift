@@ -162,6 +162,7 @@ struct PlayerFormViewModelTests {
         model.color = .flag
         model.photoData = Data([1, 2, 3])
         #expect(model.submit())
+        #expect(model.savedPlayerID != nil)
         let player = try #require(players.allPlayers().first)
         #expect(player.firstName == "Rory")
         #expect(player.lastName == "McIlroy")
@@ -174,6 +175,7 @@ struct PlayerFormViewModelTests {
         let model = form()
         model.firstName = "Rory"
         #expect(model.submit())
+        #expect(model.savedPlayerID != nil)
         #expect(try players.allPlayers().first?.handicapIndex == nil)
     }
 
@@ -231,6 +233,7 @@ struct PlayerFormViewModelTests {
         model.photoData = Data([7])
         #expect(model.canSubmit)
         #expect(model.submit())
+        #expect(model.savedPlayerID != nil)
         #expect(mark.handicapIndex == nil)
         #expect(mark.lastName == "Tassinari")
         #expect(mark.color == .fairway)
@@ -247,6 +250,7 @@ struct PlayerFormViewModelTests {
         #expect(!model.showsStartingIndex)
         model.lastName = "Tassinari"
         #expect(model.submit())
+        #expect(model.savedPlayerID != nil)
         #expect(mark.handicapIndex == 8.4 && mark.lastName == "Tassinari")
         #expect(form(.edit(mark.id)).showsStartingIndex && form().showsStartingIndex) // the default: shown
     }

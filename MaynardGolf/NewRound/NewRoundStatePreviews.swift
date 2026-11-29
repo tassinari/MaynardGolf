@@ -7,6 +7,7 @@ private struct NewRoundPreviewCourses: CourseProvider {
     func course(id: String) throws -> Course { throw CourseError.missingFile(id) }
 }
 
+/// Keeps the saving preview visible without network calls (NR-CTA-04, TS-VS-05).
 private struct NewRoundPreviewWeather: WeatherProviding {
     func currentWeather(at coordinate: Coordinate) async throws -> WeatherSnapshot {
         try await Task.sleep(for: .seconds(3600))

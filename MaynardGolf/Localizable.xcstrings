@@ -1702,6 +1702,54 @@
           }
         }
       }
+    },
+    "New player" : {
+      "comment" : "Add player picker (#327).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New player"
+          }
+        }
+      }
+    },
+    "In round" : {
+      "comment" : "Add player picker (#327).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In round"
+          }
+        }
+      }
+    },
+    "No players yet" : {
+      "comment" : "Add player picker (#327).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No players yet"
+          }
+        }
+      }
+    },
+    "No players found" : {
+      "comment" : "Add player picker (#327).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No players found"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

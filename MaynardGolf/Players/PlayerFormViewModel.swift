@@ -22,6 +22,8 @@ final class PlayerFormViewModel {
     /// The longest first or last name (AP-NM-03).
     static let maximumNameLength = 30
 
+    /// Exact successful save identity, used by the slot picker (AP-PP-04); nil until saving succeeds.
+    private(set) var savedPlayerID: UUID?
     let mode: Mode
     /// The first name as typed. The view trims anything past 30 characters with `limitNames()`, and a longer
     /// name isn't valid (AP-NM-03).
@@ -221,8 +223,9 @@ final class PlayerFormViewModel {
                     $0.color = color
                     $0.photoData = photo
                 }
+                savedPlayerID = player.id
             } else {
-                try players.create(firstName: firstName, lastName: lastName, color: color, photoData: photoData, startingIndex: index)
+                savedPlayerID = try players.create(firstName: firstName, lastName: lastName, color: color, photoData: photoData, startingIndex: index).id
             }
             return true
         } catch {

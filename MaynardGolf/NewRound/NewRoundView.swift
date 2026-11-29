@@ -67,8 +67,8 @@ struct NewRoundView: View {
                     .disabled(!model.canTeeOff).accessibilityIdentifier("newRound.teeOff")
             }
             .navigationDestination(for: PlayerSlots.Destination.self) { destination in
-                // The full search/create/error picker is delivered separately by #327.
-                NewRoundPlayerChoices(model: model) { id in
+                PickPlayerView(dependencies: dependencies, selectedIDs: Set(model.selection)) { id in
+                    model.load()
                     if model.select(id, for: destination) { path.removeLast() }
                 }
             }

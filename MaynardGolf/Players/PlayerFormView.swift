@@ -14,15 +14,17 @@ struct PlayerFormView: View {
     @State private var photo: PlayerPhotoModel
     /// Called after the player is deleted, so the caller can close the Player card too (AP-ED-07).
     private let onDeleted: () -> Void
+    private let onSaved: (UUID) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var confirmingDiscard = false
     @State private var confirmingDelete = false
 
     /// `photo` runs the avatar's photo flow for this form (`PlayerPhotoModel.forForm`).
-    init(model: PlayerFormViewModel, photo: PlayerPhotoModel, onDeleted: @escaping () -> Void = {}) {
+    init(model: PlayerFormViewModel, photo: PlayerPhotoModel, onDeleted: @escaping () -> Void = {}, onSaved: @escaping (UUID) -> Void = { _ in }) {
         _model = State(initialValue: model)
         _photo = State(initialValue: photo)
         self.onDeleted = onDeleted
+        self.onSaved = onSaved
     }
 
     var body: some View {
@@ -201,7 +203,7 @@ struct PlayerFormView: View {
     /// Create, or Save when editing (AP-CR-01…03, AP-ED-03).
     private var submit: some View {
         Button {
-            if model.submit() { dismiss() }
+            if model.submit(), let id = model.savedPlayerID { onSaved(id); dismiss() }
         } label: {
             Text(verbatim: model.submitTitle)
         }
@@ -240,8 +242,9 @@ struct PlayerFormSheet: View {
     @State private var photo: PlayerPhotoModel
     private let router: Router
     private let mode: PlayerFormViewModel.Mode
+    private let onSaved: (UUID) -> Void
 
-    init(mode: PlayerFormViewModel.Mode, dependencies: AppDependencies) {
+    init(mode: PlayerFormViewModel.Mode, dependencies: AppDependencies, onSaved: @escaping (UUID) -> Void = { _ in }) {
         let model = PlayerFormViewModel(mode: mode, players: dependencies.players, rounds: dependencies.rounds,
                                         showsStartingIndex: { [handicaps = dependencies.handicaps] in
                                             Self.showsStartingIndex(mode, handicaps: handicaps)
@@ -250,6 +253,7 @@ struct PlayerFormSheet: View {
         _photo = State(initialValue: .forForm(model, loader: dependencies.photos))
         router = dependencies.router
         self.mode = mode
+        self.onSaved = onSaved
     }
 
     /// The Starting index field is offered until the player has a calculated index (AP-HC-05).
@@ -260,10 +264,10 @@ struct PlayerFormSheet: View {
 
     var body: some View {
         NavigationStack {
-            PlayerFormView(model: model, photo: photo) {
+            PlayerFormView(model: model, photo: photo, onDeleted: {
                 // The Player card it came from is gone too; back to the screen before it (AP-ED-07, PC-TOP-03).
                 if case .edit(let id) = mode { router.close(.playerCard(id)) }
-            }
+            }, onSaved: onSaved)
         }
     }
 }

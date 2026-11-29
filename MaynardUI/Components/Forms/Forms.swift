@@ -95,15 +95,21 @@ public struct DSSegmented<Value: Hashable>: View {
     @Binding private var selection: Value
     private let compact: Bool
     private let identifier: String?
+    private let optionIdentifiers: [String]
 
     /// `identifier` tags the control and each segment (`"\(identifier).\(index)"`) for UI tests.
     public init(_ label: Text, selection: Binding<Value>, options: [(value: Value, title: Text)], compact: Bool = false,
-                identifier: String? = nil) {
+                identifier: String? = nil, optionIdentifiers: [String] = []) {
         self.label = label
         _selection = selection
         self.options = options
         self.compact = compact
         self.identifier = identifier
+        self.optionIdentifiers = optionIdentifiers
+    }
+
+    private func segmentIdentifier(_ index: Int) -> String {
+        optionIdentifiers.indices.contains(index) ? optionIdentifiers[index] : identifier.map { "\($0).\(index)" } ?? ""
     }
 
     public var body: some View {
@@ -125,7 +131,7 @@ public struct DSSegmented<Value: Hashable>: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier(identifier.map { "\($0).\(index)" } ?? "")
+                .accessibilityIdentifier(segmentIdentifier(index))
             }
         }
         .padding(2)
@@ -133,7 +139,7 @@ public struct DSSegmented<Value: Hashable>: View {
         .accessibilityRepresentation {
             Picker(selection: $selection) {
                 ForEach(Array(options.enumerated()), id: \.offset) { index, option in
-                    option.title.tag(option.value).accessibilityIdentifier(identifier.map { "\($0).\(index)" } ?? "")
+                    option.title.tag(option.value).accessibilityIdentifier(segmentIdentifier(index))
                 }
             } label: { label }
             .pickerStyle(.segmented)

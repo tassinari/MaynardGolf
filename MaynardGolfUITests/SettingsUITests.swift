@@ -37,8 +37,11 @@ final class SettingsUITests: MaynardUITestCase {
         XCTAssertEqual(element("settings.defaultTees").value as? String, "Blue")
         tap("settings.back")
         tap("home.newRound")
-        assertExists("newRound.tee.blue")
-        XCTAssertTrue(element("newRound.tee.blue").isSelected)
+        tap("newRound.slot.0")
+        let choice = elements(prefix: "pickPlayer.row.").firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: timeout))
+        choice.tap()
+        XCTAssertTrue(element("newRound.slot.0.tee").label.contains("Blue"))
     }
 
     /// SET-LR-02, LR-HDR-*, LR-RC-*: the row shows the course and count; the sheet lists 12 rules in order

@@ -71,4 +71,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-DT-04 | If the players or course can't be read, "The players couldn't be loaded." shows with "Try again"; nothing on screen changes until a read succeeds. |
 
 ## 8. Accessibility identifiers
-`newRound.cancel`, `newRound.holes` (segments `newRound.holes.0` = 9, `newRound.holes.1` = 18), `newRound.tee.{blue|white|yellow|red}`, `newRound.addPlayer`, `newRound.player.{id}`, `newRound.empty`, `newRound.empty.addPlayer`, `newRound.teeOff`, `newRound.saveError.ok`, `newRound.error`, `newRound.error.retry`.
+`newRound.cancel`, `newRound.format.{stroke|match}`, `newRound.slot.{0…3}`, `.tee`, `.tee.{tee}`, `.handle`, `.remove`, `newRound.side.{a|b}`, `.add`, `newRound.vs`, `newRound.teamFormat.{bestBall|scramble}`, `newRound.holes` (segments `.0`/`.1`), `newRound.teeOff`, `newRound.saveError.ok`, `newRound.error`, `newRound.error.retry`.
+
+## 9. Implementation slices
+#325 supplies pure slots and RoundSetup construction. #326 supplies the Fairway C screen, independent tee menus, swipe/context removal and drag handles with row/side drop destinations; a basic destination picker keeps slots usable. #327 replaces that picker with search, creation and repository error/retry states. Handicap controls follow in their own story.

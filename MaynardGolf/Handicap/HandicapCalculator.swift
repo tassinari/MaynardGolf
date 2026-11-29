@@ -78,9 +78,11 @@ struct HandicapRound: Equatable, Sendable {
         }
     }
 
-    /// The player’s card in each non-trashed round, from snapshots (the manager’s input, #126, #224).
+    /// Eligible gross cards with each entry’s own tee; all original scrambles are excluded (HC-CA-02/15, #323).
+    /// Frozen match strokes/allowances never enter the index calculation.
     static func rounds(for playerID: UUID, in rounds: [RoundSnapshot]) -> [HandicapRound] {
-        rounds.filter { $0.deletedAt == nil }.oldestCopies(id: \.id, date: \.startedAt).compactMap { round in
+        rounds.filter { $0.deletedAt == nil }.oldestCopies(id: \.id, date: \.startedAt)
+            .filter(\.isIndividualScoreEligible).compactMap { round in
             round.entries.first { $0.playerID == playerID }.map { entry in
                 HandicapRound(id: round.id, date: round.startedAt, holeCount: round.holeCount, tee: entry.tee,
                               strokes: entry.strokes, isComplete: round.isComplete)

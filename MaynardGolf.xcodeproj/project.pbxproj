@@ -305,6 +305,7 @@
 		8ABA3A6517984735B9800023 /* RoundSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A576E133AC4847BA477F5A /* RoundSetup.swift */; };
 		7EBB687E4CC94F0F94786587 /* RoundTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = E747FD3CD0C84146901BFC12 /* RoundTeam.swift */; };
 		4659CE0FA4E64F7F9036F688 /* RoundMatchModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */; };
+		321E905062614ED487DC90C3 /* IndividualRoundEligibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A275F3C193E1404D916724A1 /* IndividualRoundEligibilityTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -696,6 +697,7 @@
 		F1A576E133AC4847BA477F5A /* RoundSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundSetup.swift; sourceTree = "<group>"; };
 		E747FD3CD0C84146901BFC12 /* RoundTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundTeam.swift; sourceTree = "<group>"; };
 		B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchModelTests.swift; sourceTree = "<group>"; };
+		A275F3C193E1404D916724A1 /* IndividualRoundEligibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndividualRoundEligibilityTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1022,6 +1024,7 @@
 		3B4973138615D2BD8A1DD8AC /* Handicap */ = {
 			isa = PBXGroup;
 			children = (
+				A275F3C193E1404D916724A1 /* IndividualRoundEligibilityTests.swift */,
 				5A27106DC5C24BEF8072CA30 /* PlayingHandicapsTests.swift */,
 				541CCBF0CD3A4AC685396D10 /* StrokeAllocationTests.swift */,
 				459BC640497237F1CC03461D /* HandicapCalculatorTests.swift */,
@@ -2219,6 +2222,7 @@
 				5F0C4BB308544086B25F9DE8 /* MatchScoringTests.swift in Sources */,
 				4659CE0FA4E64F7F9036F688 /* RoundMatchModelTests.swift in Sources */,
 				F8E4DA6B5A91468EB3816BF8 /* StrokeAllocationTests.swift in Sources */,
+				321E905062614ED487DC90C3 /* IndividualRoundEligibilityTests.swift in Sources */,
 				D60290FB750C5A43FB10EAD2 /* HandicapCalculatorTests.swift in Sources */,
 				E36BBD45CC3013C5A7C4E667 /* HandicapManagerTests.swift in Sources */,
 				1799AC04C4F9D191F0AA53E3 /* HandicapScreenTests.swift in Sources */,

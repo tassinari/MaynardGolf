@@ -121,6 +121,10 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
     /// Storage ownership is frozen even when a side's deletion changes effective display (DM-RE-14).
     var usesTeamCards: Bool { format == .match && teamFormat == .scramble }
     var isScramble: Bool { usesTeamCards && effectiveFormat == .match }
+    /// Individual index and performance stats exclude every original scramble, including solo sides and
+    /// rounds whose effective display format fell back after player deletion (MP-FMT-09, HC-CA-15, #323).
+    var isIndividualScoreEligible: Bool { !usesTeamCards }
+
     /// One row per entry for individual balls, or per surviving scramble side. A side-less scramble
     /// therefore exposes the surviving team's original gross card as one stroke-style row (DM-RD-19).
     var scoreRows: [ScoreRow] {

@@ -7,7 +7,7 @@ import Foundation
 
 /// The Player card's Scores by Hole card (09-player-card §5a, #270): for each of the course's holes 1–9, the player's
 /// average there and how often they made each score, in 3–5 bins by score against par (#288) coloured by it. Built from their
-/// completed, non-trashed Maynard rounds of both lengths; holes 10–18 of an 18-hole round replay holes 1–9
+/// completed, non-trashed individual-ball Maynard rounds of both lengths (MP-FMT-09, #323); holes 10–18 of an 18-hole round replay holes 1–9
 /// (`RoundHoleBuilder`), so they count there. Outside scores have no hole scores. Pure, 100 % unit coverage (PC-DT-02);
 /// the card only draws it.
 struct ScoresByHole: Equatable, Sendable {
@@ -88,6 +88,7 @@ struct ScoresByHole: Equatable, Sendable {
     static func make(for playerID: UUID, rounds: [RoundSnapshot], pars: [Int], locale: Locale = .current) -> ScoresByHole? {
         let cards = rounds.filter { $0.isComplete && $0.deletedAt == nil }
             .oldestCopies(id: \.id, date: \.startedAt)
+            .filter(\.isIndividualScoreEligible)
             .compactMap { round in round.entries.first { $0.playerID == playerID } }
         guard !cards.isEmpty, !pars.isEmpty else { return nil }
         var scores = Array(repeating: [Int](), count: pars.count)

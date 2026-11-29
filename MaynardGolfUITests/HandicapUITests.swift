@@ -32,8 +32,9 @@ final class HandicapUITests: MaynardUITestCase {
         XCTAssertNotNil(homeIndex, mark.label)
 
         tap("home.newRound")
-        waitForCount("newRound.player.", 2)
-        let markRow = row("newRound.player.", named: "Mark")
+        tap("newRound.slot.0")
+        waitForCount("pickPlayer.row.", 2)
+        let markRow = row("pickPlayer.row.", named: "Mark")
         XCTAssertEqual(markRow.value as? String, "calculated", markRow.label)
         XCTAssertEqual(index(in: markRow.label), homeIndex, markRow.label)
     }
@@ -59,8 +60,9 @@ final class HandicapUITests: MaynardUITestCase {
         waitForLabel(of: card, containing: "5.0")
         XCTAssertNotEqual(card.value as? String, "calculated")
         tap("home.newRound")
-        waitForCount("newRound.player.", 3)
-        let markRow = row("newRound.player.", named: "Mark")
+        tap("newRound.slot.0")
+        waitForCount("pickPlayer.row.", 3)
+        let markRow = row("pickPlayer.row.", named: "Mark")
         XCTAssertTrue(markRow.label.contains("5.0"), markRow.label)
         XCTAssertNotEqual(markRow.value as? String, "calculated")
 

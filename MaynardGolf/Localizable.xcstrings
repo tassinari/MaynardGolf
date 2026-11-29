@@ -356,12 +356,6 @@
     "Add" : {
       "comment" : "All players: adds a player."
     },
-    "Add a player" : {
-      "comment" : "New round empty state button."
-    },
-    "Add a player to start a round." : {
-      "comment" : "New round: shown when there are no players."
-    },
     "Add course" : {
       "comment" : "Add course screen title.\nAdd score: opens Add course."
     },
@@ -971,9 +965,6 @@
     },
     "Marquee player" : {
       "comment" : "Settings option and player selection screen title."
-    },
-    "Maximum of 4 players" : {
-      "comment" : "VoiceOver, New round: four players are selected."
     },
     "Maynard Golf" : {
       "comment" : "Home hero title: the app's name (not the course name, X-16)."
@@ -1612,6 +1603,102 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tee off · %lld holes · %@"
+          }
+        }
+      }
+    },
+    "Format" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
+    },
+    "Team format" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team format"
+          }
+        }
+      }
+    },
+    "Best ball" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Best ball"
+          }
+        }
+      }
+    },
+    "Scramble" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scramble"
+          }
+        }
+      }
+    },
+    "VS" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VS"
+          }
+        }
+      }
+    },
+    "Drag to reorder" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag to reorder"
+          }
+        }
+      }
+    },
+    "Tees for %@: %@. Tap to change" : {
+      "comment" : "New round setup (#326).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tees for %@: %@. Tap to change"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "comment" : "Remove this player from the round setup.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
           }
         }
       }

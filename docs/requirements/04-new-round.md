@@ -33,7 +33,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-FMT-01 | Format is Stroke / Match, the first section. Stroke has four positions; Match groups the positions by side A then B around VS. |
 | NR-FMT-02 | Default is the last successfully started format (`SettingsStore.lastFormat`), first time Stroke. Unsaved/cancelled changes are not remembered. |
 | NR-FMT-03 | Stroke → Match splits selected players in card order: one on A; two 1v1; three first two vs third; four 2v2. Match → Stroke preserves A then B and every player's tee. |
-| NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. |
+| NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. Row drops insert before the target in its upper half and after it in its lower half, so a direct downward drag reaches the final slot. Card padding and empty Add player rows append to the destination card/side, with the same side limits. |
 | NR-TM-02 | Best ball / Scramble is offered only in Match with more than two players. Remember the last successful choice (`lastTeamFormat`), first time Best ball. Hidden means no team format in RoundSetup; the remembered choice remains available when a team grows. |
 | NR-TEE-01 | Tees belong to each filled player slot; there is no round-wide Tees grid. |
 | NR-TEE-02 | Each filled slot has a tee pill/menu listing the course's available tees. |
@@ -71,4 +71,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-DT-04 | If the players or course can't be read, "The players couldn't be loaded." shows with "Try again"; nothing on screen changes until a read succeeds. |
 
 ## 8. Accessibility identifiers
-`newRound.cancel`, `newRound.holes` (segments `newRound.holes.0` = 9, `newRound.holes.1` = 18), `newRound.tee.{blue|white|yellow|red}`, `newRound.addPlayer`, `newRound.player.{id}`, `newRound.empty`, `newRound.empty.addPlayer`, `newRound.teeOff`, `newRound.saveError.ok`, `newRound.error`, `newRound.error.retry`.
+`newRound.cancel`, `newRound.format.{stroke|match}`, `newRound.slot.{0…3}`, `.tee`, `.tee.{tee}`, `.handle`, `.remove`, `newRound.side.{a|b}`, `.add`, `newRound.vs`, `newRound.teamFormat.{bestBall|scramble}`, `newRound.holes` (segments `.0`/`.1`), `newRound.teeOff`, `newRound.saveError.ok`, `newRound.error`, `newRound.error.retry`.
+
+## 9. Implementation slices
+#325 supplies pure slots and RoundSetup construction. #326 supplies the Fairway C screen, independent tee menus, swipe/context removal and drag handles with row/side drop destinations; a basic destination picker keeps slots usable. #327 replaces that picker with search, creation and repository error/retry states. Handicap controls follow in their own story.

@@ -215,8 +215,9 @@ struct AddOutsideScoreView: View {
     }
 }
 
-/// Add course (19-handicap-screen §4, #253), pushed from Add score: the course name, its rating and slope.
-/// Saving goes back to Add score, which selects the new course.
+/// Add course, entered by hand (19-handicap-screen §5, #253, #302), pushed from Find course's Add manually, as the
+/// iPhone C Add course board draws it: COURSE NAME, TEES, then RATING and SLOPE side by side, and Save course pinned at
+/// the bottom. Saving pops past Find course to Add score, which selects the new course.
 struct AddOutsideCourseView: View {
     @State private var model: AddOutsideCourseViewModel
     @Environment(Router.self) private var router
@@ -228,22 +229,36 @@ struct AddOutsideCourseView: View {
     var body: some View {
         @Bindable var model = model
         ScrollView {
-            VStack(alignment: .leading, spacing: DSSpacing.xl) {
+            VStack(alignment: .leading, spacing: DSSpacing.l) {
                 FormFieldCard(fields: [
                     .init(id: "addCourse.name", label: Text("Course name", comment: "Add course: the label of the name field, shown in caps."),
                           placeholder: String(localized: "Course name", comment: "Add course: the label of the name field, shown in caps."),
                           text: $model.name, capitalization: .words, error: model.nameError.map { Text(verbatim: $0) }),
                 ])
+                VStack(alignment: .leading, spacing: DSSpacing.s) {
+                    Text("Tees", comment: "Add course: the label of the tee menu, shown in caps.")
+                        .dsFont(.labelSmall).textCase(.uppercase).foregroundStyle(Color.ds.textSecondary)
+                    CardContainer(radius: DSRadius.card) {
+                        Picker(selection: $model.entry.tee) {
+                            ForEach(ManualTee.allCases) { Text(verbatim: AddOutsideScoreViewModel.tees($0.name)).tag($0) }
+                        } label: { Text("Tees", comment: "Add course: the label of the tee menu, shown in caps.") }
+                        .pickerStyle(.menu)
+                        .tint(Color.ds.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, DSSpacing.xs)
+                        .accessibilityIdentifier("addCourse.tees")
+                    }
+                }
                 HStack(alignment: .top, spacing: DSSpacing.m) {
                     FormFieldCard(fields: [
                         .init(id: "addCourse.rating", label: Text("Rating", comment: "Add course: the label of the course rating field, shown in caps."),
-                              placeholder: 71.2.formatted(.number.precision(.fractionLength(1))), text: $model.ratingText,
-                              keyboard: .decimalPad, capitalization: .never, error: model.ratingError.map { Text(verbatim: $0) }),
+                              placeholder: 71.2.formatted(.number.precision(.fractionLength(1))), text: $model.entry.ratingText,
+                              keyboard: .decimalPad, capitalization: .never, error: model.entry.ratingError.map { Text(verbatim: $0) }),
                     ])
                     FormFieldCard(fields: [
                         .init(id: "addCourse.slope", label: Text("Slope", comment: "Add course: the label of the slope rating field, shown in caps."),
-                              placeholder: "113", text: $model.slopeText, keyboard: .numberPad, capitalization: .never,
-                              error: model.slopeError.map { Text(verbatim: $0) }),
+                              placeholder: "113", text: $model.entry.slopeText, keyboard: .numberPad, capitalization: .never,
+                              error: model.entry.slopeError.map { Text(verbatim: $0) }),
                     ])
                 }
             }
@@ -254,6 +269,7 @@ struct AddOutsideCourseView: View {
         .accessibilityIdentifier("addCourse.screen")
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: model.name) { model.nameChanged() }
+        .onChange(of: model.entry.tee) { model.nameChanged() }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: DSSpacing.s) {
                 if let error = model.saveError {
@@ -276,11 +292,12 @@ struct AddOutsideCourseView: View {
         }
         .background(Color.ds.background.ignoresSafeArea())
         .dsNavigationBar(Text("Add course", comment: "Add course screen title."), titleAlignment: .leading) {
-            CircleIconButton(Text("Back to add score", comment: "Add course: the back button's accessibility label."),
+            CircleIconButton(Text("Back to find course", comment: "Add course: the back button's accessibility label."),
                              systemImage: "chevron.left") { router.pop() }
                 .accessibilityIdentifier("addCourse.back")
         }
-        .onChange(of: model.didSave) { _, saved in if saved { router.pop() } }
+        // Past Find course, straight to Add score (HS-AC-03).
+        .onChange(of: model.didSave) { _, saved in if saved { router.close(.findCourse) } }
     }
 }
 
@@ -302,7 +319,7 @@ private func addScore(_ fixture: Fixture = .outsideScores, failingCourses: Bool 
 @MainActor
 private func addCourse(setup: (AddOutsideCourseViewModel) -> Void = { _ in }) -> some View {
     let dependencies = AppDependencies.preview(.outsideScores)
-    let model = AddOutsideCourseViewModel(outsideScores: dependencies.outsideScores)
+    let model = AddOutsideCourseViewModel(dependencies: dependencies)
     setup(model)
     return NavigationStack { AddOutsideCourseView(model: model) }
         .environment(dependencies.router).environment(\.dependencies, dependencies)
@@ -338,7 +355,7 @@ private final class CoursesAlwaysFail: OutsideScoreRepository {
     addScore { $0.loadCourses(); $0.select($0.courses[1].id); $0.scoreText = "42"; $0.holeCount = .nine }.preferredColorScheme(.dark)
 }
 #Preview("Add course: empty") { addCourse() }
-#Preview("Add course: filled") { addCourse { $0.name = "Pine Hollow"; $0.ratingText = "70.4"; $0.slopeText = "126" } }
-#Preview("Add course: duplicate name") { addCourse { $0.name = "Cedar Ridge"; $0.ratingText = "71.2"; $0.slopeText = "128"; $0.save() } }
-#Preview("Add course: invalid, Dark") { addCourse { $0.ratingText = "99"; $0.slopeText = "20" }.preferredColorScheme(.dark) }
+#Preview("Add course: filled") { addCourse { $0.name = "Pine Hollow"; $0.entry.tee = .blue; $0.entry.ratingText = "70.4"; $0.entry.slopeText = "126" } }
+#Preview("Add course: duplicate") { addCourse { $0.name = "Cedar Ridge"; $0.entry.ratingText = "71.2"; $0.entry.slopeText = "128"; $0.save() } }
+#Preview("Add course: invalid, Dark") { addCourse { $0.entry.ratingText = "99"; $0.entry.slopeText = "20" }.preferredColorScheme(.dark) }
 #endif

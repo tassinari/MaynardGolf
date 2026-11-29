@@ -248,9 +248,6 @@
     "18 holes" : {
       "comment" : "New round: the 18-hole option (the nine played twice)."
     },
-    "A course with this name already exists." : {
-      "comment" : "Add course: another outside course has this name."
-    },
     "A player named %@ already exists" : {
       "comment" : "Non-blocking warning when another player has the same full name."
     },
@@ -325,6 +322,9 @@
     },
     "Back to all rounds" : {
       "comment" : "Deleted rounds back button label."
+    },
+    "Back to find course" : {
+      "comment" : "Add course: the back button's accessibility label."
     },
     "Back to handicap" : {
       "comment" : "Add score: the back button's accessibility label."

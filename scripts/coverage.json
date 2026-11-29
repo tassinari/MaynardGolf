@@ -183,6 +183,7 @@
       "minimum": 100,
       "include": [
         "MaynardGolf/NewRound/NewRoundViewModel.swift",
+        "MaynardGolf/NewRound/PlayerSlots.swift",
         "MaynardGolf/Players/AvatarCache.swift"
       ]
     },

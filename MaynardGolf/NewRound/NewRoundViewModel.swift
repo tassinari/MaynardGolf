@@ -10,8 +10,7 @@ import OSLog
 import Synchronization
 import UIKit
 
-/// New round's state (04-new-round): the hole count, the tee and up to four players, the live "Tee off ·
-/// Blue · 18 holes" label, and teeing off, which saves the round with the weather when it can get it.
+/// New round setup (NR-FMT/PLY/TM/TEE): four ordered slots, per-player tees and frozen Tee off inputs.
 /// Nothing is saved before Tee off, so Cancel just closes (NR-NAV-01).
 @MainActor
 @Observable
@@ -39,12 +38,20 @@ final class NewRoundViewModel {
 
     /// 9 or 18 (NR-HOL-01, 02).
     var holeCount: HoleCount
-    /// The selected tee (NR-TEE-04, 05).
-    var tee: Tee
+    /// Default for newly filled slots. The legacy grid adapter is removed by the screen story (#326).
+    var tee: Tee { didSet { for player in slots.players { slots.setTee(tee, for: player.id) } } }
+    private(set) var slots: PlayerSlots
+    var format: RoundFormat {
+        get { slots.format }
+        set { slots.setFormat(newValue) }
+    }
+    var teamFormat: TeamFormat
+    var showsTeamFormat: Bool { slots.showsTeamFormat }
+    private(set) var marqueePlayerID: UUID?
+    var selection: [UUID] { slots.players.map(\.id) }
     /// Every player in NR-PLY-05's order.
     private(set) var players: [PlayerOption] = []
     /// The selected players, in the order they were picked: the round's card order (NR-CTA-03).
-    private(set) var selection: [UUID] = []
     /// The course's tees, or empty when the course can't be read.
     private(set) var courseTees: [TeeInfo] = []
     /// True while Tee off is saving, so a second tap does nothing.
@@ -83,6 +90,8 @@ final class NewRoundViewModel {
         self.weatherTimeout = weatherTimeout
         holeCount = settings.lastHoleCount
         tee = settings.defaultTee
+        slots = PlayerSlots(format: settings.lastFormat)
+        teamFormat = settings.lastTeamFormat
     }
 
     /// The app's repositories and services.
@@ -107,15 +116,14 @@ final class NewRoundViewModel {
         }
     }
 
-    /// "Tee off · Blue · 18 holes" (NR-HOL-06, NR-CTA-01).
+    /// Holes and format, with no ambiguous round-wide tee (NR-CTA-01).
     var teeOffTitle: String {
-        let name = course?.tee(tee)?.localizedName ?? tee.localizedName
-        return String(localized: "Tee off · \(name) · \(holeCount.rawValue) holes",
-                      comment: "New round button: the tee and the hole count, e.g. 'Tee off · Blue · 18 holes'.")
+        let name = format == .stroke ? String(localized: "Stroke") : String(localized: "Match")
+        return String(localized: "Tee off · \(holeCount.rawValue) holes · \(name)", comment: "New round button: holes and format.")
     }
 
     /// Tee off needs a player and the course (NR-CTA-02).
-    var canTeeOff: Bool { !selection.isEmpty && course != nil && !isTeeingOff }
+    var canTeeOff: Bool { slots.canStart && course != nil && !isTeeingOff }
 
     /// Four players are picked; the other rows dim and ignore taps (NR-PLY-03).
     var isFull: Bool { selection.count >= Self.maximumPlayers }
@@ -140,16 +148,30 @@ final class NewRoundViewModel {
 
     /// Selects or clears a player; a fifth is refused (NR-PLY-03).
     func toggle(_ id: UUID) {
-        if let index = selection.firstIndex(of: id) {
-            selection.remove(at: index)
-        } else if !isFull, players.contains(where: { $0.id == id }) {
-            selection.append(id)
-        }
+        if isSelected(id) { slots.remove(id) }
+        else if let destination = slots.nextDestination { select(id, for: destination) }
     }
 
-    /// Reads the course and the players. The first read also selects the last round's players
-    /// (NR-PLY-04); later reads (after Add player) keep the selection and pick up a new player
-    /// (NR-PLY-06).
+    /// Fills only the picker destination that was requested (NR-PLY-06).
+    @discardableResult
+    func select(_ id: UUID, for destination: PlayerSlots.Destination) -> Bool {
+        guard !isTeeingOff, players.contains(where: { $0.id == id }) else { return false }
+        return slots.add(id, tee: tee, to: destination)
+    }
+
+    func remove(_ id: UUID) { guard !isTeeingOff else { return }; slots.remove(id) }
+    func setTee(_ tee: Tee, for id: UUID) {
+        guard !isTeeingOff, courseTees.contains(where: { $0.id == tee }) else { return }
+        slots.setTee(tee, for: id)
+    }
+    @discardableResult
+    func move(_ id: UUID, to index: Int, side: Int? = nil) -> Bool {
+        guard !isTeeingOff else { return false }
+        return slots.move(id, to: index, side: side)
+    }
+
+
+    /// Reads atomically, prefilling only the marquee on the first successful load (NR-PLY-04).
     func load() {
         do {
             let course = try courses.course(id: courseID)
@@ -158,10 +180,7 @@ final class NewRoundViewModel {
             let unique = models.filter { seen.insert($0.id).inserted }
             let isFirstLoad = self.course == nil
             // Every read happens before any state changes, so a failed read leaves the screen as it was
-            // and the first successful load still preselects the last round's group (NR-PLY-04).
-            let lastGroup = isFirstLoad
-                ? try rounds.allRounds(offset: 0, limit: 1).first?.sortedEntries.compactMap { $0.player?.id } ?? []
-                : []
+            // and the first successful load still prefills the marquee (NR-PLY-04).
             self.course = course
             courseTees = course.tees
             if course.tee(tee) == nil, let first = course.tees.first { tee = first.id } // NR-TEE-05's fallback
@@ -169,13 +188,14 @@ final class NewRoundViewModel {
                 PlayerOption(id: $0.id, firstName: $0.firstName, color: $0.color, photoData: $0.photoData)
             }
             let ids = Set(players.map(\.id))
-            selection.removeAll { !ids.contains($0) } // a deleted player drops out
+            for id in selection where !ids.contains(id) { slots.remove(id) } // a deleted player drops out
             if isFirstLoad {
-                selection = Array(lastGroup.filter(ids.contains).prefix(Self.maximumPlayers))
+                marqueePlayerID = MarqueeSelection.selectedID(in: unique.map(PlayerSnapshot.init))
+                slots = PlayerSlots(format: format, marqueeID: marqueePlayerID, tee: tee)
             }
             if let known = knownBeforeAdding {
                 for added in players.map(\.id) where !known.contains(added) && !isFull && !isSelected(added) {
-                    selection.append(added)
+                    if let destination = slots.nextDestination { select(added, for: destination) }
                 }
                 knownBeforeAdding = ids
             }
@@ -209,19 +229,25 @@ final class NewRoundViewModel {
         guard canTeeOff, let course else { return nil }
         // What the user tapped: the label they saw, captured before the wait (#156's review). The screen
         // is disabled while teeing off, but the round must match the tap whatever happens meanwhile.
-        let picked = selection, holes = holeCount, chosenTee = tee
+        let picked = slots.players, holes = holeCount, chosenFormat = format
+        let rememberedTeamFormat = teamFormat
+        let chosenTeamFormat = showsTeamFormat ? rememberedTeamFormat : nil, marquee = marqueePlayerID
+        let inputs = picked.map { card in
+            RoundSetup.Player(id: card.id, tee: card.tee, side: card.side, handicap: handicaps.handicap(for: card.id))
+        }
         isTeeingOff = true
         defer { isTeeingOff = false }
         let snapshot = await Self.weather(from: weather, at: course.coordinate, timeout: weatherTimeout, log: log)
         do {
             let all = try playerRepository.allPlayers()
-            let chosen = picked.compactMap { id in all.first { $0.id == id } }
+            let chosen = picked.compactMap { card in all.first { $0.id == card.id } }
             guard !chosen.isEmpty, chosen.count == picked.count else { throw MissingPlayer() }
-            let setup = try RoundSetup(players: chosen.map { player in
-                .init(id: player.id, tee: chosenTee, handicap: handicaps.handicap(for: player.id))
-            }, course: course, holeCount: holes)
+            let setup = try RoundSetup(players: inputs, course: course, holeCount: holes, format: chosenFormat, teamFormat: chosenTeamFormat,
+               marqueePlayerID: marquee)
             let round = try rounds.create(setup: setup, weather: snapshot)
             settings.lastHoleCount = holes
+            settings.lastFormat = chosenFormat
+            settings.lastTeamFormat = rememberedTeamFormat
             return round.id
         } catch {
             log.error("New round couldn't be saved: \(String(describing: error), privacy: .public)")

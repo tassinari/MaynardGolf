@@ -49,6 +49,10 @@ final class SettingsStore {
         case showShotLine = "settings.showShotLine"
         case autoAdvance = "settings.autoAdvance"
         case defaultTee = "settings.defaultTee"
+        case lastFormat = "settings.lastFormat"
+        case lastTeamFormat = "settings.lastTeamFormat"
+        case lastUsesHandicaps = "settings.lastUsesHandicaps"
+        case lastAllowance = "settings.lastAllowance"
         case lastHoleCount = "settings.lastHoleCount"
     }
 
@@ -63,6 +67,12 @@ final class SettingsStore {
     /// The hole count used last, New round's default; set on Tee off (NR-HOL-02). Default 9.
     var lastHoleCount: HoleCount { didSet { storage.set(lastHoleCount.rawValue, forKey: Key.lastHoleCount.rawValue) } }
 
+    /// Remembered tee-off choices (NR-FMT-02, NR-TM-02); handicap controls land in the next story.
+    var lastFormat: RoundFormat { didSet { storage.set(lastFormat.rawValue, forKey: Key.lastFormat.rawValue) } }
+    var lastTeamFormat: TeamFormat { didSet { storage.set(lastTeamFormat.rawValue, forKey: Key.lastTeamFormat.rawValue) } }
+    var lastUsesHandicaps: Bool { didSet { storage.set(lastUsesHandicaps, forKey: Key.lastUsesHandicaps.rawValue) } }
+    var lastAllowance: Int { didSet { storage.set(lastAllowance, forKey: Key.lastAllowance.rawValue) } }
+
     /// Where the values are kept (internal, so tests can check which storage a store uses).
     @ObservationIgnored let storage: SettingsStorage
 
@@ -70,6 +80,11 @@ final class SettingsStore {
     /// tee or hole count reads as White or 9 (DM-EN-05).
     init(storage: SettingsStorage) {
         self.storage = storage
+        lastFormat = (storage.value(forKey: Key.lastFormat.rawValue) as? String).flatMap(RoundFormat.init(rawValue:)) ?? .stroke
+        lastTeamFormat = (storage.value(forKey: Key.lastTeamFormat.rawValue) as? String).flatMap(TeamFormat.init(rawValue:)) ?? .bestBall
+        lastUsesHandicaps = storage.value(forKey: Key.lastUsesHandicaps.rawValue) as? Bool ?? false
+        let allowance = storage.value(forKey: Key.lastAllowance.rawValue) as? Int ?? 85
+        lastAllowance = (0...100).contains(allowance) ? allowance : 85
         showToPar = storage.value(forKey: Key.showToPar.rawValue) as? Bool ?? true
         showShotLine = storage.value(forKey: Key.showShotLine.rawValue) as? Bool ?? true
         autoAdvance = storage.value(forKey: Key.autoAdvance.rawValue) as? Bool ?? false

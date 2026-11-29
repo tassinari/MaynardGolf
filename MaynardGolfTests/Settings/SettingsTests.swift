@@ -16,6 +16,8 @@ struct SettingsStoreTests {
         #expect(settings.showToPar)
         #expect(settings.showShotLine)
         #expect(!settings.autoAdvance)
+        #expect(settings.lastFormat == .stroke && settings.lastTeamFormat == .bestBall)
+        #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
         #expect(settings.defaultTee == .white)
         #expect(settings.lastHoleCount == .nine)
     }
@@ -33,6 +35,10 @@ struct SettingsStoreTests {
         settings.showShotLine = false
         settings.autoAdvance = true
         settings.defaultTee = .blue
+        settings.lastFormat = .match
+        settings.lastTeamFormat = .scramble
+        settings.lastUsesHandicaps = true
+        settings.lastAllowance = 90
         settings.lastHoleCount = .eighteen
         let reopened = SettingsStore(storage: storage)
         #expect(!reopened.showToPar)
@@ -40,17 +46,21 @@ struct SettingsStoreTests {
         #expect(reopened.autoAdvance)
         #expect(reopened.defaultTee == .blue)
         #expect(reopened.lastHoleCount == .eighteen)
+        #expect(reopened.lastFormat == .match && reopened.lastTeamFormat == .scramble)
+        #expect(reopened.lastUsesHandicaps && reopened.lastAllowance == 90)
         #expect(storage.value(forKey: "settings.defaultTee") as? String == "blue")
         #expect(storage.value(forKey: "settings.lastHoleCount") as? Int == 18)
     }
 
     /// DM-EN-05: unknown or wrongly typed stored values read as the defaults.
     @Test func badStoredValuesReadAsDefaults() {
-        let settings = SettingsStore.inMemory([.defaultTee: "black", .lastHoleCount: 27, .showToPar: "yes", .autoAdvance: 1])
+        let settings = SettingsStore.inMemory([.defaultTee: "black", .lastHoleCount: 27, .showToPar: "yes", .autoAdvance: 1, .lastFormat: "unknown", .lastTeamFormat: "unknown", .lastAllowance: 101])
         #expect(settings.defaultTee == .white)
         #expect(settings.lastHoleCount == .nine)
         #expect(settings.showToPar)
         #expect(!settings.autoAdvance)
+        #expect(settings.lastFormat == .stroke && settings.lastTeamFormat == .bestBall)
+        #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
     }
 
     @Test func userDefaultsStorageRoundTrips() throws {

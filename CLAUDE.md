@@ -182,8 +182,10 @@ This is the required architecture for all v2 code.
 - **Planned match foundation (#317):** `MaynardGolf/Match/` lands with #322, holding pure `MatchScoring` and
   localized `MatchFormatter` (100 %, `match logic`). Their contract is `docs/requirements/21-match-play.md`:
   derive hole results, reference-side margins and close-out from frozen setup and score snapshots, never stored results.
-  `PlayingHandicaps` and `StrokeAllocation` belong in `MaynardGolf/Handicap/` (#320/#321, 100 %, `playing handicap logic`),
-  sharing the course-handicap calculation with `HandicapCalculator`. #318 specifies these types; it creates no Swift folder.
+  `StrokeAllocation` now lives in `MaynardGolf/Handicap/` (#321, 100 %, `playing handicap logic`): frozen effective
+  strokes and round holes in, signed hole allocations, optional net scores, partial totals, net-to-par and names out.
+  Its distribution helper is shared with `HandicapCalculator`; it does not calculate an index or allowance.
+  `PlayingHandicaps` joins it in #320, sharing the course-handicap calculation with `HandicapCalculator`.
 - `MaynardGolf/Home/`: `HomeViewModel` (round state, players layout, recent rounds) and the pure
   `RoundSummaryBuilder` / `PlayerSummaryBuilder` shared with All rounds and the Player card (#28).
   `HomeNavigationBar` (#212) pins Settings and New round over the hero photo; scroll geometry switches the

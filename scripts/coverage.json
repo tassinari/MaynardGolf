@@ -251,6 +251,14 @@
         "MaynardGolf/CourseSearch/CourseRatings.swift",
         "MaynardGolf/CourseSearch/CourseEntry.swift"
       ]
+    },
+    {
+      "name": "playing handicap logic",
+      "target": "MaynardGolf.app",
+      "minimum": 100,
+      "include": [
+        "MaynardGolf/Handicap/StrokeAllocation.swift"
+      ]
     }
   ]
 }

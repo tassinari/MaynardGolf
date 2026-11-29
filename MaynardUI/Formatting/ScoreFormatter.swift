@@ -69,7 +69,13 @@ public enum ScoreFormatter {
     /// score − par, with "Over" past +3 and "Under" past −3 (HP-ES-05).
     public nonisolated static func scoreName(score: Int, par: Int) -> ScoreName {
         if score == 1 { return .ace }
-        switch score - par {
+        return scoreName(toPar: score - par)
+    }
+
+    /// A score named only by its relation to par, also for virtual net scores (MP-ST-06). A net 1 or less
+    /// is possible after handicap strokes; it must not acquire the physical hole-in-one exception above.
+    public nonisolated static func scoreName(toPar difference: Int) -> ScoreName {
+        switch difference {
         case ...(-4): return .under
         case -3: return .albatross
         case -2: return .eagle

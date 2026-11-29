@@ -135,16 +135,16 @@ struct OutsideScoreTests {
 
     @Test func snapshotsCopyEveryField() throws {
         let mark = ModelFixtures.player("Mark", in: context)
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         let score = try repository.addScore(for: mark, course: course, gross: 41, holeCount: .nine, playedOn: TestDates.teeOff)
 
         let courseSnapshot = OutsideCourseSnapshot(course)
-        #expect(courseSnapshot.id == course.id && courseSnapshot.name == "Cedar Ridge")
+        #expect(courseSnapshot.id == course.id && courseSnapshot.name == "Cedar Ridge" && courseSnapshot.teeName == "White")
         #expect(courseSnapshot.courseRating == 71.2 && courseSnapshot.slope == 128 && courseSnapshot.createdAt == TestDates.teeOff)
 
         let snapshot = OutsideScoreSnapshot(score)
         #expect(snapshot.id == score.id && snapshot.playerID == mark.id && snapshot.courseID == course.id)
-        #expect(snapshot.courseName == "Cedar Ridge" && snapshot.courseRating == 71.2 && snapshot.slope == 128)
+        #expect(snapshot.courseName == "Cedar Ridge" && snapshot.teeName == "White" && snapshot.courseRating == 71.2 && snapshot.slope == 128)
         #expect(snapshot.gross == 41 && snapshot.holeCount == .nine)
         #expect(snapshot.playedOn == noonUTC(2026, 6, 1) && snapshot.createdAt == TestDates.teeOff)
     }
@@ -152,39 +152,82 @@ struct OutsideScoreTests {
     // MARK: Repository (DM-TS-72…75)
 
     @Test func addCourseValidatesAndStampsTheClock() throws {
-        let course = try repository.addCourse(name: "  Heron Bay ", courseRating: 69.8, slope: 121)
+        let course = try repository.addCourse(name: "  Heron Bay ", teeName: "White", courseRating: 69.8, slope: 121)
         #expect(course.name == "Heron Bay" && course.createdAt == TestDates.teeOff)
-        #expect(throws: OutsideScoreError.invalidCourseName) { try repository.addCourse(name: " ", courseRating: 70, slope: 113) }
-        #expect(throws: OutsideScoreError.ratingOutOfRange) { try repository.addCourse(name: "A", courseRating: 90, slope: 113) }
-        #expect(throws: OutsideScoreError.slopeOutOfRange) { try repository.addCourse(name: "A", courseRating: 70, slope: 200) }
+        #expect(throws: OutsideScoreError.invalidCourseName) { try repository.addCourse(name: " ", teeName: "White", courseRating: 70, slope: 113) }
+        #expect(throws: OutsideScoreError.ratingOutOfRange) { try repository.addCourse(name: "A", teeName: "White", courseRating: 90, slope: 113) }
+        #expect(throws: OutsideScoreError.slopeOutOfRange) { try repository.addCourse(name: "A", teeName: "White", courseRating: 70, slope: 200) }
         #expect(try repository.courses().map(\.name) == ["Heron Bay"])
     }
 
-    @Test func aDuplicateNameIsRefused() throws {
-        try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+    /// DM-OC-03 (#296): the same name **and** tee is refused, ignoring case and spaces; another tee is another course.
+    @Test func aDuplicateNameAndTeeIsRefused() throws {
+        try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         #expect(throws: OutsideScoreError.duplicateCourseName) {
-            try repository.addCourse(name: " cedar ridge", courseRating: 70.0, slope: 120)
+            try repository.addCourse(name: " cedar ridge", teeName: " white ", courseRating: 70.0, slope: 120)
         }
-        #expect(try repository.courses().count == 1)
+        let blue = try repository.addCourse(name: "Cedar Ridge", teeName: "Blue", courseRating: 73.0, slope: 134)
+        #expect(blue.teeName == "Blue")
+        #expect(try repository.courses().map(\.teeName) == ["Blue", "White"])
     }
 
-    @Test func coursesAreAlphabeticalThenOldestFirst() throws {
-        for name in ["zebra Links", "Émerald", "apple Hill"] {
-            try repository.addCourse(name: name, courseRating: 70, slope: 113)
+    /// DM-OC-09: the tee is trimmed, may be empty (unknown), and is at most 30 characters.
+    @Test func teeNames() throws {
+        #expect(try OutsideScoreRules.teeName("  Championship ") == "Championship")
+        #expect(try OutsideScoreRules.teeName("") == "")
+        #expect(try OutsideScoreRules.teeName(String(repeating: "t", count: 30)).count == 30)
+        #expect(throws: OutsideScoreError.invalidTeeName) { try OutsideScoreRules.teeName(String(repeating: "t", count: 31)) }
+        #expect(throws: OutsideScoreError.invalidTeeName) {
+            try repository.addCourse(name: "A", teeName: String(repeating: "t", count: 31), courseRating: 70, slope: 113)
         }
-        // A synced duplicate name (DM-OC-03) keeps both, oldest first.
+        #expect(OutsideScoreRules.sameCourse(name: "A", tee: "White", as: " a ", tee: "WHITE"))
+        #expect(!OutsideScoreRules.sameCourse(name: "A", tee: "White", as: "A", tee: "Blue"))
+        #expect(!OutsideScoreRules.sameCourse(name: "A", tee: "White", as: "B", tee: "White"))
+    }
+
+    /// DM-OC-08: A–Z by name, then tee, then oldest first.
+    @Test func coursesAreAlphabeticalThenByTeeThenOldestFirst() throws {
+        for name in ["zebra Links", "Émerald", "apple Hill"] {
+            try repository.addCourse(name: name, teeName: "White", courseRating: 70, slope: 113)
+        }
+        try repository.addCourse(name: "apple Hill", teeName: "Blue", courseRating: 70, slope: 113)
+        // A synced duplicate name and tee (DM-OC-03) keeps both, oldest first.
         ModelFixtures.outsideCourse("apple Hill", in: context, createdAt: ModelFixtures.daysAgo(10))
         try context.save()
         let courses = try repository.courses()
-        #expect(courses.map(\.name) == ["apple Hill", "apple Hill", "Émerald", "zebra Links"])
-        #expect(courses[0].createdAt < courses[1].createdAt)
+        #expect(courses.map(\.name) == ["apple Hill", "apple Hill", "apple Hill", "Émerald", "zebra Links"])
+        #expect(courses.prefix(3).map(\.teeName) == ["Blue", "White", "White"])
+        #expect(courses[1].createdAt < courses[2].createdAt)
+    }
+
+    /// DM-OC-07 (#296): deleting a course is permanent; its scores stay with their copied values and no course.
+    @Test func deletingACourseKeepsItsScores() throws {
+        let mark = ModelFixtures.player("Mark", in: context)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
+        let score = try repository.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
+        try repository.deleteCourse(course)
+        #expect(try repository.courses().isEmpty)
+        let kept = try #require(try repository.scores(for: mark).first)
+        #expect(kept.id == score.id && kept.course == nil)
+        #expect(kept.courseName == "Cedar Ridge" && kept.teeName == "White" && kept.courseRating == 71.2 && kept.slope == 128)
+    }
+
+    /// A failed course delete rolls back: the course and its link to the score stay (X-11).
+    @Test func aFailedCourseDeleteKeepsTheCourse() throws {
+        let mark = ModelFixtures.player("Mark", in: context)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
+        try repository.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
+        let failing = SwiftDataOutsideScoreRepository(context: context, tracker: tracker, clock: clock, calendar: calendar, failSaves: true)
+        #expect(throws: PersistenceError.self) { try failing.deleteCourse(course) }
+        let back = try #require(try repository.courses().first)
+        #expect(back.id == course.id && back.scores?.count == 1)
     }
 
     @Test func addScoreValidatesCopiesTheCourseAndStoresTheDay() throws {
         let mark = ModelFixtures.player("Mark", in: context)
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         let score = try repository.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
-        #expect(score.player?.id == mark.id && score.course?.id == course.id)
+        #expect(score.player?.id == mark.id && score.course?.id == course.id && score.teeName == "White")
         #expect(score.playedOn == noonUTC(2026, 6, 1) && score.createdAt == TestDates.teeOff)
         #expect(throws: OutsideScoreError.grossOutOfRange(30)) {
             try repository.addScore(for: mark, course: course, gross: 30, holeCount: .eighteen, playedOn: TestDates.teeOff)
@@ -198,7 +241,7 @@ struct OutsideScoreTests {
     /// DM-OS-06: a later course change or deletion never changes a posted score.
     @Test func copiedRatingSlopeAndNameSurviveTheCourse() throws {
         let mark = ModelFixtures.player("Mark", in: context)
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         let score = try repository.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
         course.courseRating = 73.0
         course.slope = 140
@@ -224,7 +267,7 @@ struct OutsideScoreTests {
 
     @Test func deletingAScoreIsPermanent() throws {
         let mark = ModelFixtures.player("Mark", in: context)
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         let score = try repository.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
         try repository.delete(score)
         #expect(try repository.scores(for: mark).isEmpty)
@@ -238,7 +281,7 @@ struct OutsideScoreTests {
         let players = SwiftDataPlayerRepository(context: context, tracker: tracker, clock: clock)
         let mark = try players.create(firstName: "Mark", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
         let other = try players.create(firstName: "Other", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         try repository.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
         try repository.addScore(for: other, course: course, gross: 90, holeCount: .eighteen, playedOn: TestDates.teeOff)
         try players.delete(mark)
@@ -251,7 +294,7 @@ struct OutsideScoreTests {
     @Test func aFailedPlayerDeleteKeepsTheirScores() throws {
         let players = SwiftDataPlayerRepository(context: context, tracker: tracker, clock: clock)
         let mark = try players.create(firstName: "Mark", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         let scores = try [84, 79].map {
             try repository.addScore(for: mark, course: course, gross: $0, holeCount: .eighteen, playedOn: TestDates.teeOff).id
         }
@@ -270,7 +313,7 @@ struct OutsideScoreTests {
         let course = ModelFixtures.outsideCourse("Cedar Ridge", in: context)
         try context.save()
         let failing = SwiftDataOutsideScoreRepository(context: context, tracker: tracker, clock: clock, calendar: calendar, failSaves: true)
-        #expect(throws: PersistenceError.self) { try failing.addCourse(name: "Heron Bay", courseRating: 69.8, slope: 121) }
+        #expect(throws: PersistenceError.self) { try failing.addCourse(name: "Heron Bay", teeName: "White", courseRating: 69.8, slope: 121) }
         #expect(throws: PersistenceError.self) {
             try failing.addScore(for: mark, course: course, gross: 84, holeCount: .eighteen, playedOn: TestDates.teeOff)
         }
@@ -290,7 +333,7 @@ struct OutsideScoreTests {
         try context.save()
         _ = await changes.next()
 
-        let course = try repository.addCourse(name: "Cedar Ridge", courseRating: 71.2, slope: 128)
+        let course = try repository.addCourse(name: "Cedar Ridge", teeName: "White", courseRating: 71.2, slope: 128)
         let added = try #require(await changes.next())
         #expect(added.only(OutsideCourse.self).inserted == [course.persistentModelID])
 

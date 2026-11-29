@@ -71,15 +71,18 @@ protocol RoundRepository: AnyObject {
 /// Every outside course and outside score fetch and write (DM-SC-06, DM-OC, DM-OS, #252).
 @MainActor
 protocol OutsideScoreRepository: AnyObject {
-    /// Every outside course, A–Z by name (case- and diacritic-insensitive), then oldest first.
+    /// Every outside course, A–Z by name, then tee (case- and diacritic-insensitive), then oldest first (DM-OC-08).
     func courses() throws -> [OutsideCourse]
-    /// Adds a course after validating it (DM-OC-02…05). A name already used, ignoring case and surrounding
-    /// spaces, throws `OutsideScoreError.duplicateCourseName`.
+    /// Adds a course after validating it (DM-OC-02…05, 09). A name and tee already saved together, ignoring case
+    /// and surrounding spaces, throws `OutsideScoreError.duplicateCourseName`.
     @discardableResult
-    func addCourse(name: String, courseRating: Double, slope: Int) throws -> OutsideCourse
+    func addCourse(name: String, teeName: String, courseRating: Double, slope: Int) throws -> OutsideCourse
+    /// Deletes a course permanently (DM-OC-07). Its scores stay, with the name, tee, rating and slope they copied
+    /// (DM-OS-06); their `course` becomes nil.
+    func deleteCourse(_ course: OutsideCourse) throws
     /// A player's outside scores, newest played first (then newest added).
     func scores(for player: Player) throws -> [OutsideScore]
-    /// Posts a score for `player` at `course` after validating it (DM-OS-02, 04), copying the course's name,
+    /// Posts a score for `player` at `course` after validating it (DM-OS-02, 04), copying the course's name, tee,
     /// rating and slope (DM-OS-06). `playedOn` is stored as its calendar day (DM-OS-04).
     @discardableResult
     func addScore(for player: Player, course: OutsideCourse, gross: Int, holeCount: HoleCount, playedOn: Date) throws -> OutsideScore
@@ -347,22 +350,35 @@ final class SwiftDataOutsideScoreRepository: OutsideScoreRepository {
     func courses() throws -> [OutsideCourse] {
         try context.fetch(FetchDescriptor<OutsideCourse>()).sorted { a, b in
             let order = a.name.localizedStandardCompare(b.name)
-            return order != .orderedSame ? order == .orderedAscending : a.createdAt < b.createdAt
+            if order != .orderedSame { return order == .orderedAscending }
+            let tee = a.teeName.localizedStandardCompare(b.teeName)
+            return tee != .orderedSame ? tee == .orderedAscending : a.createdAt < b.createdAt
         }
     }
 
     @discardableResult
-    func addCourse(name: String, courseRating: Double, slope: Int) throws -> OutsideCourse {
+    func addCourse(name: String, teeName: String, courseRating: Double, slope: Int) throws -> OutsideCourse {
         let name = try OutsideScoreRules.courseName(name)
+        let tee = try OutsideScoreRules.teeName(teeName)
         let rating = try OutsideScoreRules.courseRating(courseRating)
         let slope = try OutsideScoreRules.slope(slope)
-        guard try !context.fetch(FetchDescriptor<OutsideCourse>()).contains(where: { OutsideScoreRules.sameName($0.name, name) }) else {
+        guard try !context.fetch(FetchDescriptor<OutsideCourse>()).contains(where: {
+            OutsideScoreRules.sameCourse(name: $0.name, tee: $0.teeName, as: name, tee: tee)
+        }) else {
             throw OutsideScoreError.duplicateCourseName
         }
-        let course = OutsideCourse(name: name, courseRating: rating, slope: slope, createdAt: clock.now)
+        let course = OutsideCourse(name: name, teeName: tee, courseRating: rating, slope: slope, createdAt: clock.now)
         context.insert(course)
         try save()
         return course
+    }
+
+    func deleteCourse(_ course: OutsideCourse) throws {
+        // Nullify explicitly: the scores keep their copied values and outlive the course (DM-OC-07, DM-OS-06).
+        for score in course.scores ?? [] { score.course = nil }
+        course.scores = []
+        context.delete(course)
+        try save()
     }
 
     func scores(for player: Player) throws -> [OutsideScore] {

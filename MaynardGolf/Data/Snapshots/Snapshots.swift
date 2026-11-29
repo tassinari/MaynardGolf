@@ -86,6 +86,8 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
 struct OutsideCourseSnapshot: Equatable, Hashable, Sendable, Identifiable {
     let id: UUID
     let name: String
+    /// Empty when unknown (DM-OC-09).
+    let teeName: String
     /// The 18-hole rating (DM-OC-04).
     let courseRating: Double
     let slope: Int
@@ -94,6 +96,7 @@ struct OutsideCourseSnapshot: Equatable, Hashable, Sendable, Identifiable {
     init(_ course: OutsideCourse) {
         id = course.id
         name = course.name
+        teeName = course.teeName
         courseRating = course.courseRating
         slope = course.slope
         createdAt = course.createdAt
@@ -107,6 +110,8 @@ struct OutsideScoreSnapshot: Equatable, Hashable, Sendable, Identifiable {
     /// Nil once the course is gone; the copied name, rating and slope stay (DM-OS-06).
     let courseID: UUID?
     let courseName: String
+    /// The course's tee when saved; empty when it had none (DM-OS-06).
+    let teeName: String
     let courseRating: Double
     let slope: Int
     let gross: Int
@@ -119,6 +124,7 @@ struct OutsideScoreSnapshot: Equatable, Hashable, Sendable, Identifiable {
         playerID = score.player?.id
         courseID = score.course?.id
         courseName = score.courseName
+        teeName = score.teeName
         courseRating = score.courseRating
         slope = score.slope
         gross = score.gross

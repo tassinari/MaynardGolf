@@ -90,7 +90,7 @@ Entered by the user in Add course (19-handicap-screen) so scores played there co
 | DM-OC-06 | `createdAt` | `Date` = `.now` | The injected clock's time on insert. Breaks ties in ordering. |
 | DM-OC-07 | `scores` | `[OutsideScore]?` | `@Relationship(deleteRule: .nullify, inverse: \OutsideScore.course)`. `deleteCourse(_:)` deletes a course permanently in one save (swiped away on Add score, HS-AS-04): its scores stay, their `course` set to nil explicitly, with the values they copied (DM-OS-06); a failed save rolls back (#296). |
 | DM-OC-08 | Queries | | `courses()`: A–Z by name, then by tee (case- and diacritic-insensitive), then oldest first. |
-| DM-OC-09 | `teeName` | `String` = "" | The tee played, as the scorecard or GolfCore names it ("White", "Championship"), trimmed, at most 30 characters (`invalidTeeName`); empty means unknown. Shown as "{tee} tees". Set when the course is added: from the tee sheet, the rating sheet or Add course (19-handicap-screen HS-FC, HS-AC), never edited (#296). |
+| DM-OC-09 | `teeName` | `String` = "" | The tee played, as the scorecard or GolfCore names it ("White", "Championship"), trimmed, at most 30 characters (`invalidTeeName`); empty means unknown. Shown as "{tee} tees". Set when the course is added: from the tee sheet, the rating sheet or Add course (19-handicap-screen HS-FC, HS-AC), never edited (#296). A tee name GolfCore lists more than once for a layout is saved as "{Tee} (Men)" / "{Tee} (Women)", or "{Tee} {rating}/{slope}" without a telling gender, so each saved name is unique (HS-FC-06). |
 
 ### 3.5 OutsideScore (one score posted from an outside course, #252)
 A gross total only: no hole-by-hole card. Its course is one tee, so the rating and slope are that tee's.

@@ -248,7 +248,8 @@
       "include": [
         "MaynardGolf/CourseSearch/CourseDirectory.swift",
         "MaynardGolf/CourseSearch/GolfCoreResponse.swift",
-        "MaynardGolf/CourseSearch/CourseRatings.swift"
+        "MaynardGolf/CourseSearch/CourseRatings.swift",
+        "MaynardGolf/CourseSearch/CourseEntry.swift"
       ]
     }
   ]

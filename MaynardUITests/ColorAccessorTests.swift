@@ -79,6 +79,8 @@ struct ColorAccessorTests {
         (Color.ds.teeWhite, .teeWhite),
         (Color.ds.teeYellow, .teeYellow),
         (Color.ds.teeRed, .teeRed),
+        (Color.ds.teeBlack, .teeBlack),
+        (Color.ds.teeGreen, .teeGreen),
         (Color.ds.teeWhiteRing, .teeWhiteRing),
         (Color.ds.scoreBinEagle, .scoreBinEagle),
         (Color.ds.scoreBinBirdie, .scoreBinBirdie),

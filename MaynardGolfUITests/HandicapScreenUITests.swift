@@ -81,7 +81,7 @@ final class HandicapScreenUITests: MaynardUITestCase {
         XCTAssertTrue(gone.waitForNonExistence(timeout: timeout), "the deleted course is still listed")
         XCTAssertTrue(courseRow("Heron Bay").exists)
         tap("addScore.addCourse")
-        assertExists("screen.findCourse")
+        assertExists("findCourse.screen")
     }
 
     /// HS-LS-06: swipe an outside score › Delete › confirm: the row is gone. Maynard rows have no Delete.

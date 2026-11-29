@@ -103,7 +103,7 @@ final class AddOutsideScoreViewModel {
     }
 
     /// "White tees" (HS-AS-03, HS-FC-06).
-    static func tees(_ tee: String) -> String {
+    nonisolated static func tees(_ tee: String) -> String {
         String(localized: "\(tee) tees", comment: "A tee, e.g. 'White tees'; the tee's name comes from the scorecard or GolfCore.")
     }
 
@@ -116,7 +116,7 @@ final class AddOutsideScoreViewModel {
     }
 
     /// "70.8/130": the rating to one decimal in the locale, then the slope (HS-AS-04, HS-FC-06).
-    static func ratingAndSlope(rating: Double, slope: Int, locale: Locale = .current) -> String {
+    nonisolated static func ratingAndSlope(rating: Double, slope: Int, locale: Locale = .current) -> String {
         "\(rating.formatted(.number.precision(.fractionLength(1)).locale(locale)))/\(slope)"
     }
 

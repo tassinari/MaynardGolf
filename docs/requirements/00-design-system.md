@@ -189,6 +189,7 @@ Every component **must** use these tokens.
 | `chartLegend` (PC-SH-05) | Gray 700 `#424245` | `#D1D1D6` |
 | `bestScoreMarker` (PC-LS-05) | Orange 500 | `#FF9F0A` |
 | `teeBlue` / `teeWhite` / `teeYellow` / `teeRed` / `teeWhiteRing` (DS-GF-06) | Blue 500 / White / Yellow `#F2C94C` / Red 500 / Gray 300 | the same |
+| `teeBlack` / `teeGreen` (Find course's tee sheet swatches, HS-FC-06, #301) | Gray 900 ink `#1D1D1F` / Green 500 `#248A3D` | the same (the swatch's ring keeps black visible) |
 | `placeholderTurf` / `placeholderTurfStripe` / `placeholderSand` (mock photos and previews only) | `#507A07` / `#416308` / Orange 300 | the same |
 
 **Imagery roles** (over photos and glass; the same in both appearances, DS-DM-05):

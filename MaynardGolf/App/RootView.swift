@@ -97,6 +97,8 @@ struct AppNavigation: View {
             HandicapView(model: HandicapViewModel(playerID: player, dependencies: dependencies))
         case .addOutsideScore(let player):
             AddOutsideScoreView(model: AddOutsideScoreViewModel(playerID: player, dependencies: dependencies))
+        case .findCourse:
+            FindCourseView(model: FindCourseViewModel(dependencies: dependencies))
         case .addOutsideCourse:
             AddOutsideCourseView(model: AddOutsideCourseViewModel(outsideScores: dependencies.outsideScores))
         case .marqueePlayer:

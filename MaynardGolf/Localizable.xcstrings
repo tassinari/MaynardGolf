@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ (%@)" : {
+      "comment" : "A tee saved for one gender when the course rates it for both, e.g. 'White (Women)'."
+    },
     "%@ Tees: %@" : {
       "comment" : "Add score: a course's tee, rating and slope under its name, e.g. 'White Tees: 70.8/130'."
     },
@@ -128,6 +131,9 @@
           }
         }
       }
+    },
+    "%lld results" : {
+      "comment" : "Find course: how many courses match, over the list, e.g. '4 results' (shown in caps)."
     },
     "%lld rounds" : {
       "comment" : "A number of golf rounds.",
@@ -263,6 +269,9 @@
     "Add course" : {
       "comment" : "Add course screen title.\nAdd score: opens Add course."
     },
+    "Add manually" : {
+      "comment" : "Find course: opens Add course, to type a course in."
+    },
     "Add photo" : {
       "comment" : "Caption under the avatar when the player has no photo."
     },
@@ -338,6 +347,12 @@
     "Back to previous rounds" : {
       "comment" : "Round detail: the back button's accessibility label."
     },
+    "Black" : {
+      "comment" : "A tee color, saved as the course's tee and shown as 'Black tees'."
+    },
+    "Blue" : {
+      "comment" : "A tee color, saved as the course's tee and shown as 'Blue tees'."
+    },
     "calculated" : {
       "comment" : "VoiceOver: added after a handicap index worked out from rounds, e.g. 'Mark, HCP 8.4, calculated'."
     },
@@ -353,11 +368,17 @@
     "Choose new photo" : {
       "comment" : "Avatar menu item."
     },
+    "Choose your tees" : {
+      "comment" : "Find course: the tee sheet's subtitle."
+    },
     "Close" : {
       "comment" : "Closes a sheet."
     },
     "Color" : {
       "comment" : "Header above the player color swatches."
+    },
+    "Could Not Connect" : {
+      "comment" : "Find course: the rating sheet's title when the lookup failed."
     },
     "Couldn't create the PDF. Try again." : {
       "comment" : "Round detail: shown when the round PDF can't be made (RP-EX-07)."
@@ -831,6 +852,9 @@
     "Location is off" : {
       "comment" : "Hole play: alert title when location permission is denied (HP-CTL-03)."
     },
+    "Looking up ratings…" : {
+      "comment" : "Find course: shown while a tapped course's ratings load."
+    },
     "Made for weekend foursomes" : {
       "comment" : "Settings: the footer under About."
     },
@@ -866,6 +890,9 @@
     "Maynard Golf feedback" : {
       "comment" : "Settings: the subject of the feedback mail."
     },
+    "Men" : {
+      "comment" : "Tee sheet: a tee rated for men, when the course rates the same tee for women too."
+    },
     "minus %@" : {
       "comment" : "Handicap screen: the WHS adjustment after the explanation for 3, 4 or 6 rounds, e.g. 'minus 2.0'."
     },
@@ -895,6 +922,9 @@
     },
     "New round" : {
       "comment" : "Home hero: the button that starts a new round.\nNew round screen title."
+    },
+    "No courses found" : {
+      "comment" : "Find course: nothing matches the search."
     },
     "No courses yet. Tap Add to find one." : {
       "comment" : "Add score: the Courses card when there are no outside courses yet."
@@ -1039,8 +1069,14 @@
     "Rating / slope %@ / %lld" : {
       "comment" : "Tee card: course rating and slope, e.g. 'Rating / slope 34.1 / 123'."
     },
+    "Rating Not Found" : {
+      "comment" : "Find course: the rating sheet's title when the course has no rating."
+    },
     "Recent rounds" : {
       "comment" : "Home section title."
+    },
+    "Red" : {
+      "comment" : "A tee color, saved as the course's tee and shown as 'Red tees'."
     },
     "Remove photo" : {
       "comment" : "Avatar menu item."
@@ -1120,6 +1156,9 @@
     },
     "Scores from %@ tracked by this app do not need to be entered" : {
       "comment" : "Add score: the intro's second line; rounds at the home course (its name) count without being added here."
+    },
+    "Search course name or city" : {
+      "comment" : "Find course: the search field's placeholder."
     },
     "Search course or player" : {
       "comment" : "All rounds search field placeholder."
@@ -1241,6 +1280,9 @@
     "The course couldn't be saved." : {
       "comment" : "Add course: saving failed; Try again is offered."
     },
+    "The course rating could not be determined, this may be an API error. Please enter the slope and rating manually. It can be found on the score card." : {
+      "comment" : "Find course: the rating sheet's message when the lookup failed."
+    },
     "The courses couldn't be loaded." : {
       "comment" : "Add score: reading the outside courses failed."
     },
@@ -1318,6 +1360,9 @@
     "this %@" : {
       "comment" : "Handicap chart summary: the current month, e.g. 'this November'."
     },
+    "This course's rating isn't available. Enter the rating and slope from the scorecard." : {
+      "comment" : "Find course: the rating sheet's message when the course has no rating."
+    },
     "This is the starting index from Edit player. Post %lld more scores to get an index from your rounds." : {
       "comment" : "Handicap screen: fewer than 3 rounds and a starting index is shown; how many more scores replace it, e.g. 'Post 2 more scores…'.",
       "localizations" : {
@@ -1359,6 +1404,9 @@
     "Try again" : {
       "comment" : "Add course: saves the course again after a failure.\nAdd score: reads the courses again after a failure.\nAdd score: saves the score again after a failure.\nAll players: reads the players again.\nAll rounds: reads the rounds again.\nHole play: reads the round again.\nHome error banner's retry button.\nNew round: reads the players and course again.\nPlayer card: reads the player again.\nRetries loading data after an error.\nRound complete: reads the round again.\nRound detail: reads the round again.\nScorecard: reads the round again."
     },
+    "Try another name or city, or add the course yourself." : {
+      "comment" : "Find course: under 'No courses found'."
+    },
     "Turn on Precise Location for Maynard Golf in Settings to measure from where you're standing. Until then, distances are from the tee." : {
       "comment" : "Hole play: the alert's message when only Approximate location is allowed (HP-CTL-03)."
     },
@@ -1374,11 +1422,23 @@
     "Weather data" : {
       "comment" : "Settings: the weather attribution row."
     },
+    "White" : {
+      "comment" : "A tee color, saved as the course's tee and shown as 'White tees'."
+    },
+    "Women" : {
+      "comment" : "Tee sheet: a tee rated for women, when the course rates the same tee for men too."
+    },
     "Write to %@ to send feedback." : {
       "comment" : "Settings: alert message when there's no way to send mail; the argument is the support address."
     },
     "Yards" : {
       "comment" : "Round PDF: the yardage row's title. Shown in caps."
+    },
+    "Yellow" : {
+      "comment" : "A tee color, saved as the course's tee and shown as 'Yellow tees'."
+    },
+    "You already have this course with these tees." : {
+      "comment" : "Find course and Add course: a course with this name and tee is already saved."
     },
     "Your data couldn't be opened" : {
       "comment" : "Title of the data error screen when the store can't be opened (DM-SC-05)."

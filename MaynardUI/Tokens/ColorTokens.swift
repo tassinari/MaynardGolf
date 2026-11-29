@@ -178,6 +178,10 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case teeYellow
     /// Red tees.
     case teeRed
+    /// Black tees (Find course's tee sheet, HS-FC-06).
+    case teeBlack
+    /// Green tees (Find course's tee sheet, HS-FC-06).
+    case teeGreen
     /// The ring that keeps a white tee's dot visible.
     case teeWhiteRing
     // MARK: Players (§3.5)
@@ -401,6 +405,8 @@ public struct DSColors: Sendable {
     public var teeWhite: Color { Color(DSColorToken.teeWhite) }
     public var teeYellow: Color { Color(DSColorToken.teeYellow) }
     public var teeRed: Color { Color(DSColorToken.teeRed) }
+    public var teeBlack: Color { Color(DSColorToken.teeBlack) }
+    public var teeGreen: Color { Color(DSColorToken.teeGreen) }
     public var teeWhiteRing: Color { Color(DSColorToken.teeWhiteRing) }
     // MARK: Players (§3.5)
     public var playerLake: Color { Color(DSColorToken.playerLake) }

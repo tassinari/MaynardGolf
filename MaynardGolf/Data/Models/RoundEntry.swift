@@ -50,7 +50,7 @@ extension MaynardSchemaV1 {
         /// and changes nothing. If this was the round's last missing score, the round is complete as of
         /// `date` (DM-RD-06). The array is reassigned so SwiftData records the change.
         func setStrokes(_ value: Int, forHole hole: Int, at date: Date = .now) throws {
-            guard round?.isScramble != true else { throw ScoreError.teamScoreRequired }
+            guard round?.usesTeamCards != true else { throw ScoreError.teamScoreRequired }
             guard (1...12).contains(value) else { throw ScoreError.strokesOutOfRange(value) }
             guard strokes.indices.contains(hole - 1) else { throw ScoreError.holeOutOfRange(hole) }
             var updated = strokes

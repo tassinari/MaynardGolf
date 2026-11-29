@@ -38,6 +38,16 @@ struct PlayerSnapshot: Equatable, Hashable, Sendable, Identifiable {
 
 /// A `Sendable` copy of a `Round` and its cards (DM-SN-01). Never stored.
 struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
+    /// An authoritative gross card for consumers (DM-SN-04, DM-RD-19). Side names are composed by the
+    /// screen's formatter from these player IDs, which preserve card order. Archived empty sides stay stored.
+    struct ScoreRow: Equatable, Hashable, Sendable, Identifiable {
+        let id: UUID
+        let side: Int?
+        let playerIDs: [UUID]
+        let strokes: [Int?]
+        let handicapStrokes: Int?
+    }
+
     /// One card: whose it is, its column and its scores.
     struct Entry: Equatable, Hashable, Sendable, Identifiable {
         let id: UUID
@@ -108,11 +118,29 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
     }
 
     var isComplete: Bool { finishedAt != nil }
-    var isScramble: Bool { effectiveFormat == .match && teamFormat == .scramble }
+    /// Storage ownership is frozen even when a side's deletion changes effective display (DM-RE-14).
+    var usesTeamCards: Bool { format == .match && teamFormat == .scramble }
+    var isScramble: Bool { usesTeamCards && effectiveFormat == .match }
     /// Individual index and performance stats exclude every original scramble, including solo sides and
     /// rounds whose effective display format fell back after player deletion (MP-FMT-09, HC-CA-15, #323).
-    var isIndividualScoreEligible: Bool { teamFormat != .scramble }
+    var isIndividualScoreEligible: Bool { !usesTeamCards }
 
+    /// One row per entry for individual balls, or per surviving scramble side. A side-less scramble
+    /// therefore exposes the surviving team's original gross card as one stroke-style row (DM-RD-19).
+    var scoreRows: [ScoreRow] {
+        if usesTeamCards {
+            return teams.compactMap { team in
+                let players = entries.filter { $0.side == team.side }.compactMap(\.playerID)
+                guard !players.isEmpty else { return nil }
+                return ScoreRow(id: team.id, side: team.side, playerIDs: players,
+                                strokes: team.strokes, handicapStrokes: team.handicapStrokes)
+            }
+        }
+        return entries.map { entry in
+            ScoreRow(id: entry.id, side: entry.side, playerIDs: [entry.playerID].compactMap(\.self),
+                     strokes: entry.strokes, handicapStrokes: entry.handicapStrokes)
+        }
+    }
     var sharedTee: Tee? {
         let tees = Set(entries.map(\.tee))
         return tees.count == 1 ? tees.first : nil

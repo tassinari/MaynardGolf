@@ -100,7 +100,7 @@ struct IndividualRoundEligibilityTests {
             try ModelDeletion.apply(try #require(entry.player), in: context, at: TestDates.teeOff)
         }
         let degraded = RoundSnapshot(scramble)
-        #expect(degraded.effectiveFormat == .stroke && !degraded.isIndividualScoreEligible)
+        #expect(degraded.effectiveFormat == .stroke && degraded.usesTeamCards && !degraded.isIndividualScoreEligible)
         #expect(PlayerCardStats.scores(for: players[1].id, in: [degraded]).isEmpty)
     }
 

@@ -189,4 +189,14 @@ private func home(_ fixture: Fixture, trashAll: Bool = false) -> some View {
     .padding(DSSpacing.gutter)
     .background(Color.ds.background)
 }
+
+#Preview("Net stroke setup") { home(.strokeNet) }
+#Preview("Match singles setup") { home(.matchSingles) }
+#Preview("Match 2v1 setup") { home(.matchTwoVsOne) }
+#Preview("Best ball setup") { home(.matchBestBall) }
+#Preview("Scramble setup") { home(.matchScramble) }
+#Preview("Scramble 3v1 setup") { home(.matchScrambleThreeVsOne) }
+#Preview("Closed early match setup") { home(.matchClosedEarly) }
+#Preview("Halved match setup") { home(.matchHalved) }
+
 #endif

@@ -44,6 +44,8 @@ enum ModelDeletion {
             context.delete(card)
         }
         round.entries = []
+        for team in round.teams ?? [] { context.delete(team) }
+        round.teams = []
         context.delete(round)
     }
 }

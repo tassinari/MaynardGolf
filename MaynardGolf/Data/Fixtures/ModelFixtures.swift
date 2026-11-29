@@ -62,13 +62,28 @@ enum ModelFixtures {
         return score
     }
 
+    /// Legacy fixture shorthand builds the same validated, per-entry setup as production (DM-TS-01).
+    static func setup(players: [Player], holeCount: HoleCount, tee: Tee) throws -> RoundSetup {
+        let course = try BundleCourseProvider().course(id: "MaynardGC")
+        return try RoundSetup(players: players.map { .init(id: $0.id, tee: tee,
+                               handicap: .init(index: $0.handicapIndex, source: $0.handicapIndex == nil ? .none : .starting, roundsUsed: 0)) },
+                              course: course, holeCount: holeCount)
+    }
+
+    @discardableResult
+    static func start(in context: ModelContext, players: [Player], holeCount: HoleCount, tee: Tee,
+                      startedAt: Date = referenceDate, weather: WeatherSnapshot? = nil) throws -> Round {
+        try Round.start(in: context, setup: setup(players: players, holeCount: holeCount, tee: tee),
+                        startedAt: startedAt, weather: weather)
+    }
+
     /// Inserts a round and fills each card's first `thru` holes (all holes when nil). Scores come from
     /// `strokes(seed:hole:)` unless `scores` gives them per player (by card position).
     @discardableResult
     static func round(players: [Player], holeCount: HoleCount = .nine, tee: Tee = .white, startedAt: Date = referenceDate,
                       weather: WeatherSnapshot? = nil, thru: Int? = nil, scores: [[Int]]? = nil, seed: Int = 0,
                       in context: ModelContext) throws -> Round {
-        let round = try Round.start(in: context, players: players, holeCount: holeCount, tee: tee,
+        let round = try ModelFixtures.start(in: context, players: players, holeCount: holeCount, tee: tee,
                                     startedAt: startedAt, weather: weather)
         let holes = thru ?? holeCount.rawValue
         for entry in round.sortedEntries where holes > 0 {
@@ -138,12 +153,42 @@ enum Fixture: String, CaseIterable, Sendable {
     /// onePlayer plus two outside courses and four outside scores for Mark (three 18-hole, one 9-hole),
     /// played between his Maynard rounds (#252, the Handicap screen's UI tests).
     case outsideScores
+    case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne
+    case matchClosedEarly, matchHalved
 
     /// Inserts the data set into `context` and saves.
     @MainActor
     func populate(_ context: ModelContext) throws {
         typealias F = ModelFixtures
         switch self {
+        case .strokeNet, .matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved:
+            let stroke = self == .strokeNet
+            let scramble = self == .matchScramble || self == .matchScrambleThreeVsOne
+            let count = self == .matchTwoVsOne ? 3 : (self == .matchBestBall || scramble ? 4 : 2)
+            let course = try BundleCourseProvider().course(id: "MaynardGC")
+            let names = ["Mark", "Scottie", "Phil", "Tiger"], indexes = [8.4, 6.1, 1.2, 10.3]
+            let players = (0..<count).map { F.player(names[$0], startingIndex: indexes[$0], in: context, isMarquee: $0 == 0) }
+            let inputs = players.enumerated().map { index, player in
+                RoundSetup.Player(id: player.id, tee: index == 0 ? .blue : .white,
+                                  side: stroke ? nil : (self == .matchScrambleThreeVsOne ? (index < 3 ? 0 : 1) : (index < (count + 1) / 2 ? 0 : 1)),
+                                  handicap: .init(index: indexes[index], source: .starting, roundsUsed: 0))
+            }
+            let setup = try RoundSetup(players: inputs, course: course, format: stroke ? .stroke : .match,
+                                       teamFormat: count > 2 ? (scramble ? .scramble : .bestBall) : nil,
+                                       usesHandicaps: self != .matchHalved && self != .matchClosedEarly,
+                                       marqueePlayerID: players[0].id)
+            let round = try Round.start(in: context, setup: setup, startedAt: F.referenceDate)
+            let holes = self == .matchHalved ? 9 : self == .matchClosedEarly ? 5 : 3
+            for hole in 1...holes {
+                if scramble {
+                    for team in round.sortedTeams { try team.setStrokes(team.side == 0 ? 4 : 5, forHole: hole, at: F.referenceDate) }
+                } else {
+                    for entry in round.sortedEntries {
+                        try entry.setStrokes(self == .matchClosedEarly && entry.side == 1 ? 5 : 4, forHole: hole, at: F.referenceDate)
+                    }
+                }
+            }
+            round.currentHole = min(holes + 1, 9)
         case .freshInstall:
             break
         case .marquee:
@@ -193,7 +238,7 @@ enum Fixture: String, CaseIterable, Sendable {
             let p = Self.threePlayers(context)
             try F.completedRound(players: p, startedAt: F.daysAgo(6), weather: F.weather(.sunny), in: context)
             let startedAt = F.daysAgo(0, hour: -2)
-            let round = try Round.start(in: context, players: p, holeCount: .nine, tee: .white, startedAt: startedAt)
+            let round = try ModelFixtures.start(in: context, players: p, holeCount: .nine, tee: .white, startedAt: startedAt)
             for entry in round.sortedEntries {
                 for hole in [1, 2, 3, 5] where !(hole == 3 && entry.cardPosition == 2) {
                     try entry.setStrokes(F.strokes(seed: entry.cardPosition, hole: hole), forHole: hole,

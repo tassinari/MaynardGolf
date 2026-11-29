@@ -62,3 +62,12 @@ enum WeatherKind: String, CaseIterable, Codable, Sendable {
         self.init(storedValue: try decoder.singleValueContainer().decode(String.self))
     }
 }
+
+/// Frozen round format (MP-FMT-01, DM-RD-14); unknown synced values fall back to stroke.
+enum RoundFormat: String, CaseIterable, Codable, Sendable {
+    case stroke, match
+    init(storedValue: String) { self = Self(rawValue: storedValue) ?? .stroke }
+}
+
+/// Team scoring only when a match has a multi-player side (MP-FMT-03, DM-RD-15).
+enum TeamFormat: String, CaseIterable, Codable, Sendable { case bestBall, scramble }

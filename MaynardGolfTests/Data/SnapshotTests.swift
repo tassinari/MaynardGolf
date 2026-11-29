@@ -34,7 +34,7 @@ struct SnapshotTests {
         let snapshot = RoundSnapshot(round)
         #expect(snapshot.id == round.id)
         #expect(snapshot.courseID == "MaynardGC")
-        #expect(snapshot.holeCount == .eighteen && snapshot.tee == .yellow)
+        #expect(snapshot.holeCount == .eighteen && snapshot.sharedTee == .yellow)
         #expect(snapshot.startedAt == TestDates.teeOff)
         #expect(snapshot.finishedAt == round.finishedAt && snapshot.isComplete)
         #expect(snapshot.currentHole == round.currentHole)

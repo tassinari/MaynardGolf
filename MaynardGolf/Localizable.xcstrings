@@ -1571,6 +1571,17 @@
     },
     "Zoom out" : {
       "comment" : "VoiceOver action in Move and Scale."
+    },
+    "Mixed tees" : {
+      "comment" : "A round whose players use different tees. Shown in caps on cards and PDF.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed tees"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

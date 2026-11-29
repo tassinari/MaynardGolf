@@ -18,13 +18,13 @@ struct RoundTests {
     @Test func startCreatesOneEmptyCardPerPlayerInOrder() throws {
         let context = try makeInMemoryContext()
         let p = players(3, in: context)
-        let round = try Round.start(in: context, players: p, holeCount: .eighteen, tee: .blue, startedAt: TestDates.teeOff)
+        let round = try ModelFixtures.start(in: context, players: p, holeCount: .eighteen, tee: .blue, startedAt: TestDates.teeOff)
         try context.save()
         #expect(round.sortedEntries.map { $0.player?.firstName } == ["P0", "P1", "P2"])
         #expect(round.sortedEntries.map(\.cardPosition) == [0, 1, 2])
         #expect(round.sortedEntries.allSatisfy { $0.strokes == Array(repeating: nil, count: 18) })
         #expect(round.holeCount == .eighteen)
-        #expect(round.tee == .blue)
+        #expect(round.sharedTee == .blue)
         #expect(round.courseID == "MaynardGC")
         #expect(round.currentHole == 1)
         try round.validateInvariants()
@@ -34,7 +34,7 @@ struct RoundTests {
     func startNeedsOneToFourPlayers(count: Int) throws {
         let context = try makeInMemoryContext()
         #expect(throws: RoundError.playerCount(count)) {
-            try Round.start(in: context, players: players(count, in: context), holeCount: .nine, tee: .white)
+            try ModelFixtures.start(in: context, players: players(count, in: context), holeCount: .nine, tee: .white)
         }
     }
 
@@ -43,7 +43,7 @@ struct RoundTests {
         let mark = ModelFixtures.player("Mark", in: context)
         try context.save()
         #expect(throws: RoundError.duplicatePlayer) {
-            try Round.start(in: context, players: [mark, mark], holeCount: .nine, tee: .white)
+            try ModelFixtures.start(in: context, players: [mark, mark], holeCount: .nine, tee: .white)
         }
     }
 
@@ -58,7 +58,7 @@ struct RoundTests {
     @Test(arguments: [1, 2, 3, 4])
     func thruCountsHolesEveryoneHasScored(count: Int) throws {
         let context = try makeInMemoryContext()
-        let round = try Round.start(in: context, players: players(count, in: context), holeCount: .nine, tee: .white)
+        let round = try ModelFixtures.start(in: context, players: players(count, in: context), holeCount: .nine, tee: .white)
         #expect(round.thru == 0)
         for entry in round.sortedEntries { try entry.setStrokes(4, forHole: 1, at: TestDates.teeOff) }
         try round.sortedEntries[0].setStrokes(5, forHole: 2, at: TestDates.teeOff)
@@ -88,19 +88,22 @@ struct RoundTests {
 
     @Test func sortedEntriesFollowCardPosition() throws {
         let context = try makeInMemoryContext()
-        let round = try Round.start(in: context, players: players(3, in: context), holeCount: .nine, tee: .white)
+        let round = try ModelFixtures.start(in: context, players: players(3, in: context), holeCount: .nine, tee: .white)
         round.sortedEntries[0].cardPosition = 2
         round.sortedEntries[2].cardPosition = 0
         #expect(round.sortedEntries.map { $0.player?.firstName } == ["P2", "P1", "P0"])
     }
 
     @Test func rawValuesFallBack() {
-        let round = Round(holeCount: .eighteen, tee: .red)
-        #expect(round.holeCountRaw == 18 && round.teeRaw == "red")
-        round.teeRaw = "black"
-        #expect(round.tee == .white)
-        round.tee = .yellow
-        #expect(round.teeRaw == "yellow")
+        let round = Round(holeCount: .eighteen)
+        #expect(round.holeCountRaw == 18 && round.format == .stroke)
+        round.formatRaw = "future"
+        #expect(round.format == .stroke)
+        let entry = RoundEntry(cardPosition: 0, holeCount: .nine)
+        entry.teeRaw = "black"
+        #expect(entry.tee == .white)
+        entry.tee = .yellow
+        #expect(entry.teeRaw == "yellow")
     }
 
     /// DM-TS-15: the in-progress and completed queries, newest first.
@@ -119,7 +122,7 @@ struct RoundTests {
     /// DM-TS-35: invariants are checked.
     @Test func invariantViolationsAreReported() throws {
         let context = try makeInMemoryContext()
-        let round = try Round.start(in: context, players: players(2, in: context), holeCount: .nine, tee: .white)
+        let round = try ModelFixtures.start(in: context, players: players(2, in: context), holeCount: .nine, tee: .white)
         try round.validateInvariants()
         round.sortedEntries[1].cardPosition = 5
         #expect(throws: RoundError.cardPositions) { try round.validateInvariants() }
@@ -132,7 +135,7 @@ struct RoundTests {
 
     @Test func invariantsCatchAWrongStrokesLength() throws {
         let context = try makeInMemoryContext()
-        let round = try Round.start(in: context, players: players(1, in: context), holeCount: .nine, tee: .white)
+        let round = try ModelFixtures.start(in: context, players: players(1, in: context), holeCount: .nine, tee: .white)
         let stray = RoundEntry(cardPosition: 1, holeCount: .eighteen)
         context.insert(stray)
         stray.player = ModelFixtures.player("Other", in: context)

@@ -302,6 +302,9 @@
 		E5005CA7A9A74AB59136F360 /* MatchScoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FB744FB03EE40728FC00A4A /* MatchScoring.swift */; };
 		B31336459049499EA6444811 /* MatchFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BCDB9AA1D8347129A195E91 /* MatchFormatter.swift */; };
 		5F0C4BB308544086B25F9DE8 /* MatchScoringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2AF30E7BBD24F96BC553AC8 /* MatchScoringTests.swift */; };
+		8ABA3A6517984735B9800023 /* RoundSetup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1A576E133AC4847BA477F5A /* RoundSetup.swift */; };
+		7EBB687E4CC94F0F94786587 /* RoundTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = E747FD3CD0C84146901BFC12 /* RoundTeam.swift */; };
+		4659CE0FA4E64F7F9036F688 /* RoundMatchModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -690,6 +693,9 @@
 		6FB744FB03EE40728FC00A4A /* MatchScoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchScoring.swift; sourceTree = "<group>"; };
 		6BCDB9AA1D8347129A195E91 /* MatchFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchFormatter.swift; sourceTree = "<group>"; };
 		A2AF30E7BBD24F96BC553AC8 /* MatchScoringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchScoringTests.swift; sourceTree = "<group>"; };
+		F1A576E133AC4847BA477F5A /* RoundSetup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundSetup.swift; sourceTree = "<group>"; };
+		E747FD3CD0C84146901BFC12 /* RoundTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundTeam.swift; sourceTree = "<group>"; };
+		B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1269,6 +1275,7 @@
 		6E4525DE7BB10D02B596D2F0 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				E747FD3CD0C84146901BFC12 /* RoundTeam.swift */,
 				0258DB1C344A1097DC53967F /* MaynardSchema.swift */,
 				DC2493B5A5C2AAF77C26AD64 /* ModelErrors.swift */,
 				809784B1E34F3E75A177D0F3 /* Player.swift */,
@@ -1412,6 +1419,7 @@
 		9DFD1DC062F8685DBFD751BB /* Data */ = {
 			isa = PBXGroup;
 			children = (
+				B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */,
 				3CC4C01C3A78B347F09AD094 /* ChangeTrackingTests.swift */,
 				C7C224B255648D27CFFB0582 /* DataTestSupport.swift */,
 				1457DAD957E17C8E81D8CB2D /* DeletionTests.swift */,
@@ -1595,6 +1603,7 @@
 		E3AC117CDCFA83DA1107B949 /* Values */ = {
 			isa = PBXGroup;
 			children = (
+				F1A576E133AC4847BA477F5A /* RoundSetup.swift */,
 				8CEEFDE5D038AFF737842ACB /* StoredEnums.swift */,
 				C49F4C3949998C650C5B463C /* OutsideScoreRules.swift */,
 				C7ED307FA247236D58076704 /* WeatherKind+WeatherKit.swift */,
@@ -2120,6 +2129,8 @@
 				9FBF9D06A5EC428B91FF364F /* PlayingHandicaps.swift in Sources */,
 				E5005CA7A9A74AB59136F360 /* MatchScoring.swift in Sources */,
 				B31336459049499EA6444811 /* MatchFormatter.swift in Sources */,
+				8ABA3A6517984735B9800023 /* RoundSetup.swift in Sources */,
+				7EBB687E4CC94F0F94786587 /* RoundTeam.swift in Sources */,
 				DDE1E560AA5241A6ABDF6C52 /* StrokeAllocation.swift in Sources */,
 				4D59FD5B71AA81975FB7F2B8 /* HandicapCalculator.swift in Sources */,
 				8E8F52F9DDF07894346774D7 /* HandicapManager.swift in Sources */,
@@ -2206,6 +2217,7 @@
 				7A0CF250EF00417591598AC8 /* ScorecardViewModelTests.swift in Sources */,
 				F841347E74094C64AC05058E /* PlayingHandicapsTests.swift in Sources */,
 				5F0C4BB308544086B25F9DE8 /* MatchScoringTests.swift in Sources */,
+				4659CE0FA4E64F7F9036F688 /* RoundMatchModelTests.swift in Sources */,
 				F8E4DA6B5A91468EB3816BF8 /* StrokeAllocationTests.swift in Sources */,
 				D60290FB750C5A43FB10EAD2 /* HandicapCalculatorTests.swift in Sources */,
 				E36BBD45CC3013C5A7C4E667 /* HandicapManagerTests.swift in Sources */,

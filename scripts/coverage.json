@@ -260,6 +260,12 @@
         "MaynardGolf/Handicap/StrokeAllocation.swift",
         "MaynardGolf/Handicap/PlayingHandicaps.swift"
       ]
+    },
+    {
+      "name": "match logic",
+      "target": "MaynardGolf.app",
+      "minimum": 100,
+      "include": ["MaynardGolf/Match/*"]
     }
   ]
 }

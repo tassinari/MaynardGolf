@@ -179,7 +179,7 @@ This is the required architecture for all v2 code.
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen
   (`HandicapView`, pure `HandicapExplanation`), Add score and Add course (`OutsideScoreForms`, with `OutsideCourseHandoff` carrying a saved or picked course back to Add score, which opens with nothing selected, #300) are here too
   (19-handicap-screen, #253), pushed from the Player card's profile card or Handicap History card.
-- **Planned match foundation (#317):** `MaynardGolf/Match/` lands with #322, holding pure `MatchScoring` and
+- **Match foundation (#317):** `MaynardGolf/Match/` (#322) holds pure `MatchScoring` and
   localized `MatchFormatter` (100 %, `match logic`). Their contract is `docs/requirements/21-match-play.md`:
   derive hole results, reference-side margins and close-out from frozen setup and score snapshots, never stored results.
   `StrokeAllocation` now lives in `MaynardGolf/Handicap/` (#321, 100 %, `playing handicap logic`): frozen effective

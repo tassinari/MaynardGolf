@@ -1,13 +1,101 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Mixed tees" : {
-      "comment" : "A round whose players use different tees. Shown in caps on cards and PDF.",
+    "AS" : {
+      "comment" : "Match tag: all square.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mixed tees"
+            "value" : "AS"
+          }
+        }
+      }
+    },
+    "%lld DN" : {
+      "comment" : "Match tag: the reference side is down this many holes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld DN"
+          }
+        }
+      }
+    },
+    "%lld UP" : {
+      "comment" : "Match tag or result: a lead of this many holes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld UP"
+          }
+        }
+      }
+    },
+    "%lld & %lld" : {
+      "comment" : "Match close-out result: holes ahead and holes left, e.g. 3 & 2.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld & %lld"
+          }
+        }
+      }
+    },
+    "Half" : {
+      "comment" : "Match result: tied after all holes.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half"
+          }
+        }
+      }
+    },
+    "Match halved" : {
+      "comment" : "Final match line for a tie.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match halved"
+          }
+        }
+      }
+    },
+    "All square thru %lld" : {
+      "comment" : "Live match line when neither side leads.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All square thru %lld"
+          }
+        }
+      }
+    },
+    "%@ %@ thru %lld" : {
+      "comment" : "Live match line: leading side, UP tag, decided hole count.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@ thru %lld"
+          }
+        }
+      }
+    },
+    "%@ won %@" : {
+      "comment" : "Final match line: winning side and result.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ won %@"
           }
         }
       }
@@ -1483,6 +1571,17 @@
     },
     "Zoom out" : {
       "comment" : "VoiceOver action in Move and Scale."
+    },
+    "Mixed tees" : {
+      "comment" : "A round whose players use different tees. Shown in caps on cards and PDF.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed tees"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

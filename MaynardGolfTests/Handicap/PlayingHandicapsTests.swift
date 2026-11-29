@@ -326,6 +326,31 @@ struct PlayingHandicapsTests {
         #expect(oneSide.teams.map(\.strokes) == [6] && oneSide.teams.map(\.zeroed) == [0])
     }
 
+    /// MP-FMT-02: moving every player across the divider is an editable preview, not a reason to trap.
+    @Test(arguments: [PlayingHandicaps.Side.a, .b])
+    func oversizedScrambleSideCanBePreviewed(side: PlayingHandicaps.Side) {
+        let inputs = [5.0, 7, 9, 11].map { player($0, side: side, tee: neutral) }
+        let preview = calculate(inputs, format: .match, team: .scramble)
+        #expect(preview.players.map(\.id) == inputs.map(\.id))
+        #expect(preview.players.map(\.courseHandicap) == [5, 7, 9, 11])
+        #expect(preview.players.map(\.strokes) == [0, 0, 0, 0])
+        #expect(preview.players.allSatisfy { $0.handicapStrokes == nil && $0.zeroed == nil })
+        #expect(preview.teams.isEmpty)
+
+        var overrides = PlayingHandicaps.Overrides()
+        overrides.set(.strokes(4), for: inputs[0].id)
+        let overridden = calculate(inputs, format: .match, team: .scramble, overrides: overrides)
+        #expect(overridden.players.map(\.strokes) == [4, 0, 0, 0])
+        #expect(overridden.players[0].override == .strokes(4) && overridden.teams.isEmpty)
+
+        var repaired = inputs
+        repaired[3].side = side == .a ? .b : .a
+        let valid = calculate(repaired, format: .match, team: .scramble, overrides: overrides)
+        #expect(valid.players.map(\.strokes) == [4, 1, 1, 11])
+        #expect(valid.teams.map(\.strokes) == (side == .a ? [6, 11] : [11, 6]))
+        #expect(valid.teams.map(\.zeroed) == (side == .a ? [0, 5] : [5, 0]))
+    }
+
     /// Freeze only the final effective output: it feeds #321 without recalculating an allowance or zeroing.
     @Test func effectiveOutputsFeedStrokeAllocation() {
         let holes = RoundHoleBuilder.holes(course: course, holeCount: .nine)

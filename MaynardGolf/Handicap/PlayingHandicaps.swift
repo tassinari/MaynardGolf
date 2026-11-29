@@ -7,7 +7,7 @@ import Foundation
 
 /// Round-local handicap calculations for setup, overrides and tee off (MP-HC-01…14, #320).
 /// Pure values only: the caller supplies the manager's inputs and resolved tees in final card order.
-/// RoundSetup owns player/side-count validation (#319); incomplete empty or one-side setup can be previewed.
+/// RoundSetup owns player/side-count validation (#319); empty, one-side and oversized-side setups can be previewed.
 struct PlayingHandicaps: Equatable, Sendable {
     /// Stroke or match calculation, independent of future persisted setup enums (MP-FMT-01).
     enum Format: Sendable { case stroke, match }
@@ -89,7 +89,8 @@ struct PlayingHandicaps: Equatable, Sendable {
     let teams: [TeamResult]
 
     /// A current Maynard course supplies rating, slope and par. Allowance is a whole percentage (MP-HC-04);
-    /// overrides must enter through Overrides.set. Scramble sides contain at most three players (MP-FMT-02).
+    /// overrides must enter through Overrides.set. An oversized scramble side has zero calculated shares and
+    /// no team result until it returns to 1…3 players (MP-FMT-02); pending overrides are retained for editing.
     init(players inputs: [Player], course: Course, holeCount: HoleCount, format: Format = .stroke,
          teamFormat: TeamFormat = .bestBall, allowance: Int = 85, handicapsEnabled: Bool = true,
          overrides: Overrides = .init()) {
@@ -103,11 +104,12 @@ struct PlayingHandicaps: Equatable, Sendable {
             index.map { calculator.courseHandicap(index: $0, tee: player.tee, holeCount: holeCount) }
         }
         let sides = Side.allCases.map { side in inputs.indices.filter { inputs[$0].side == side } }
+        let eligibleSides = sides.map { (1...3).contains($0.count) }
         let scramble = format == .match && teamFormat == .scramble && sides.contains { $0.count > 1 }
         var percentages = Array(repeating: allowance, count: inputs.count)
         if scramble {
-            for members in sides where !members.isEmpty {
-                precondition(members.count <= 3)
+            percentages = Array(repeating: 0, count: inputs.count)
+            for (eligible, members) in zip(eligibleSides, sides) where eligible {
                 let shares = members.count == 3 ? [20, 15, 10] : members.count == 2 ? [35, 15] : [100]
                 // Absent CH ranks as zero; card order breaks ties. Overrides of Strokes don't change rank.
                 let ranked = members.sorted { (handicaps[$0] ?? 0, $0) < (handicaps[$1] ?? 0, $1) }
@@ -130,9 +132,9 @@ struct PlayingHandicaps: Equatable, Sendable {
         }
         if scramble {
             let totals = sides.map { $0.reduce(0) { $0 + strokes[$1] } }
-            let lowestTeam = zip(sides, totals).filter { !$0.0.isEmpty }.map(\.1).min()
+            let lowestTeam = zip(eligibleSides, totals).filter { $0.0 }.map(\.1).min()
             teams = Side.allCases.enumerated().compactMap { index, side in
-                guard let lowestTeam, !sides[index].isEmpty else { return nil }
+                guard let lowestTeam, eligibleSides[index] else { return nil }
                 let zeroed = totals[index] - lowestTeam
                 return TeamResult(side: side, strokes: totals[index], zeroed: zeroed,
                                   handicapStrokes: handicapsEnabled ? zeroed : nil)

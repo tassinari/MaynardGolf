@@ -11,7 +11,7 @@ Maynard Golf is an iPhone scorekeeping app for Maynard Golf Club. It is being re
 first App Store release (docs/README.md X-18).
 
 - **Source of truth for v2:** `docs/requirements/` (one file per screen or system, every
-  requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-21).
+  requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-22).
 - **Design:** the canvas at https://claude.ai/artifact/S7TQE9RtU8K2aRWSNeDvz3. Artboards
   win over prose when they disagree, unless a requirement says otherwise in italics. The app
   uses the **Fairway C** design system: pages "Design system C" (tokens, type, components) and
@@ -179,6 +179,11 @@ This is the required architecture for all v2 code.
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen
   (`HandicapView`, pure `HandicapExplanation`), Add score and Add course (`OutsideScoreForms`, with `OutsideCourseHandoff` carrying a saved or picked course back to Add score, which opens with nothing selected, #300) are here too
   (19-handicap-screen, #253), pushed from the Player card's profile card or Handicap History card.
+- **Planned match foundation (#317):** `MaynardGolf/Match/` lands with #322, holding pure `MatchScoring` and
+  localized `MatchFormatter` (100 %, `match logic`). Their contract is `docs/requirements/21-match-play.md`:
+  derive hole results, reference-side margins and close-out from frozen setup and score snapshots, never stored results.
+  `PlayingHandicaps` and `StrokeAllocation` belong in `MaynardGolf/Handicap/` (#320/#321, 100 %, `playing handicap logic`),
+  sharing the course-handicap calculation with `HandicapCalculator`. #318 specifies these types; it creates no Swift folder.
 - `MaynardGolf/Home/`: `HomeViewModel` (round state, players layout, recent rounds) and the pure
   `RoundSummaryBuilder` / `PlayerSummaryBuilder` shared with All rounds and the Player card (#28).
   `HomeNavigationBar` (#212) pins Settings and New round over the hero photo; scroll geometry switches the
@@ -400,14 +405,26 @@ Decisions that look like gaps but aren't. Don't "fix" them.
 - **No data migration.** Every install starts with a fresh store (`MaynardGolf.store`);
   leftovers from development builds are deleted. Migration tests start only after 1.2
   ships (X-18, TS-UT-05).
-- **No "me" concept.** No "This is me", no "You" labels, no per-user perspective. The planned Marquee Player (#197) is only a Home display preference: one `Player.isMarquee` flag (or None), selected through Settings; it never changes round order. Requirements: HOME-MQ, SET-MQ, DM-PL-11…14. It syncs as player data, not UserDefaults.
-- **Portrait scorecards keep four player slots** (#204, SC-PT-01, RD-SC-01). Actual players fill from the
-  left; unused slots are blank. Semantic divider lines separate every column: HOLE, PAR and the four slots (#283). `ScorecardModel.columns`
-  and score arrays stay real-player-only; `playerSlots` is display padding, so PDF / landscape data stays unchanged.
-- **No winner.** No "won", trophy, highlight, ranking or winner logic anywhere; players stay in round
-  order. The one exception: a `RoundRow` (Home, All rounds, Player card) orders its score chips lowest gross on the
-  left to highest (DS-CN-04), with no chip highlighted (the lowest-gross highlight of #275 is gone). Don't add other
-  ranking cues.
+- **No device-owner concept; marquee has explicit roles** (#197, #317). No "This is me" or "You" labels.
+  The Settings marquee selection (`Player.isMarquee`, or None; synced player data) supplies Home's detailed card,
+  initially fills slot 1 on New round and, when included, determines the match reference side. It can be moved or
+  removed before tee off; otherwise the reference is card position 1's side. Freeze that reference at tee off.
+  Marquee never reorders players by itself: the golfer's final setup order wins (21-match-play MP-FMT-04/07).
+  *Why: #317 gives marquee a setup/reference role without introducing a device owner or changing past results.*
+- **Portrait scorecards have four-player capacity** (#204, #283, #317). Stroke keeps four display slots, with
+  unused slots blank and semantic dividers around HOLE, PAR and each slot (SC-PT-01, RD-SC-01). In match, the sides
+  sit either side of a +/− column; scramble merges a side's score slots into one cell. Real score arrays never gain
+  fake players or scores for display padding. *Why: match and scramble have side scores, so the original four
+  independent score cells must not be imposed on them (21-match-play MP-ST-05).* The scorecard/PDF stories own layout changes.
+- **No winner in stroke play; match shows its result** (#317). Stroke has no "won", trophy, winner highlight
+  or personal ranking cue. Its `RoundRow` score chips may still run lowest gross to highest with no highlight
+  (DS-CN-04, #275). Match may show a winning-side check mark, "3 & 2", UP / DN or "Half", using the shared derived
+  result; it does not rank/reorder individual players. *Why: #317 adds side-versus-side results while preserving
+  stroke play's presentation (21-match-play MP-SC / MP-TX).*
+- **Tees are per player** (#317). Round setup fixes the tee on each entry; there is no single authoritative
+  `Round.tee` once #319 lands. Use the entry's tee for handicaps and yardages; derive a shared tee label only when all
+  agree, otherwise "Mixed tees". *Why: players on different tees need different course handicaps; a round-wide tee
+  gives the wrong strokes and history (21-match-play MP-FMT-05, MP-HC-02/03).* #319 updates legacy callers together.
 - **Course name comes from data.** "Maynard Golf Club" is read from `Course.name`, never a
   literal in a view. The app name on the Home hero stays "Maynard Golf" (X-16).
 - **Handicap only from `HandicapManager`.** Screens never calculate an index. The calculated

@@ -26,6 +26,7 @@ This folder holds the product requirements for Maynard Golf v2. Each screen has 
 | 18 | [Handicap (calculator and data manager)](requirements/18-handicap.md) | — (non-UI) | [#125](https://github.com/tassinari/MaynardGolf/issues/125) Handicap |
 | 19 | [Handicap screen, Add score and Add course](requirements/19-handicap-screen.md) | Handicap, Add score, Add course | [#253](https://github.com/tassinari/MaynardGolf/issues/253) Handicap screen |
 | 20 | [Course search and rating lookup](requirements/20-course-search.md) | Find course, choose tees, course rating needed | [#287](https://github.com/tassinari/MaynardGolf/issues/287) Course search |
+| 21 | [Match play, team formats and net scoring](requirements/21-match-play.md) | New round — match/stroke and overrides; Scorecard — HCP and +/−; Round complete Match | [#317](https://github.com/tassinari/MaynardGolf/issues/317) Match-play foundation |
 | — | [Course data — Maynard GC](requirements/course-maynard-gc.md) | Official scorecard | [#16](https://github.com/tassinari/MaynardGolf/issues/16) CourseProvider, [#85](https://github.com/tassinari/MaynardGolf/issues/85) 9 / 18 holes |
 | — | [Testing standards](requirements/testing-standards.md) | — | [#20](https://github.com/tassinari/MaynardGolf/issues/20) Test infrastructure |
 
@@ -95,6 +96,7 @@ When a phase's status changes, update its row here in the same PR that changes i
 | X-19 | **Device-agnostic layouts.** Version 1.2 ships for iPhone only, but no screen may assume a particular device: use size classes, safe areas and flexible layouts, never hard-coded screen sizes or device checks. iPad versions are planned for later. |
 | X-20 | **Previews for every view.** Every SwiftUI view has `#Preview`s for every state and data variation it can show, plus Dark and AX3, built from shared preview data that mirrors the UI-test seeds ([testing-standards §3](requirements/testing-standards.md#3-visual-checks), TS-VS-01, 03…06). Every story with a view has this as an acceptance criterion. |
 | X-21 | **Documentation is part of done.** A feature isn't done until its documentation is written or updated: the requirement rows match what was built, new types and non-obvious methods have `///` doc comments citing their requirement IDs, `docs/data-model.drawio` follows model changes, and any new or changed script, tool, build step or asset pipeline is documented. Missing or stale documentation means the story or task is not done. Every story and task has this as an acceptance criterion. |
+| X-22 | **Round format, tees and match results share one contract** ([21-match-play](requirements/21-match-play.md), #317). Setup freezes each player's tee and handicap inputs and the effective player/side strokes at tee off; scramble scores belong to sides. Every surface uses the shared net and derived match result for the frozen reference side. Stroke play keeps no winner; match play shows its side result. Scramble rounds appear in history but count toward no individual index or statistic. Screen-specific adoption lands in each implementing story. |
 
 ## Data that leaves the device
 Everything the app stores is on the device and in the user's private iCloud database (13-icloud-sync). Besides Apple's
@@ -108,5 +110,5 @@ Nothing about the golfer or their scores is sent; the course list itself ships w
 (CS-DIR-03). The privacy policy (https://maynardgolf.tassinari.org/privacy, SET-AB-05) and the App Store privacy answers
 must say the same before release; neither is in this repository, so the owner updates them (#303).
 
-## Deferred decisions
-- **New round player order:** whether the order players are selected in New round sets the play / leaderboard order. To be decided later; until then, columns follow selection order (`RoundEntry.cardPosition`).
+## Round setup policy
+- **New round player order** is explicit slot order (21-match-play MP-FMT-04, #317): the marquee player initially fills slot 1 and can be moved; the final order determines card order and match sides. A marquee preference never sorts players automatically after setup. The New round story updates its screen requirements when this behavior lands.

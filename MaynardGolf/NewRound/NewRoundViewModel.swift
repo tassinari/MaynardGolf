@@ -71,9 +71,6 @@ final class NewRoundViewModel {
     /// How long Tee off waits for the weather before saving without it (NR-CTA-04).
     @ObservationIgnored private let weatherTimeout: Duration
     @ObservationIgnored private var course: Course?
-    /// The players already listed when Add player opened, so the one it creates can be selected
-    /// (NR-PLY-06). Nil when Add player isn't open.
-    @ObservationIgnored private var knownBeforeAdding: Set<UUID>?
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "NewRound")
     @ObservationIgnored private let avatars = AvatarCache()
 
@@ -200,12 +197,6 @@ final class NewRoundViewModel {
                 marqueePlayerID = MarqueeSelection.selectedID(in: unique.map(PlayerSnapshot.init))
                 slots = PlayerSlots(format: format, marqueeID: marqueePlayerID, tee: tee)
             }
-            if let known = knownBeforeAdding {
-                for added in players.map(\.id) where !known.contains(added) && !isFull && !isSelected(added) {
-                    if let destination = slots.nextDestination { select(added, for: destination) }
-                }
-                knownBeforeAdding = ids
-            }
             loadError = nil
         } catch {
             log.error("New round couldn't read its data: \(String(describing: error), privacy: .public)")
@@ -217,17 +208,6 @@ final class NewRoundViewModel {
     func observe() async {
         load()
         for await _ in playerRepository.changes() { load() }
-    }
-
-    /// Call when Add player opens, so the player it creates is selected on the next load (NR-PLY-06).
-    func beginAddingPlayer() {
-        knownBeforeAdding = Set(players.map(\.id))
-    }
-
-    /// Call when Add player closes.
-    func endAddingPlayer() {
-        load()
-        knownBeforeAdding = nil
     }
 
     /// Creates the round with the weather if it comes in time, saves it and remembers the hole count

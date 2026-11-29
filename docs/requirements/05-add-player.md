@@ -106,3 +106,15 @@ From the third usable round, the player's index is calculated from their rounds 
 
 ## 10. Accessibility identifiers
 `addPlayer.cancel`, `addPlayer.photo`, `addPlayer.photoCaption`, `addPlayer.photoMenu.choose`, `addPlayer.photoMenu.adjust`, `addPlayer.photoMenu.remove`, `photoCrop.title`, `photoCrop.image`, `photoCrop.zoom`, `photoCrop.cancel`, `photoCrop.done`, `addPlayer.firstName`, `addPlayer.lastName`, `addPlayer.handicap`, `addPlayer.color.{name}`, `addPlayer.create`, `addPlayer.save`, `addPlayer.delete`.
+
+
+## 11. Pick player from New round (#327)
+| ID | Requirement |
+|----|-------------|
+| AP-PP-01 | Pushed inside New round's own NavigationStack for one exact stroke position or match side. Bar: Round back, Add player title, New player trailing action. Back/cancel never changes membership. |
+| AP-PP-02 | Search players uses DSSearchField and pure first/full/last name matching, ignoring case/accents and surrounding whitespace. It preserves NR-PLY-05's most-recently-played, then A–Z order. |
+| AP-PP-03 | ALL PLAYERS lists every unique player (duplicate logical IDs use the first repository record). Rows show avatar, first name, manager's HCP and Add; already selected players show In round and are disabled. The entire eligible row is tappable. |
+| AP-PP-04 | Picking fills only the originating destination and pops. New player opens the existing Add player form as a sheet. Successful save returns the exact saved UUID; after sheet dismissal the parent reloads and fills that destination, then pops. Other concurrent creations/imports never auto-select. Cancel/discard returns to the picker. Full/invalid destinations or deleted players are refused by PlayerSlots. |
+| AP-PP-05 | No players: No players yet plus New player action. Nonmatching search: No players found. Read failure: The players couldn't be loaded. with Try again. A failed read retains the last successful data; retry replaces data only after success. |
+| AP-PP-06 | PickPlayerViewModel reads PlayerRepository and HandicapManager, observes repository changes, and supplies value snapshots. Filtering is pure with 100% coverage in new round logic. The picker never writes a round. |
+| AP-PP-07 | Identifiers: pickPlayer.back, .search, .newPlayer, .row.{UUID}, .empty, .noResults, .error.retry. Creation keeps addPlayer identifiers. |

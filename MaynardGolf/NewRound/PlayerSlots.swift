@@ -3,6 +3,7 @@ import Foundation
 /// Four setup positions and their per-player tees (NR-PLY, NR-TM, NR-TEE). This pure value owns
 /// membership/order so drag, picker and Tee off all enforce the same limits without persistence.
 struct PlayerSlots: Equatable, Sendable {
+    /// A golfer's stable identity and round-local tee/side, retained across moves (NR-PLY-03, NR-TEE-04).
     struct Player: Equatable, Sendable, Identifiable {
         let id: UUID
         var tee: Tee

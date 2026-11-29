@@ -108,11 +108,16 @@ private final class Rounds: RoundRepository {
 private final class OneChangePlayers: PlayerRepository {
     private let base: PlayerRepository
     private(set) var reads = 0
+    var fails = false
+    var duplicates = false
+    struct Failure: Error {}
     init(_ base: PlayerRepository) { self.base = base }
     func allPlayers() throws -> [Player] { try base.allPlayers() }
     func recentPlayers(limit: Int?) throws -> [Player] {
         reads += 1
-        return try base.recentPlayers(limit: limit)
+        if fails { throw Failure() }
+        let result = try base.recentPlayers(limit: limit)
+        return duplicates ? result + result : result
     }
     func search(_ text: String) throws -> [Player] { try base.search(text) }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player {
@@ -219,24 +224,24 @@ struct NewRoundViewModelTests {
         #expect(newRound.selection.count == 4)
     }
 
-    /// NR-PLY-06: the player Add player creates is selected, unless four already are.
-    @Test func anAddedPlayerIsSelected() throws {
+    /// Creation returns an exact ID; unrelated changes and cancellation never auto-fill a slot (AP-PP-04).
+    @Test func onlyTheCreatedPlayerFillsTheRequestedDestination() throws {
         let store = try Store()
-        _ = store.add(["A", "B", "C"])
-        let newRound = model(store)
-        newRound.load()
-        newRound.beginAddingPlayer()
-        let rory = try store.players.create(firstName: "Rory", lastName: "", color: .flag, photoData: nil, startingIndex: nil)
-        newRound.endAddingPlayer()
-        #expect(newRound.selection == [rory.id])
-        newRound.players.filter { $0.id != rory.id }.forEach { newRound.toggle($0.id) }
-        #expect(newRound.isFull)
-        newRound.beginAddingPlayer()
-        let sam = try store.players.create(firstName: "Sam", lastName: "", color: .moss, photoData: nil, startingIndex: nil)
-        newRound.endAddingPlayer()
-        #expect(!newRound.isSelected(sam.id))
-        newRound.load() // after Add player closed, a reload doesn't select anyone new
-        #expect(newRound.selection.count == 4)
+        let m = model(store)
+        m.load()
+        let unrelated = store.add(["Unrelated"])[0]
+        m.load()
+        #expect(m.selection.isEmpty)
+        let form = PlayerFormViewModel(mode: .create, players: store.players, rounds: store.rounds)
+        form.firstName = "Rory"
+        #expect(form.savedPlayerID == nil)
+        #expect(form.submit())
+        let id = try #require(form.savedPlayerID)
+        m.load()
+        #expect(m.selection.isEmpty)
+        #expect(m.select(id, for: .slot(3)))
+        #expect(m.slots.positions[3]?.id == id && !m.isSelected(unrelated.id))
+        #expect(!m.select(id, for: .slot(0)))
     }
 
     /// A player deleted while New round is open drops out of the selection.
@@ -447,5 +452,47 @@ struct NewRoundViewModelTests {
         let live = NewRoundViewModel(dependencies: AppDependencies.preview(.freshInstall))
         live.load()
         #expect(live.players.isEmpty)
+    }
+}
+
+/// AP-PP: live repository boundary and pure search, preserving New round order.
+@MainActor
+struct PickPlayerViewModelTests {
+    private func manager() -> HandicapManager {
+        HandicapManager(source: NoHandicaps(), calculator: nil, clock: FixedClock(now: TestDates.teeOff))
+    }
+
+    @Test(arguments: ["", "  ", "emilie", "DUPONT", "Émilie Dupont", "missing"])
+    func searchMatchesNamesAndPreservesOrder(query: String) throws {
+        let store = try Store()
+        let a = ModelFixtures.player("Émilie", "Dupont", in: store.context)
+        let b = ModelFixtures.player("Zed", "Other", in: store.context)
+        let snapshots = [a, b].map(PlayerSnapshot.init)
+        let rows = PickPlayerViewModel.filter(snapshots, query: query)
+        #expect(rows.map(\.id) == (query == "missing" ? [] : query.trimmingCharacters(in: .whitespaces).isEmpty ? [a.id, b.id] : [a.id]))
+    }
+
+    @Test func loadObserveFailureAndRetry() async throws {
+        let store = try Store()
+        let p = store.add(["Zed", "Ben", "Anne"])
+        try ModelFixtures.completedRound(players: [p[0]], in: store.context)
+        let repository = OneChangePlayers(store.players)
+        repository.duplicates = true
+        let m = PickPlayerViewModel(players: repository, handicaps: manager())
+        #expect(m.hasNoPlayers)
+        await m.observe()
+        #expect(repository.reads == 2)
+        #expect(m.rows.map(\.firstName) == ["Zed", "Anne", "Ben"])
+        let before = m.all
+        repository.fails = true
+        m.load()
+        #expect(m.loadError == "The players couldn't be loaded." && m.all == before && !m.hasNoPlayers)
+        repository.fails = false
+        m.load()
+        #expect(m.loadError == nil && m.all == before)
+        let row = try #require(m.rows.first)
+        #expect(m.avatar(row) == nil && m.caption(row) == "HCP —")
+        m.query = "not found"
+        #expect(m.rows.isEmpty && !m.hasNoPlayers)
     }
 }

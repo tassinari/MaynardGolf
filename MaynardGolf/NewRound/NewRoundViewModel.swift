@@ -38,20 +38,23 @@ final class NewRoundViewModel {
 
     /// 9 or 18 (NR-HOL-01, 02).
     var holeCount: HoleCount
-    /// Default for newly filled slots. The legacy grid adapter is removed by the screen story (#326).
-    var tee: Tee { didSet { for player in slots.players { slots.setTee(tee, for: player.id) } } }
+    /// Default for newly filled slots; existing players always retain their independent tees (NR-TEE-04).
+    var tee: Tee
     private(set) var slots: PlayerSlots
     var format: RoundFormat {
         get { slots.format }
         set { slots.setFormat(newValue) }
     }
+    /// Round-local handicap choices, remembered only after successful Tee off (NR-HC-01/07).
+    var usesHandicaps: Bool
+    private(set) var allowancePercent: Int
+    private(set) var overrides = PlayingHandicaps.Overrides()
     var teamFormat: TeamFormat
     var showsTeamFormat: Bool { slots.showsTeamFormat }
     private(set) var marqueePlayerID: UUID?
     var selection: [UUID] { slots.players.map(\.id) }
     /// Every player in NR-PLY-05's order.
     private(set) var players: [PlayerOption] = []
-    /// The selected players, in the order they were picked: the round's card order (NR-CTA-03).
     /// The course's tees, or empty when the course can't be read.
     private(set) var courseTees: [TeeInfo] = []
     /// True while Tee off is saving, so a second tap does nothing.
@@ -67,6 +70,7 @@ final class NewRoundViewModel {
     @ObservationIgnored private let settings: SettingsStore
     @ObservationIgnored private let weather: WeatherProviding
     @ObservationIgnored private let handicaps: HandicapManager
+    @ObservationIgnored private let haptics: HapticsProviding?
     @ObservationIgnored private let courseID: String
     /// How long Tee off waits for the weather before saving without it (NR-CTA-04).
     @ObservationIgnored private let weatherTimeout: Duration
@@ -76,25 +80,28 @@ final class NewRoundViewModel {
 
     init(players: PlayerRepository, rounds: RoundRepository, courses: CourseProvider, settings: SettingsStore,
          weather: WeatherProviding, handicaps: HandicapManager, courseID: String = AppDependencies.courseID,
-         weatherTimeout: Duration = .seconds(4)) {
+         weatherTimeout: Duration = .seconds(4), haptics: HapticsProviding? = nil) {
         self.playerRepository = players
         self.rounds = rounds
         self.courses = courses
         self.settings = settings
         self.weather = weather
         self.handicaps = handicaps
+        self.haptics = haptics
         self.courseID = courseID
         self.weatherTimeout = weatherTimeout
         holeCount = settings.lastHoleCount
         tee = settings.defaultTee
         slots = PlayerSlots(format: settings.lastFormat)
         teamFormat = settings.lastTeamFormat
+        usesHandicaps = settings.lastUsesHandicaps
+        allowancePercent = settings.lastAllowance
     }
 
     /// The app's repositories and services.
     convenience init(dependencies: AppDependencies) {
         self.init(players: dependencies.players, rounds: dependencies.rounds, courses: dependencies.courses,
-                  settings: dependencies.settings, weather: dependencies.weather, handicaps: dependencies.handicaps)
+                  settings: dependencies.settings, weather: dependencies.weather, handicaps: dependencies.handicaps, haptics: dependencies.haptics)
     }
 
     // MARK: Display values
@@ -138,14 +145,57 @@ final class NewRoundViewModel {
 
     /// "HCP 8.4", or "HCP —" without an index (NR-PLY-02).
     func handicapCaption(for id: UUID) -> String {
-        String(localized: "HCP \(handicap(for: id).displayText())", comment: "New round player row: the handicap index, e.g. 'HCP 8.4'.")
+        String(localized: "HCP \(indexText(for: id))", comment: "New round player row: the handicap index, e.g. 'HCP 8.4'.")
     }
+
+    /// Index overrides affect every setup caption, without changing manager provenance (NR-HC-06).
+    func indexText(for id: UUID) -> String {
+        if usesHandicaps, case .index(let value) = overrides[id] { return DisplayFormatting.handicapIndex(value) }
+        return handicap(for: id).displayText()
+    }
+
+    /// Slider binding: integer percentages and an inclusive ±3 point detent at 85 (NR-HC-03).
+    var allowance: Double {
+        get { Double(allowancePercent) }
+        set {
+            guard !isTeeingOff, newValue.isFinite else { return }
+            let rounded = Int(min(100, max(0, newValue)).rounded())
+            let value = abs(rounded - 85) <= 3 ? 85 : rounded
+            if value == 85 && allowancePercent != 85 { haptics?.play(.selection) }
+            allowancePercent = value
+        }
+    }
+
+    /// Live values use the same own-tee inputs, settings and overrides as RoundSetup (NR-HC-02/08).
+    var handicapSection: NewRoundHandicapSection? {
+        guard let course else { return nil }
+        var inputs: [PlayingHandicaps.Player] = []
+        for card in slots.players {
+            guard let tee = course.tee(card.tee) else { return nil }
+            inputs.append(.init(id: card.id, handicap: handicaps.handicap(for: card.id), tee: tee,
+                                side: card.side == 1 ? .b : .a))
+        }
+        let values = PlayingHandicaps(players: inputs, course: course, holeCount: holeCount,
+                                     format: format == .stroke ? .stroke : .match,
+                                     teamFormat: showsTeamFormat && teamFormat == .scramble ? .scramble : .bestBall,
+                                     allowance: allowancePercent, handicapsEnabled: usesHandicaps, overrides: overrides)
+        return NewRoundHandicapSection(enabled: usesHandicaps, format: format, calculation: values)
+    }
+
+    /// Replaces either override kind for a selected player; invalid input leaves the last valid value (NR-OV).
+    @discardableResult
+    func setOverride(_ value: PlayingHandicaps.Override?, for id: UUID) -> Bool {
+        guard !isTeeingOff, isSelected(id) else { return false }
+        return overrides.set(value, for: id)
+    }
+
+    func resetOverrides() { guard !isTeeingOff else { return }; overrides.reset() }
 
     // MARK: Actions
 
     /// Selects or clears a player; a fifth is refused (NR-PLY-03).
     func toggle(_ id: UUID) {
-        if isSelected(id) { slots.remove(id) }
+        if isSelected(id) { remove(id) }
         else if let destination = slots.nextDestination { select(id, for: destination) }
     }
 
@@ -156,7 +206,11 @@ final class NewRoundViewModel {
         return slots.add(id, tee: tee, to: destination)
     }
 
-    func remove(_ id: UUID) { guard !isTeeingOff else { return }; slots.remove(id) }
+    func remove(_ id: UUID) {
+        guard !isTeeingOff else { return }
+        slots.remove(id)
+        overrides.retainPlayers(Set(selection))
+    }
     func setTee(_ tee: Tee, for id: UUID) {
         guard !isTeeingOff, courseTees.contains(where: { $0.id == tee }) else { return }
         slots.setTee(tee, for: id)
@@ -197,6 +251,7 @@ final class NewRoundViewModel {
                 marqueePlayerID = MarqueeSelection.selectedID(in: unique.map(PlayerSnapshot.init))
                 slots = PlayerSlots(format: format, marqueeID: marqueePlayerID, tee: tee)
             }
+            overrides.retainPlayers(Set(selection))
             loadError = nil
         } catch {
             log.error("New round couldn't read its data: \(String(describing: error), privacy: .public)")
@@ -217,6 +272,8 @@ final class NewRoundViewModel {
         // What the user tapped: the label they saw, captured before the wait (#156's review). The screen
         // is disabled while teeing off, but the round must match the tap whatever happens meanwhile.
         let picked = slots.players, holes = holeCount, chosenFormat = format
+        let chosenUsesHandicaps = usesHandicaps, chosenAllowance = allowancePercent
+        let chosenOverrides = usesHandicaps ? overrides : .init()
         let rememberedTeamFormat = teamFormat
         let chosenTeamFormat = showsTeamFormat ? rememberedTeamFormat : nil, marquee = marqueePlayerID
         let inputs = picked.map { card in
@@ -230,11 +287,13 @@ final class NewRoundViewModel {
             let chosen = picked.compactMap { card in all.first { $0.id == card.id } }
             guard !chosen.isEmpty, chosen.count == picked.count else { throw MissingPlayer() }
             let setup = try RoundSetup(players: inputs, course: course, holeCount: holes, format: chosenFormat, teamFormat: chosenTeamFormat,
-               marqueePlayerID: marquee)
+               usesHandicaps: chosenUsesHandicaps, allowancePercent: chosenAllowance, overrides: chosenOverrides, marqueePlayerID: marquee)
             let round = try rounds.create(setup: setup, weather: snapshot)
             settings.lastHoleCount = holes
             settings.lastFormat = chosenFormat
             settings.lastTeamFormat = rememberedTeamFormat
+            settings.lastUsesHandicaps = chosenUsesHandicaps
+            settings.lastAllowance = chosenAllowance
             return round.id
         } catch {
             log.error("New round couldn't be saved: \(String(describing: error), privacy: .public)")

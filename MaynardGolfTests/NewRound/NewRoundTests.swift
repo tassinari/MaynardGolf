@@ -267,7 +267,7 @@ struct NewRoundViewModelTests {
         newRound.toggle(p[1].id)
         newRound.toggle(p[0].id)
         newRound.holeCount = .eighteen
-        newRound.tee = .blue
+        newRound.selection.forEach { newRound.setTee(.blue, for: $0) }
         let id = try #require(await newRound.teeOff())
         let round = try #require(try store.rounds.inProgress().first)
         #expect(round.id == id)
@@ -494,5 +494,233 @@ struct PickPlayerViewModelTests {
         #expect(m.avatar(row) == nil && m.caption(row) == "HCP —")
         m.query = "not found"
         #expect(m.rows.isEmpty && !m.hasNoPlayers)
+    }
+}
+
+/// Fixed/mutable manager inputs for round-local handicap tests (NR-HC-06/08).
+private actor SetupHandicapSource: HandicapDataSource {
+    var players: [PlayerSnapshot]
+    init(_ players: [PlayerSnapshot]) { self.players = players }
+    func set(_ players: [PlayerSnapshot]) { self.players = players }
+    func handicapSnapshots() async throws -> (players: [PlayerSnapshot], rounds: [RoundSnapshot]) { (players, []) }
+    func outsideScoreSnapshots() async throws -> [OutsideScoreSnapshot] { [] }
+}
+
+@MainActor
+private final class SetupHaptics: HapticsProviding {
+    var events: [HapticEvent] = []
+    func play(_ event: HapticEvent) { events.append(event) }
+}
+
+/// One fresh store and manager per setup (TS-UT-04, NR-HC).
+@MainActor
+private struct HandicapSetupFixture {
+    let store: Store
+    let players: [Player]
+    let source: SetupHandicapSource
+    let manager: HandicapManager
+    let model: NewRoundViewModel
+
+    init(count: Int = 4, format: RoundFormat = .stroke, team: TeamFormat = .bestBall,
+         enabled: Bool = true, order: [Int] = [0, 1, 2, 3]) async throws {
+        let store = try Store()
+        let players = store.add(["Mark", "Scottie", "Phil", "Tiger"])
+        for (player, index) in zip(players, [8.4, 6.1, 1.2, 10.3]) { try player.setHandicapIndex(index) }
+        let source = SetupHandicapSource(players.map(PlayerSnapshot.init))
+        let manager = HandicapManager(source: source, calculator: nil, clock: FixedClock(now: TestDates.teeOff))
+        await manager.refresh()
+        let model = NewRoundViewModel(players: store.players, rounds: store.rounds, courses: BundleCourseProvider(),
+                                     settings: .inMemory([.defaultTee: "blue"]), weather: MockWeatherService(behavior: .failure), handicaps: manager)
+        model.load()
+        order.prefix(count).forEach { model.toggle(players[$0].id) }
+        model.holeCount = .eighteen
+        model.format = format
+        model.teamFormat = team
+        model.usesHandicaps = enabled
+        self.store = store
+        self.players = players
+        self.source = source
+        self.manager = manager
+        self.model = model
+    }
+}
+
+/// The screen arranges shared calculator outputs and freezes exactly those inputs at tee off (#329).
+@MainActor
+struct NewRoundHandicapTests {
+    @Test(arguments: [RoundFormat.stroke, .match])
+    func individualRowsAndSavedSnapshot(format: RoundFormat) async throws {
+        let f = try await HandicapSetupFixture(format: format)
+        let section = try #require(f.model.handicapSection)
+        #expect(section.mode == (format == .stroke ? .stroke : .match))
+        #expect(section.showsAllowance && section.sides.isEmpty && section.noIndexCaption == nil)
+        #expect(section.rows.map(\.strokes) == [6, 4, 0, 8])
+        #expect(section.rows.map(\.zeroed) == (format == .stroke ? [nil, nil, nil, nil] : [6, 4, 0, 8]))
+        let id = try #require(await f.model.teeOff())
+        let round = try #require(try f.store.rounds.round(id: id))
+        #expect(round.usesHandicaps && round.allowancePercent == 85)
+        #expect(round.sortedEntries.map(\.handicapStrokes) == section.rows.map(\.handicapStrokes))
+        #expect(round.sortedEntries.map(\.courseHandicap) == [7, 5, 0, 9])
+        try f.players[0].setHandicapIndex(30)
+        await f.source.set(f.players.map(PlayerSnapshot.init))
+        await f.manager.refresh()
+        #expect(f.model.handicapSection?.rows[0].strokes != section.rows[0].strokes)
+        #expect(round.sortedEntries[0].handicapStrokes == section.rows[0].handicapStrokes)
+    }
+
+    @Test(arguments: [2, 3, 4])
+    func scrambleRowsAndSideRules(count: Int) async throws {
+        let f = try await HandicapSetupFixture(count: count, format: .match, team: .scramble, order: [2, 1, 0, 3])
+        let section = try #require(f.model.handicapSection)
+        #expect(section.mode == (count == 2 ? .match : .scramble))
+        if count > 2 {
+            #expect(!section.showsAllowance && section.sides.count == 2)
+            #expect(section.sides[0].shareCaption == "Team handicap = 35% low + 15% high")
+            #expect(section.sides[1].shareCaption == (count == 3 ? "Full handicap" : "Team handicap = 35% low + 15% high"))
+            #expect(section.sides.map(\.team.strokes) == (count == 3 ? [1, 7] : [1, 3]))
+            #expect(section.sides.map(\.team.zeroed) == (count == 3 ? [0, 6] : [0, 2]))
+            f.model.allowance = 0
+            #expect(f.model.handicapSection == section) // the remembered allowance never scales scramble shares
+        } else { #expect(section.showsAllowance && section.sides.isEmpty) }
+        let id = try #require(await f.model.teeOff())
+        let round = try #require(try f.store.rounds.round(id: id))
+        #expect(round.sortedTeams.map(\.handicapStrokes) == section.sides.map(\.team.handicapStrokes))
+    }
+
+    @Test func threePlayerSideAndLiveInputs() async throws {
+        let f = try await HandicapSetupFixture(format: .match, team: .scramble)
+        #expect(f.model.move(f.players[3].id, to: 2, side: 0))
+        #expect(f.model.handicapSection?.sides[0].shareCaption == "Team handicap = 20% low + 15% middle + 10% high")
+        #expect(f.model.handicapSection?.sides[0].rows.map(\.id) == [f.players[0].id, f.players[1].id, f.players[3].id])
+        let original = f.model.handicapSection
+        f.model.holeCount = .nine
+        f.model.setTee(.red, for: f.players[3].id)
+        #expect(f.model.handicapSection != original)
+        #expect(f.model.setOverride(.strokes(10), for: f.players[0].id))
+        #expect(f.model.handicapSection?.sides[0].team.strokes == f.model.handicapSection?.sides[0].rows.reduce(0) { $0 + $1.strokes })
+        f.model.remove(f.players[0].id)
+        #expect(f.model.overrides[f.players[0].id] == nil)
+    }
+
+    @Test func noIndexOverridesResetAndOffSnapshot() async throws {
+        let f = try await HandicapSetupFixture(count: 2, format: .match)
+        try f.players[0].setHandicapIndex(nil)
+        await f.source.set(f.players.map(PlayerSnapshot.init))
+        await f.manager.refresh()
+        #expect(f.model.handicapSection?.rows[0].strokes == 0)
+        #expect(f.model.handicapSection?.noIndexCaption == "Players without an index get no strokes. Use Override to set them.")
+        #expect(f.model.setOverride(.strokes(5), for: f.players[0].id))
+        #expect(f.model.handicapSection?.rows[0].strokes == 5)
+        #expect(f.model.setOverride(.index(8.4), for: f.players[0].id))
+        #expect(f.model.indexText(for: f.players[0].id) == "8.4" && f.model.handicapCaption(for: f.players[0].id) == "HCP 8.4")
+        #expect(f.model.handicapSection?.noIndexCaption == nil)
+        #expect(!f.model.setOverride(.strokes(55), for: f.players[0].id))
+        #expect(!f.model.setOverride(.strokes(5), for: UUID()))
+        f.model.usesHandicaps = false
+        #expect(f.model.handicapSection?.mode == .off && f.model.handicapSection?.rows.isEmpty == true)
+        #expect(f.model.handicapSection?.showsAllowance == false && f.model.indexText(for: f.players[0].id) == "—")
+        let id = try #require(await f.model.teeOff())
+        let round = try #require(try f.store.rounds.round(id: id))
+        #expect(!round.usesHandicaps && round.sortedEntries.allSatisfy { $0.handicapStrokes == nil && !$0.indexOverridden && !$0.strokesOverridden })
+        #expect(round.sortedEntries[0].handicapIndexUsed == nil && f.players[0].handicapIndex == nil)
+        f.model.usesHandicaps = true
+        #expect(f.model.overrides[f.players[0].id] == .index(8.4))
+        f.model.resetOverrides()
+        #expect(f.model.overrides[f.players[0].id] == nil)
+    }
+
+    @Test func allowanceDetentAndRememberedChoices() async throws {
+        let store = try Store()
+        let p = store.add(["Mark"])[0]
+        let haptics = SetupHaptics()
+        let settings = SettingsStore.inMemory([.lastUsesHandicaps: true, .lastAllowance: 80])
+        let manager = HandicapManager(source: NoHandicaps(), calculator: nil, clock: FixedClock(now: TestDates.teeOff))
+        let m = NewRoundViewModel(players: store.players, rounds: store.rounds, courses: BundleCourseProvider(), settings: settings,
+                                 weather: MockWeatherService(behavior: .failure), handicaps: manager, haptics: haptics)
+        m.load()
+        m.toggle(p.id)
+        #expect(m.usesHandicaps && m.allowance == 80)
+        m.allowance = 84
+        #expect(m.allowance == 85 && haptics.events == [.selection])
+        m.allowance = 88
+        #expect(m.allowance == 85 && haptics.events.count == 1)
+        m.allowance = 80
+        #expect(m.allowance == 80)
+        m.allowance = .nan
+        #expect(m.allowance == 80)
+        m.allowance = 200
+        #expect(m.allowance == 100)
+        m.allowance = -1
+        #expect(m.allowance == 0)
+        m.allowance = 90
+        #expect(await m.teeOff() != nil)
+        #expect(settings.lastUsesHandicaps && settings.lastAllowance == 90)
+        let next = NewRoundViewModel(players: store.players, rounds: store.rounds, courses: BundleCourseProvider(), settings: settings,
+                                    weather: MockWeatherService(behavior: .failure), handicaps: manager)
+        #expect(next.usesHandicaps && next.allowance == 90)
+        let unloaded = NewRoundViewModel(players: store.players, rounds: store.rounds, courses: Courses(tees: nil), settings: settings,
+                                        weather: MockWeatherService(behavior: .failure), handicaps: manager)
+        unloaded.load()
+        #expect(unloaded.handicapSection == nil)
+    }
+}
+
+extension NewRoundHandicapTests {
+    @Test(arguments: [(RoundFormat.stroke, TeamFormat.bestBall), (.match, .bestBall), (.match, .scramble)])
+    func activeOverridesMatchSavedRows(format: RoundFormat, team: TeamFormat) async throws {
+        let f = try await HandicapSetupFixture(format: format, team: team)
+        #expect(f.model.setOverride(.strokes(10), for: f.players[0].id))
+        #expect(f.model.setOverride(.index(8.4), for: f.players[1].id))
+        let section = try #require(f.model.handicapSection)
+        let id = try #require(await f.model.teeOff())
+        let round = try #require(try f.store.rounds.round(id: id))
+        #expect(round.sortedEntries[0].strokesOverridden && round.sortedEntries[1].indexOverridden)
+        #expect(round.sortedEntries[1].handicapIndexUsed == 8.4 && f.players[1].handicapIndex == 6.1)
+        #expect(round.sortedEntries.map(\.handicapStrokes) == section.rows.map(\.handicapStrokes))
+        #expect(round.sortedTeams.map(\.handicapStrokes) == section.sides.map(\.team.handicapStrokes))
+        f.model.toggle(f.players[0].id)
+        #expect(f.model.overrides[f.players[0].id] == nil)
+    }
+
+    @Test func saveFreezesChoicesAndBlocksOverrideEditsDuringWeather() async throws {
+        let store = try Store()
+        let player = store.add(["Mark"])[0]
+        let settings = SettingsStore.inMemory()
+        let manager = HandicapManager(source: NoHandicaps(), calculator: nil, clock: FixedClock(now: TestDates.teeOff))
+        var m: NewRoundViewModel!
+        m = NewRoundViewModel(players: store.players, rounds: store.rounds, courses: BundleCourseProvider(), settings: settings,
+                              weather: MeddlingWeather {
+                                  m.usesHandicaps = false
+                                  m.allowance = 0
+                                  m.resetOverrides()
+                                  #expect(!m.setOverride(.strokes(1), for: player.id))
+                              }, handicaps: manager)
+        m.load()
+        m.toggle(player.id)
+        m.usesHandicaps = true
+        m.allowance = 90
+        #expect(m.setOverride(.strokes(5), for: player.id))
+        let id = try #require(await m.teeOff())
+        let round = try #require(try store.rounds.round(id: id))
+        #expect(round.usesHandicaps && round.allowancePercent == 90 && round.sortedEntries[0].handicapStrokes == 5)
+        #expect(settings.lastUsesHandicaps && settings.lastAllowance == 90)
+        #expect(m.overrides[player.id] == .strokes(5))
+    }
+
+    @Test func failedSaveDoesNotRememberHandicapChanges() async throws {
+        let store = try Store()
+        let player = store.add(["Mark"])[0]
+        let rounds = Rounds(store.rounds)
+        rounds.failsCreate = true
+        let settings = SettingsStore.inMemory()
+        let m = NewRoundViewModel(players: store.players, rounds: rounds, courses: BundleCourseProvider(), settings: settings,
+                                  weather: MockWeatherService(behavior: .failure),
+                                  handicaps: HandicapManager(source: NoHandicaps(), calculator: nil, clock: FixedClock(now: TestDates.teeOff)))
+        m.load()
+        m.toggle(player.id)
+        m.usesHandicaps = true
+        m.allowance = 90
+        #expect(await m.teeOff() == nil)
+        #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
     }
 }

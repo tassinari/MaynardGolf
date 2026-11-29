@@ -1750,6 +1750,54 @@
           }
         }
       }
+    },
+    "Full handicap" : {
+      "comment" : "New round handicap section (#329).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full handicap"
+          }
+        }
+      }
+    },
+    "Team handicap = 35% low + 15% high" : {
+      "comment" : "New round handicap section (#329).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team handicap = 35% low + 15% high"
+          }
+        }
+      }
+    },
+    "Team handicap = 20% low + 15% middle + 10% high" : {
+      "comment" : "New round handicap section (#329).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Team handicap = 20% low + 15% middle + 10% high"
+          }
+        }
+      }
+    },
+    "Players without an index get no strokes. Use Override to set them." : {
+      "comment" : "New round handicap section (#329).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Players without an index get no strokes. Use Override to set them."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

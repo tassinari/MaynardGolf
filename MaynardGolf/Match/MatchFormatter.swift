@@ -1,0 +1,59 @@
+import Foundation
+import MaynardUI
+
+/// Shared, localized match text (MP-TX-01…05, #322). Side names stay in card order; identities determine wins.
+enum MatchFormatter {
+    /// The reference side's compact live tag, including a true distinction between UP, DN and AS.
+    static func tag(margin: Int, locale: Locale = .current) -> String {
+        if margin == 0 { return String(localized: "AS", locale: locale, comment: "Match tag: all square.") }
+        if margin > 0 { return up(margin, locale: locale) }
+        return String(localized: "\(-margin) DN", locale: locale, comment: "Match tag: the reference side is down this many holes.")
+    }
+
+    static func scorecard(margin: Int) -> String { ScoreFormatter.toPar(margin) }
+
+    /// No final-result text while the match remains open (MP-TX-03).
+    static func result(_ state: MatchScoring.State, locale: Locale = .current) -> String? {
+        switch state {
+        case let .closed(_, lead, left): closed(lead, left: left, locale: locale)
+        case let .wonOnLast(_, lead): up(lead, locale: locale)
+        case .halved: String(localized: "Half", locale: locale, comment: "Match result: tied after all holes.")
+        case .allSquare, .up: nil
+        }
+    }
+
+    /// Foundation supplies locale-specific punctuation, including the English compact ampersand (MP-TX-04).
+    static func sideName(_ firstNames: [String], locale: Locale = .current) -> String {
+        firstNames.formatted(.list(type: .and, width: .short).locale(locale))
+    }
+
+    /// Leading-side live text and winner-relative final text, shared by Home and every round row (MP-TX-05).
+    static func liveLine(_ match: MatchScoring, sideA: [String], sideB: [String], locale: Locale = .current) -> String {
+        func name(_ side: MatchScoring.Side) -> String { sideName(side == .a ? sideA : sideB, locale: locale) }
+        switch match.state {
+        case .allSquare:
+            return String(localized: "All square thru \(match.thru)", locale: locale, comment: "Live match line when neither side leads.")
+        case let .up(side, lead):
+            let side = name(side), tag = up(lead, locale: locale)
+            return String(localized: "\(side) \(tag) thru \(match.thru)", locale: locale, comment: "Live match line: leading side, UP tag, decided hole count.")
+        case let .closed(winner, lead, left):
+            return won(name(winner), result: closed(lead, left: left, locale: locale), locale: locale)
+        case let .wonOnLast(winner, lead):
+            return won(name(winner), result: up(lead, locale: locale), locale: locale)
+        case .halved:
+            return String(localized: "Match halved", locale: locale, comment: "Final match line for a tie.")
+        }
+    }
+
+    private static func up(_ lead: Int, locale: Locale) -> String {
+        String(localized: "\(lead) UP", locale: locale, comment: "Match tag or result: a lead of this many holes.")
+    }
+
+    private static func closed(_ lead: Int, left: Int, locale: Locale) -> String {
+        String(localized: "\(lead) & \(left)", locale: locale, comment: "Match close-out result: holes ahead and holes left, e.g. 3 & 2.")
+    }
+
+    private static func won(_ side: String, result: String, locale: Locale) -> String {
+        String(localized: "\(side) won \(result)", locale: locale, comment: "Final match line: winning side and result.")
+    }
+}

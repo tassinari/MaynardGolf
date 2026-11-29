@@ -43,7 +43,7 @@ A `background` (Gray 50) screen with a `DSNavigationBar` (leading "‹ Home" pil
 ## 5. About section
 | ID | Requirement |
 |----|-------------|
-| SET-AB-01 | `SectionHeader` "About". Rows in order: Version, Send feedback, Privacy policy, Rate the app, Weather data. The four action rows have a trailing chevron. |
+| SET-AB-01 | `SectionHeader` "About". Rows in order: Version, Send feedback, Privacy policy, Rate the app, Weather data, Course data. The four action rows have a trailing chevron. |
 | SET-AB-02 | "Version" row with the trailing value `{CFBundleShortVersionString} ({CFBundleVersion})` ("1.2 (211)"), read at runtime through `AppDependencies.about` (`AboutInfo`: `.live` in the app, fixed "1.2 (211)" in UI tests and previews), not hard-coded. A missing value reads as "?". |
 | SET-AB-03 | "Rate the app": asks for a review with SwiftUI's `requestReview` (the system decides whether to show the prompt, and never does in TestFlight). **Open:** a tap can do nothing once the system's quota is used; opening the App Store's write-review URL (`https://apps.apple.com/app/id{App Store ID}?action=write-review`) needs the app's App Store ID. |
 | SET-AB-04 | "Send feedback": opens a mail composer (`MFMailComposeViewController`) to the support address **tassinari@yahoo.com**, subject "Maynard Golf feedback", with the app version, build, device model and iOS version at the end of the body. Falls back to a `mailto:` link, or an alert ("Mail isn't set up", naming the address) if nothing can send mail. |
@@ -52,6 +52,7 @@ A `background` (Gray 50) screen with a `DSNavigationBar` (leading "‹ Home" pil
 | SET-AB-07 | The support email and privacy URL live in one config constant (`AppLinks`), not inline in views. |
 | SET-AB-08 | *Inferred (no design):* an "iCloud backup" status row (On / Signed out of iCloud / iCloud storage full / Syncing…). See 13-icloud-sync IC-ST-01. **Not built yet:** it comes with sync (#96). |
 | SET-AB-09 | **Weather attribution** (required by Apple for WeatherKit): a row "Weather data" in About, after "Rate the app", with the trailing Apple Weather mark as text (" Weather"). It opens WeatherKit's own legal attribution page (`WeatherService.shared.attribution.legalPageURL`, through `WeatherProviding.attributionPage()`), read when Settings appears so a tap never waits on the network, or https://weatherkit.apple.com/legal-attribution.html (`AppLinks.weatherAttribution`) until then or when it can't be read (the failure is logged), in the in-app Safari view. This is the **only** place the attribution appears. |
+| SET-AB-10 | **Course data attribution** (the ODbL licence of the OpenGolf course list Find course searches, 20-course-search §1, #303): a row "Course data" after Weather data, with "Contains data from OpenGolfAPI (opengolfapi.org)" under it (`caption`) and a chevron (`settings.courseData`). It opens https://opengolfapi.org (`AppLinks.openGolf`) in the in-app browser. |
 
 **Removed from v1:** Import / Export (database backup / restore) is not carried into v2. There's no Data section, and the v1 `Import.swift` / export flow and its ZIPFoundation dependency can be deleted.
 
@@ -64,4 +65,4 @@ A `background` (Gray 50) screen with a `DSNavigationBar` (leading "‹ Home" pil
 | SET-DT-04 | Marquee selection is **not a UserDefaults key**. Player / PlayerSnapshot carry `isMarquee`; the repository owns the atomic update and change stream (DM-PL-11…14). Settings and the picker use injected repositories; previews and tests use isolated seeded / in-memory stores. |
 
 ## 7. Accessibility identifiers
-`screen.settings` (the scroll view), `settings.back`, `settings.toggle.toPar`, `settings.toggle.shotLine`, `settings.toggle.autoAdvance`, `settings.defaultTees`, `settings.marqueePlayer` (picker identifiers in SET-MQ-06), `settings.localRules`, `settings.version`, `settings.rate`, `settings.feedback`, `settings.privacy`, `settings.icloud`, `settings.weatherAttribution`.
+`screen.settings` (the scroll view), `settings.back`, `settings.toggle.toPar`, `settings.toggle.shotLine`, `settings.toggle.autoAdvance`, `settings.defaultTees`, `settings.marqueePlayer` (picker identifiers in SET-MQ-06), `settings.localRules`, `settings.version`, `settings.rate`, `settings.feedback`, `settings.privacy`, `settings.icloud`, `settings.weatherAttribution`, `settings.courseData`.

@@ -377,6 +377,9 @@
     "Color" : {
       "comment" : "Header above the player color swatches."
     },
+    "Contains data from OpenGolfAPI (opengolfapi.org)" : {
+      "comment" : "Settings: the course list's attribution, under 'Course data'. Keep the name and address as they are."
+    },
     "Could Not Connect" : {
       "comment" : "Find course: the rating sheet's title when the lookup failed."
     },
@@ -391,6 +394,9 @@
     },
     "Course" : {
       "comment" : "Add score: the label of the course menu, shown in caps.\nHandicap screen: the column of course names, shown in caps."
+    },
+    "Course data" : {
+      "comment" : "Settings: the course list attribution row."
     },
     "Course map" : {
       "comment" : "Hole play: the button that shows the whole course."

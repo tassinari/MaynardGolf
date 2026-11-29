@@ -197,6 +197,13 @@ struct SettingsView: View {
                           trailing: "\u{F8FF} Weather") {
                     openURL(model.weatherAttributionPage)
                 }
+                DSDivider()
+                // The OpenGolf course list's ODbL attribution (SET-AB-10, #303).
+                actionRow(Text("Course data", comment: "Settings: the course list attribution row."), id: "settings.courseData",
+                          hint: Text("Contains data from OpenGolfAPI (opengolfapi.org)",
+                                     comment: "Settings: the course list's attribution, under 'Course data'. Keep the name and address as they are.")) {
+                    openURL(AppLinks.openGolf)
+                }
             }
             Text("Made for weekend foursomes", comment: "Settings: the footer under About.")
                 .dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
@@ -206,9 +213,9 @@ struct SettingsView: View {
     }
 
     /// A row that does something, with a chevron and an optional trailing value (the Apple Weather mark).
-    private func actionRow(_ label: Text, id: String, trailing: String? = nil, action: @escaping () -> Void) -> some View {
+    private func actionRow(_ label: Text, id: String, trailing: String? = nil, hint: Text? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            SettingsRow(label) {
+            SettingsRow(label, hint: hint) {
                 HStack(spacing: DSSpacing.xs) {
                     if let trailing { Text(verbatim: trailing).dsFont(.body).foregroundStyle(Color.ds.textSecondary) }
                     chevron

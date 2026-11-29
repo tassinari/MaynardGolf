@@ -65,14 +65,16 @@ final class SettingsUITests: MaynardUITestCase {
         assertMissing("localRules.sheet")
     }
 
-    /// SET-AB-01, 02, 06, 09: About's rows in order with the version, and Weather data opens Safari in the app.
+    /// SET-AB-01, 02, 06, 09, 10: About's rows in order with the version and the course data attribution, and Weather data
+    /// opens Safari in the app.
     func testAbout() {
         openSettings()
         XCTAssertTrue(reveal("settings.version").label.contains("1.2 (211)"), element("settings.version").label) // fixed in UI tests
-        let ids = ["settings.version", "settings.feedback", "settings.privacy", "settings.rate", "settings.weatherAttribution"]
+        let ids = ["settings.version", "settings.feedback", "settings.privacy", "settings.rate", "settings.weatherAttribution", "settings.courseData"]
         // Measure a single scroll position: revealing each row separately can move the later rows
         // above earlier measurements when Options gains another setting (SET-MQ-01).
-        reveal("settings.weatherAttribution")
+        reveal("settings.courseData")
+        XCTAssertTrue(element("settings.courseData").label.contains("OpenGolfAPI"), element("settings.courseData").label) // SET-AB-10
         let rows = ids.map { element($0).frame.minY }
         XCTAssertEqual(rows, rows.sorted(), "About rows out of order")
         XCTAssertTrue(element("settings.weatherAttribution").label.contains("Weather"))

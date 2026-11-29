@@ -13,6 +13,8 @@ enum AppLinks {
     static let privacyPolicy = URL(string: "https://maynardgolf.tassinari.org/privacy")!
     /// Apple's WeatherKit legal attribution page, required wherever weather data is shown (SET-AB-09).
     static let weatherAttribution = URL(string: "https://weatherkit.apple.com/legal-attribution.html")!
+    /// The OpenGolf course data's home, which its ODbL licence asks the app to credit (SET-AB-10, 20-course-search §1).
+    static let openGolf = URL(string: "https://opengolfapi.org")!
 
     /// A `mailto:` link to the support address with a subject and body, for when Mail isn't set up for the
     /// in-app composer (SET-AB-04).

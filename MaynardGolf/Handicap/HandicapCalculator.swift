@@ -229,11 +229,7 @@ struct HandicapCalculator: Sendable {
     /// over `holes` holes: every hole gets the whole part, the hardest holes one more. A plus handicap
     /// gives strokes back, starting from the easiest holes (CRS-HC-01…02).
     static func strokes(onHoleRanked rank: Int, courseHandicap: Int, holes: Int) -> Int {
-        let count = abs(courseHandicap)
-        if courseHandicap >= 0 {
-            return count / holes + (rank <= count % holes ? 1 : 0)
-        }
-        return -(count / holes + (rank > holes - count % holes ? 1 : 0))
+        StrokeAllocation.strokes(onHoleRanked: rank, handicapStrokes: courseHandicap, holes: holes)
     }
 
     /// The index from differentials, newest first (HC-CA-05, 06): the WHS best-of table over the newest

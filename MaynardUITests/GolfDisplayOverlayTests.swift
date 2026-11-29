@@ -54,6 +54,15 @@ struct ScoreFormatterTests {
         #expect(ScoreFormatter.scoreName(score: 7, par: 4) == .triple)
     }
 
+    /// MP-ST-06: virtual net scores use the difference, including a net 1 that is not a physical ace.
+    @Test(arguments: [
+        (-4, ScoreFormatter.ScoreName.under), (-3, .albatross), (-2, .eagle), (-1, .birdie),
+        (0, .par), (1, .bogey), (2, .double), (3, .triple), (4, .over),
+    ])
+    func netScoreNames(difference: Int, expected: ScoreFormatter.ScoreName) {
+        #expect(ScoreFormatter.scoreName(toPar: difference) == expected)
+    }
+
     @Test func everyNameHasATitleAndATone() {
         let titles = ScoreFormatter.ScoreName.allCases.map(\.title)
         #expect(titles == ["Ace", "Albatross", "Eagle", "Birdie", "Par", "Bogey", "Double", "Triple", "Over", "Under"])

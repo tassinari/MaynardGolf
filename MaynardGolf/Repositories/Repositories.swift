@@ -49,9 +49,11 @@ protocol RoundRepository: AnyObject {
     func round(id: UUID) throws -> Round?
     /// Tees off (DM-RD-13) and saves.
     @discardableResult
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round
     /// Records a score and saves (DM-RE-06); the round's last missing score completes it (DM-RD-06).
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws
+    /// Records a scramble side score through the same atomic save path (DM-TM-03).
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws
     /// Remembers the hole to resume on (DM-RD-07).
     func setCurrentHole(_ hole: Int, for round: Round) throws
     /// Moves every stored copy of this id to Trash in one save, retaining its cards (DM-RL-02, #224).
@@ -255,8 +257,8 @@ final class SwiftDataRoundRepository: RoundRepository {
     }
 
     @discardableResult
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
-        let round = try Round.start(in: context, players: players, holeCount: holeCount, tee: tee,
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round {
+        let round = try Round.start(in: context, setup: setup,
                                     startedAt: clock.now, weather: weather)
         try save()
         return round
@@ -265,6 +267,12 @@ final class SwiftDataRoundRepository: RoundRepository {
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws {
         guard entry.round?.deletedAt == nil else { throw RoundError.inTrash }
         try entry.setStrokes(strokes, forHole: hole, at: clock.now)
+        try save()
+    }
+
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws {
+        guard team.round?.deletedAt == nil else { throw RoundError.inTrash }
+        try team.setStrokes(strokes, forHole: hole, at: clock.now)
         try save()
     }
 
@@ -428,6 +436,7 @@ extension ModelContext {
         _ = try? fetch(FetchDescriptor<Player>())
         _ = try? fetch(FetchDescriptor<Round>())
         _ = try? fetch(FetchDescriptor<RoundEntry>())
+        _ = try? fetch(FetchDescriptor<RoundTeam>())
         _ = try? fetch(FetchDescriptor<OutsideCourse>())
         _ = try? fetch(FetchDescriptor<OutsideScore>())
     }

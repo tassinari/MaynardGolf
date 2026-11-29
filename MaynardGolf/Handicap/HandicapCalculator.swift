@@ -11,7 +11,7 @@ import MaynardUI
 struct PlayerHandicap: Equatable, Sendable {
     /// Where the index came from: worked out from rounds, the starting index entered in Add / Edit player while
     /// there are too few rounds, or neither (HC-SRC-01…03, #268).
-    enum Source: Equatable, Sendable { case calculated, starting, none }
+    enum Source: String, Sendable { case calculated, starting, none }
 
     /// One decimal; plus handicaps are negative (HC-SRC-06). Nil = no index.
     let index: Double?
@@ -82,7 +82,7 @@ struct HandicapRound: Equatable, Sendable {
     static func rounds(for playerID: UUID, in rounds: [RoundSnapshot]) -> [HandicapRound] {
         rounds.filter { $0.deletedAt == nil }.oldestCopies(id: \.id, date: \.startedAt).compactMap { round in
             round.entries.first { $0.playerID == playerID }.map { entry in
-                HandicapRound(id: round.id, date: round.startedAt, holeCount: round.holeCount, tee: round.tee,
+                HandicapRound(id: round.id, date: round.startedAt, holeCount: round.holeCount, tee: entry.tee,
                               strokes: entry.strokes, isComplete: round.isComplete)
             }
         }

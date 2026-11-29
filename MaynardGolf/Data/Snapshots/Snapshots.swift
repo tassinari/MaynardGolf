@@ -44,19 +44,41 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
         let playerID: UUID?
         let cardPosition: Int
         let strokes: [Int?]
+        let tee: Tee
+        let side: Int?
+        let handicapIndexUsed: Double?
+        let handicapSource: PlayerHandicap.Source
+        let courseHandicap: Int?
+        let handicapStrokes: Int?
+        let strokesOverridden: Bool
+        let indexOverridden: Bool
 
         init(_ entry: RoundEntry) {
             id = entry.id
             playerID = entry.player?.id
             cardPosition = entry.cardPosition
             strokes = entry.strokes
+            tee = entry.tee
+            side = entry.side
+            handicapIndexUsed = entry.handicapIndexUsed
+            handicapSource = PlayerHandicap.Source(rawValue: entry.handicapSourceRaw) ?? .none
+            courseHandicap = entry.courseHandicap
+            handicapStrokes = entry.handicapStrokes
+            strokesOverridden = entry.strokesOverridden
+            indexOverridden = entry.indexOverridden
         }
     }
 
     let id: UUID
     let courseID: String
     let holeCount: HoleCount
-    let tee: Tee
+    let format: RoundFormat
+    let effectiveFormat: RoundFormat
+    let teamFormat: TeamFormat?
+    let usesHandicaps: Bool
+    let allowancePercent: Int
+    let referenceSide: Int?
+    let teams: [TeamSnapshot]
     let startedAt: Date
     let finishedAt: Date?
     let currentHole: Int
@@ -70,7 +92,13 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
         id = round.id
         courseID = round.courseID
         holeCount = round.holeCount
-        tee = round.tee
+        format = round.format
+        effectiveFormat = round.effectiveFormat
+        teamFormat = round.teamFormat
+        usesHandicaps = round.usesHandicaps
+        allowancePercent = round.allowancePercent
+        referenceSide = round.referenceSide
+        teams = round.sortedTeams.map(TeamSnapshot.init)
         startedAt = round.startedAt
         finishedAt = round.finishedAt
         currentHole = round.currentHole
@@ -80,6 +108,14 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
     }
 
     var isComplete: Bool { finishedAt != nil }
+    var isScramble: Bool { effectiveFormat == .match && teamFormat == .scramble }
+    var sharedTee: Tee? {
+        let tees = Set(entries.map(\.tee))
+        return tees.count == 1 ? tees.first : nil
+    }
+    /// Shared tee text is derived; individual entries remain authoritative (MP-FMT-05).
+    var teeName: String { sharedTee?.localizedName ?? String(localized: "Mixed tees", comment: "A round whose players use different tees.") }
+
 }
 
 /// A `Sendable` copy of an `OutsideCourse` (DM-SN-03, #252). Never stored.
@@ -131,5 +167,20 @@ struct OutsideScoreSnapshot: Equatable, Hashable, Sendable, Identifiable {
         holeCount = score.holeCount
         playedOn = score.playedOn
         createdAt = score.createdAt
+    }
+}
+
+/// The frozen side score and handicap inputs carried across actors (DM-SN-04, DM-TM, #319).
+struct TeamSnapshot: Equatable, Hashable, Sendable, Identifiable {
+    let id: UUID
+    let side: Int
+    let strokes: [Int?]
+    let handicapStrokes: Int?
+
+    init(_ team: RoundTeam) {
+        id = team.id
+        side = team.side
+        strokes = team.strokes
+        handicapStrokes = team.handicapStrokes
     }
 }

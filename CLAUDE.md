@@ -138,7 +138,7 @@ This is the required architecture for all v2 code.
   `routerSheets(depth:)`, matched by stack depth); only the full-screen covers are presented from the root, and
   every `Router` pop (`pop`, `popToRoot`, `close`) takes the popped screen's sheet with it. Never move a sheet back onto the root `NavigationStack`: shown
   over a pushed screen, it left Home's glass buttons undrawn after Back (#240, like the share sheet in #228).
-- `MaynardGolf/Data/`: models, persistence, change tracking (12-data-model).
+- `MaynardGolf/Data/`: models, persistence, change tracking (12-data-model). `RoundSetup` validates/finalizes tee-off values; entries own tees and frozen handicaps, `RoundTeam` owns scramble scores (#319). Snapshots derive Mixed tees and effective stroke fallback after a side disappears.
 - `MaynardGolf/Repositories/`: `PlayerRepository` / `RoundRepository` / `OutsideScoreRepository` protocols and their
   SwiftData implementations. Only repositories touch `ModelContext`. Outside courses and scores (#252) are
   `OutsideCourse` / `OutsideScore` in `Data/Models/`, with their rules in `Data/Values/OutsideScoreRules.swift`; a score

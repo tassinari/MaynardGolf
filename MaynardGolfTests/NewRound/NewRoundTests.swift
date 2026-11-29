@@ -88,11 +88,12 @@ private final class Rounds: RoundRepository {
         if failsAllRounds { throw Failure() }
         return try base.allRounds(offset: offset, limit: limit)
     }
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round {
         if failsCreate { throw Failure() }
-        return try base.create(players: players, holeCount: holeCount, tee: tee, weather: weather)
+        return try base.create(setup: setup, weather: weather)
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws { try base.saveScore(strokes, hole: hole, for: entry) }
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws { try base.saveScore(strokes, hole: hole, for: team) }
     func setCurrentHole(_ hole: Int, for round: Round) throws { try base.setCurrentHole(hole, for: round) }
     func deletedRounds(offset: Int, limit: Int) throws -> [Round] { try base.deletedRounds(offset: offset, limit: limit) }
     func permanentlyDelete(id: UUID) throws { try base.permanentlyDelete(id: id) }
@@ -264,7 +265,7 @@ struct NewRoundViewModelTests {
         let id = try #require(await newRound.teeOff())
         let round = try #require(try store.rounds.inProgress().first)
         #expect(round.id == id)
-        #expect(round.holeCount == .eighteen && round.tee == .blue)
+        #expect(round.holeCount == .eighteen && round.sharedTee == .blue)
         #expect(round.sortedEntries.compactMap { $0.player?.firstName } == ["Phil", "Mark"])
         #expect(round.weather?.condition == .sunny)
         #expect(settings.lastHoleCount == .eighteen)
@@ -313,7 +314,7 @@ struct NewRoundViewModelTests {
         newRound.toggle(p[1].id)
         let id = try #require(await newRound.teeOff())
         let round = try #require(try store.rounds.inProgress().first { $0.id == id })
-        #expect(round.holeCount == .nine && round.tee == .white)
+        #expect(round.holeCount == .nine && round.sharedTee == .white)
         #expect(round.sortedEntries.compactMap { $0.player?.firstName } == ["Mark", "Phil"])
     }
 

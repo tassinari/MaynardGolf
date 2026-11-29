@@ -83,12 +83,16 @@ private final class Rounds: RoundRepository {
         return missing ? nil : try base.round(id: id)
     }
     func allRounds(offset: Int, limit: Int) throws -> [Round] { try base.allRounds(offset: offset, limit: limit) }
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
-        try base.create(players: players, holeCount: holeCount, tee: tee, weather: weather)
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round {
+        try base.create(setup: setup, weather: weather)
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws {
         if failsSave { throw Failure() }
         try base.saveScore(strokes, hole: hole, for: entry)
+    }
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws {
+        if failsSave { throw Failure() }
+        try base.saveScore(strokes, hole: hole, for: team)
     }
     func setCurrentHole(_ hole: Int, for round: Round) throws {
         if failsHole { throw Failure() }
@@ -130,6 +134,14 @@ private final class FakeLocation: LocationProviding {
 /// 07-hole-play: loading, holes, totals, the sheets, saving and what follows (#53, #55, #56, #58–#63).
 @MainActor
 struct HolePlayViewModelTests {
+    @Test func playerlessImportedRoundUsesFallbackMapTee() throws {
+        let orphan = Round()
+        context.insert(orphan)
+        try context.save()
+        let value = model(orphan)
+        value.load()
+        #expect(value.tee == .white && value.cards.isEmpty)
+    }
     private let context: ModelContext
     private let store: SwiftDataRoundRepository
     private let haptics = Haptics()

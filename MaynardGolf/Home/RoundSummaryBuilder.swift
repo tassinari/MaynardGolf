@@ -26,7 +26,7 @@ struct RoundSummary: Equatable, Sendable, Identifiable {
     let id: UUID
     let startedAt: Date
     let holeCount: HoleCount
-    let tee: Tee
+    let tee: Tee?
     let isComplete: Bool
     /// The first hole not every player has scored; nil once the round is finished (HOME-IPR-02).
     let currentHole: Int?
@@ -69,8 +69,8 @@ enum RoundSummaryBuilder {
                                             toPar: RoundEntry.toPar(entry.strokes, pars: pars))
         }
         // The course's tee name, or the tee's own ("Blue") from the same `tee.name.…` catalog keys.
-        let teeName = course.tee(round.tee)?.localizedName ?? round.tee.localizedName
-        return RoundSummary(id: round.id, startedAt: round.startedAt, holeCount: round.holeCount, tee: round.tee,
+        let teeName = round.teeName
+        return RoundSummary(id: round.id, startedAt: round.startedAt, holeCount: round.holeCount, tee: round.sharedTee,
                             isComplete: round.isComplete,
                             currentHole: round.isComplete ? nil : currentHole(round.entries.map(\.strokes), holeCount: round.holeCount),
                             players: scores, teeName: teeName,

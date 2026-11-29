@@ -43,3 +43,11 @@ enum TestDates {
     static let teeOff = ModelFixtures.referenceDate
     static func minutes(_ m: Double) -> Date { teeOff.addingTimeInterval(m * 60) }
 }
+
+/// Existing stroke-only repository fixtures route through the validated setup API.
+@MainActor
+extension RoundRepository {
+    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
+        try create(setup: ModelFixtures.setup(players: players, holeCount: holeCount, tee: tee), weather: weather)
+    }
+}

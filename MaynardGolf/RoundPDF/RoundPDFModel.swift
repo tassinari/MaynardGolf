@@ -104,7 +104,7 @@ enum RoundPDFModelBuilder {
             layout: layout,
             header: header(round: round, course: course, holes: holes, layout: layout, style: style, locale: locale),
             columns: columns,
-            rows: tableRows(holes: holes, tee: round.tee, scorecard: scorecard, columns: columns, locale: locale),
+            rows: tableRows(holes: holes, tee: round.sharedTee, scorecard: scorecard, columns: columns, locale: locale),
             title: title)
     }
 
@@ -115,15 +115,15 @@ enum RoundPDFModelBuilder {
         let kind = layout == .eighteen
             ? String(localized: "Round scorecard", comment: "Round PDF: the eyebrow's second part for an 18-hole round. Shown in caps.")
             : String(localized: "9-hole scorecard", comment: "Round PDF: the eyebrow's second part for a 9-hole round. Shown in caps.")
-        let teeName = course.tee(round.tee)?.localizedName ?? round.tee.localizedName
+        let teeName = round.teeName
         let par = holes.reduce(0) { $0 + $1.par }
-        let yards = RoundHoleBuilder.yards(course: course, holeCount: round.holeCount, tee: round.tee)
+        let yards = RoundHoleBuilder.yards(course: course, holeCount: round.holeCount, tee: round.entries.first?.tee ?? .white)
         var tee = [
-            String(localized: "\(teeName) tees", comment: "Round complete: the tee played, e.g. 'Blue tees'. Shown in caps."),
+            round.sharedTee == nil ? teeName : String(localized: "\(teeName) tees", comment: "Round complete: the tee played, e.g. 'Blue tees'. Shown in caps."),
             String(localized: "Par \(par)", comment: "Round detail: the round's par, e.g. 'Par 72'. Shown in caps."),
-            String(localized: "\(yards.formatted(.number.grouping(.automatic).locale(locale))) yds",
+            round.sharedTee == nil ? nil : String(localized: "\(yards.formatted(.number.grouping(.automatic).locale(locale))) yds",
                    comment: "Tee card: total yardage for the round, e.g. '3,013 yds'."),
-        ]
+        ].compactMap { $0 }
         if layout == .nine {
             tee.insert(String(localized: "Front 9", comment: "Round PDF: a 9-hole round's nine, before the tees. Shown in caps."), at: 0)
         }
@@ -150,7 +150,7 @@ enum RoundPDFModelBuilder {
         return holes.prefix(9) + [.out] + holes.dropFirst(9) + [.in, .tot, .toPar]
     }
 
-    private static func tableRows(holes: [RoundHole], tee: Tee, scorecard: ScorecardModel, columns: [RoundPDFModel.Column],
+    private static func tableRows(holes: [RoundHole], tee: Tee?, scorecard: ScorecardModel, columns: [RoundPDFModel.Column],
                                   locale: Locale) -> [RoundPDFModel.Row] {
         let number = IntegerFormatStyle<Int>.number.grouping(.automatic).locale(locale)
         /// The value of each column for a row of per-hole numbers: the holes, then OUT / IN / TOT sums.
@@ -168,7 +168,7 @@ enum RoundPDFModelBuilder {
         }
         func text(_ value: Int?) -> RoundPDFModel.Cell { value.map { .text($0.formatted(number)) } ?? .empty }
         let pars = holes.map(\.par)
-        let yards = holes.map { $0.source.yards(from: tee) }
+        let yards = holes.map { hole in tee.map { hole.source.yards(from: $0) } }
 
         let headerCells: [RoundPDFModel.Cell] = columns.map { column in
             switch column {

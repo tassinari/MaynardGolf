@@ -21,8 +21,14 @@ extension MaynardSchemaV1 {
         var courseID: String = "MaynardGC"
         /// `HoleCount` raw value, set at tee off and never changed (DM-RD-03). Use `holeCount`.
         private(set) var holeCountRaw: Int = HoleCount.nine.rawValue
-        /// `Tee` raw value: the tee every player plays (DM-RD-04). Use `tee`.
-        var teeRaw: String = Tee.white.rawValue
+        /// Frozen format, handicap policy and reference side (DM-RD-14…19, MP-FMT-06/07).
+        var formatRaw: String = RoundFormat.stroke.rawValue
+        var teamFormatRaw: String?
+        var usesHandicaps: Bool = false
+        var allowancePercent: Int = 85
+        var referenceSide: Int?
+        @Relationship(deleteRule: .cascade, inverse: \RoundTeam.round)
+        var teams: [RoundTeam]? = []
         /// The tee time (DM-RD-05). Indexed.
         var startedAt: Date = Date.now
         /// Set once, when the last missing score is saved (DM-RD-06); nil = in progress. Indexed.
@@ -40,41 +46,67 @@ extension MaynardSchemaV1 {
         @Relationship(deleteRule: .cascade, inverse: \RoundEntry.round)
         var entries: [RoundEntry]? = []
 
-        init(id: UUID = UUID(), courseID: String = "MaynardGC", holeCount: HoleCount = .nine, tee: Tee = .white,
+        init(id: UUID = UUID(), courseID: String = "MaynardGC", holeCount: HoleCount = .nine,
              startedAt: Date = .now, weather: WeatherSnapshot? = nil) {
             self.id = id
             self.courseID = courseID
             self.holeCountRaw = holeCount.rawValue
-            self.teeRaw = tee.rawValue
             self.startedAt = startedAt
             self.weather = weather
         }
 
-        /// Tees off: inserts a round with one empty card per player, in the order given (DM-RD-13,
-        /// DM-RE-05). Throws `RoundError` unless there are 1–4 distinct players.
+        /// Persists an already validated setup (DM-RD-13, MP-FMT-06). Resolve every player before inserting
+        /// anything, so a deleted player cannot leave a partially inserted round.
         @discardableResult
-        static func start(in context: ModelContext, players: [Player], holeCount: HoleCount, tee: Tee,
-                          startedAt: Date = .now, weather: WeatherSnapshot? = nil) throws -> Round {
-            guard (1...4).contains(players.count) else { throw RoundError.playerCount(players.count) }
-            guard Set(players.map(\.persistentModelID)).count == players.count else { throw RoundError.duplicatePlayer }
-            let round = Round(holeCount: holeCount, tee: tee, startedAt: startedAt, weather: weather)
+        static func start(in context: ModelContext, setup: RoundSetup, startedAt: Date = .now,
+                          weather: WeatherSnapshot? = nil) throws -> Round {
+            let all = try context.fetch(FetchDescriptor<Player>(sortBy: [SortDescriptor(\.createdAt)]))
+            let players = try setup.entries.map { input in
+                guard let player = all.first(where: { $0.id == input.playerID }) else { throw RoundError.missingPlayer(input.playerID) }
+                return player
+            }
+            let round = Round(courseID: setup.courseID, holeCount: setup.holeCount, startedAt: startedAt, weather: weather)
+            round.formatRaw = setup.format.rawValue
+            round.teamFormatRaw = setup.teamFormat?.rawValue
+            round.usesHandicaps = setup.usesHandicaps
+            round.allowancePercent = setup.allowancePercent
+            round.referenceSide = setup.referenceSide
             context.insert(round)
-            for (position, player) in players.enumerated() {
-                let entry = RoundEntry(cardPosition: position, holeCount: holeCount)
+            for (position, input) in setup.entries.enumerated() {
+                let entry = RoundEntry(cardPosition: position, holeCount: setup.holeCount)
+                entry.tee = input.tee
+                entry.side = input.side
+                entry.handicapIndexUsed = input.index
+                entry.handicapSourceRaw = input.source.rawValue
+                entry.courseHandicap = input.courseHandicap
+                entry.handicapStrokes = input.handicapStrokes
+                entry.strokesOverridden = input.strokesOverridden
+                entry.indexOverridden = input.indexOverridden
                 context.insert(entry)
-                entry.player = player
+                entry.player = players[position]
                 entry.round = round
+            }
+            for input in setup.teams {
+                let team = RoundTeam(side: input.side, holeCount: setup.holeCount, handicapStrokes: input.handicapStrokes)
+                context.insert(team)
+                team.round = round
             }
             return round
         }
 
-        /// The round's hole count; an unknown stored value reads as `.nine` (DM-EN-05).
         var holeCount: HoleCount { HoleCount(storedValue: holeCountRaw) }
-
-        /// The round's tee; an unknown stored value reads as `.white` (DM-EN-05).
-        var tee: Tee {
-            get { Tee(storedValue: teeRaw) }
-            set { teeRaw = newValue.rawValue }
+        var format: RoundFormat { RoundFormat(storedValue: formatRaw) }
+        var teamFormat: TeamFormat? { teamFormatRaw.flatMap(TeamFormat.init(rawValue:)) }
+        /// Losing an entire side after player deletion degrades display/scoring to individual stroke (MP-FMT-02).
+        var effectiveFormat: RoundFormat {
+            format == .match && !(entries ?? []).contains(where: { $0.side == 0 && $0.player != nil }) ? .stroke :
+            format == .match && !(entries ?? []).contains(where: { $0.side == 1 && $0.player != nil }) ? .stroke : format
+        }
+        var isScramble: Bool { effectiveFormat == .match && teamFormat == .scramble }
+        var sortedTeams: [RoundTeam] { (teams ?? []).sorted { $0.side < $1.side } }
+        var sharedTee: Tee? {
+            let tees = Set((entries ?? []).map(\.tee))
+            return tees.count == 1 ? tees.first : nil
         }
 
         /// Complete once `finishedAt` is set (DM-RD-10).
@@ -85,9 +117,9 @@ extension MaynardSchemaV1 {
 
         /// How many holes every player has a score on (DM-RD-10).
         var thru: Int {
-            let cards = entries ?? []
-            guard !cards.isEmpty else { return 0 }
-            return (1...holeCount.rawValue).filter { hole in cards.allSatisfy { $0.strokes(forHole: hole) != nil } }.count
+            let scores = isScramble ? sortedTeams.map(\.strokes) : sortedEntries.map(\.strokes)
+            guard !scores.isEmpty else { return 0 }
+            return (0..<holeCount.rawValue).filter { hole in scores.allSatisfy { $0.indices.contains(hole) && $0[hole] != nil } }.count
         }
 
         /// From tee off to the last score, or nil while in progress (DM-RD-10).
@@ -100,8 +132,7 @@ extension MaynardSchemaV1 {
         /// Later edits never move it.
         func completeIfFinished(at date: Date) {
             guard finishedAt == nil else { return }
-            let cards = entries ?? []
-            guard !cards.isEmpty, cards.allSatisfy(\.isComplete) else { return }
+            guard thru == holeCount.rawValue else { return }
             finishedAt = date
         }
 
@@ -114,6 +145,18 @@ extension MaynardSchemaV1 {
             guard players.count == cards.count, Set(players).count == cards.count else { throw RoundError.duplicatePlayer }
             guard cards.map(\.cardPosition).sorted() == Array(0..<cards.count) else { throw RoundError.cardPositions }
             guard cards.allSatisfy({ $0.strokes.count == holeCount.rawValue }) else { throw RoundError.strokesLength }
+            if effectiveFormat == .match {
+                guard cards.allSatisfy({ $0.side == 0 || $0.side == 1 }),
+                      (1...3).contains(cards.filter { $0.side == 0 }.count),
+                      (1...3).contains(cards.filter { $0.side == 1 }.count) else { throw RoundError.sides }
+                // A team format remains frozen after deletion even when only 1v1 survives.
+                guard teamFormat != nil || cards.count == 2 else { throw RoundError.teamFormat }
+            }
+            if isScramble {
+                guard sortedTeams.map(\.side) == [0, 1] else { throw RoundError.teams }
+                guard sortedTeams.allSatisfy({ $0.strokes.count == holeCount.rawValue }) else { throw RoundError.strokesLength }
+                guard cards.allSatisfy({ $0.strokes.allSatisfy { $0 == nil } }) else { throw RoundError.individualScoreInScramble }
+            }
         }
 
         /// Renumbers the remaining cards 0 … n−1, keeping their order (DM-RL-03).

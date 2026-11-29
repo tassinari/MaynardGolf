@@ -24,6 +24,21 @@ extension MaynardSchemaV1 {
         /// One element per hole, nil = not played yet (DM-RE-05).
         private(set) var strokes: [Int?] = []
 
+        /// Frozen per-player setup and handicap inputs (DM-RE-08…14, MP-HC-01).
+        var teeRaw: String = Tee.white.rawValue
+        var side: Int?
+        var handicapIndexUsed: Double?
+        var handicapSourceRaw: String = PlayerHandicap.Source.none.rawValue
+        var courseHandicap: Int?
+        var handicapStrokes: Int?
+        var strokesOverridden: Bool = false
+        var indexOverridden: Bool = false
+
+        var tee: Tee {
+            get { Tee(storedValue: teeRaw) }
+            set { teeRaw = newValue.rawValue }
+        }
+
         /// A card with every hole unplayed.
         init(id: UUID = UUID(), cardPosition: Int, holeCount: HoleCount) {
             self.id = id
@@ -35,6 +50,7 @@ extension MaynardSchemaV1 {
         /// and changes nothing. If this was the round's last missing score, the round is complete as of
         /// `date` (DM-RD-06). The array is reassigned so SwiftData records the change.
         func setStrokes(_ value: Int, forHole hole: Int, at date: Date = .now) throws {
+            guard round?.isScramble != true else { throw ScoreError.teamScoreRequired }
             guard (1...12).contains(value) else { throw ScoreError.strokesOutOfRange(value) }
             guard strokes.indices.contains(hole - 1) else { throw ScoreError.holeOutOfRange(hole) }
             var updated = strokes

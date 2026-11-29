@@ -113,7 +113,7 @@ struct RepositoryTests {
         let mark = try players.create(firstName: "Mark", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
         let weather = ModelFixtures.weather(.sunny)
         let round = try rounds.create(players: [mark], holeCount: .nine, tee: .blue, weather: weather)
-        #expect(round.startedAt == TestDates.teeOff && round.weather == weather && round.tee == .blue)
+        #expect(round.startedAt == TestDates.teeOff && round.weather == weather && round.sharedTee == .blue)
         #expect(try rounds.inProgress().map(\.id) == [round.id])
         let entry = round.sortedEntries[0]
         for hole in 1...9 { try rounds.saveScore(4, hole: hole, for: entry) }

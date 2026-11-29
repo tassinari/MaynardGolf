@@ -202,10 +202,11 @@ private final class FailingRepositories: PlayerRepository, RoundRepository {
     func rounds(for player: Player) throws -> [Round] { try rounds.rounds(for: player) }
     func allRounds(offset: Int, limit: Int) throws -> [Round] { try rounds.allRounds(offset: offset, limit: limit) }
     func round(id: UUID) throws -> Round? { try rounds.round(id: id) }
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
-        try rounds.create(players: players, holeCount: holeCount, tee: tee, weather: weather)
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round {
+        try rounds.create(setup: setup, weather: weather)
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws { try rounds.saveScore(strokes, hole: hole, for: entry) }
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws { try rounds.saveScore(strokes, hole: hole, for: team) }
     func setCurrentHole(_ hole: Int, for round: Round) throws { try rounds.setCurrentHole(hole, for: round) }
     func deletedRounds(offset: Int, limit: Int) throws -> [Round] { try rounds.deletedRounds(offset: offset, limit: limit) }
     func permanentlyDelete(id: UUID) throws { try rounds.permanentlyDelete(id: id) }

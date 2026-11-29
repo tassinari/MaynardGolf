@@ -1,6 +1,9 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ Tees: %@" : {
+      "comment" : "Add score: a course's tee, rating and slope under its name, e.g. 'White Tees: 70.8/130'."
+    },
     "%@ · %@" : {
       "comment" : "Round complete: the round's date and the course, e.g. 'Sat, Nov 8 · Maynard Golf Club'.\nScorecard: the round's start, e.g. 'Wed, Nov 11 · 9:42 AM'."
     },
@@ -251,9 +254,6 @@
     "Add" : {
       "comment" : "All players: adds a player."
     },
-    "Add a course first" : {
-      "comment" : "Add score: the course menu when there are no outside courses yet."
-    },
     "Add a player" : {
       "comment" : "New round empty state button."
     },
@@ -271,9 +271,6 @@
     },
     "Add score" : {
       "comment" : "Add score screen title.\nHandicap screen: opens Add score."
-    },
-    "Add scores from other courses to count them toward your handicap." : {
-      "comment" : "Add score: the intro above the form."
     },
     "Add your first player" : {
       "comment" : "Home Players empty state title."
@@ -379,6 +376,9 @@
     },
     "Course name" : {
       "comment" : "Add course: the label of the name field, shown in caps."
+    },
+    "Courses" : {
+      "comment" : "Add score: the header over the course list, shown in caps."
     },
     "Create" : {
       "comment" : "Button that creates the new player."
@@ -487,6 +487,9 @@
     },
     "Exit round" : {
       "comment" : "Hole play: the Exit button's accessibility label."
+    },
+    "Find course" : {
+      "comment" : "Find course screen title."
     },
     "Finish a round or add a score from another course." : {
       "comment" : "Handicap screen: how to get the first score in the list."
@@ -893,6 +896,9 @@
     "New round" : {
       "comment" : "Home hero: the button that starts a new round.\nNew round screen title."
     },
+    "No courses yet. Tap Add to find one." : {
+      "comment" : "Add score: the Courses card when there are no outside courses yet."
+    },
     "No deleted rounds" : {
       "comment" : "Deleted rounds empty state."
     },
@@ -946,6 +952,9 @@
     },
     "Out" : {
       "comment" : "Scorecard: the front nine's total, shown in caps."
+    },
+    "Outside courses can be tracked here by manually adding" : {
+      "comment" : "Add score: the intro above the form."
     },
     "Par" : {
       "comment" : "Scorecard column title, shown in caps."
@@ -1109,7 +1118,7 @@
     "Scores by Hole" : {
       "comment" : "Player card: the title of the card of the player's scores on each hole."
     },
-    "Scores from %@ are added automatically." : {
+    "Scores from %@ tracked by this app do not need to be entered" : {
       "comment" : "Add score: the intro's second line; rounds at the home course (its name) count without being added here."
     },
     "Search course or player" : {
@@ -1165,6 +1174,9 @@
     },
     "Tap New round to tee off. Finished rounds will be saved here." : {
       "comment" : "Home Recent rounds empty state message."
+    },
+    "Tee" : {
+      "comment" : "Add score: the label of the selected course's tee."
     },
     "Tee off · %@ · %lld holes" : {
       "comment" : "New round button: the tee and the hole count, e.g. 'Tee off · Blue · 18 holes'."
@@ -1222,6 +1234,9 @@
     },
     "Tees" : {
       "comment" : "New round section title."
+    },
+    "The course couldn't be deleted." : {
+      "comment" : "Add score: deleting a course from the list failed."
     },
     "The course couldn't be saved." : {
       "comment" : "Add course: saving failed; Try again is offered."

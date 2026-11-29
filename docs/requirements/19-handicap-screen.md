@@ -1,7 +1,7 @@
 # 19 — Handicap screen, Add score and Add course
 
 **Artboards:** Handicap, Add score, Add course; the profile card and Handicap History in Player card — score graph.
-**Entry:** Player card › profile card or Handicap History (09-player-card PC-HDR-06, PC-HC-07) › Handicap › Add score › Add course. Each is pushed with a back circle.
+**Entry:** Player card › profile card or Handicap History (09-player-card PC-HDR-06, PC-HC-07) › Handicap › Add score › Find course › (Add course). Each is pushed.
 **Story:** [#253](https://github.com/tassinari/MaynardGolf/issues/253); the data is [#252](https://github.com/tassinari/MaynardGolf/issues/252) (12-data-model §3.4, §3.5).
 
 ## 1. Overview
@@ -26,14 +26,14 @@ A player's handicap with the rounds behind it, and a way to add scores shot at o
 ## 3. Add score
 | ID | Requirement |
 |----|-------------|
-| HS-AS-01 | Back circle ("Back to handicap", `addScore.back`) and the title "Add score". |
-| HS-AS-02 | The intro: "Add scores from other courses to count them toward your handicap." over "Scores from {home course} are added automatically." (the course name from the course data, X-16; the line is left out without it). |
-| HS-AS-03 | The fields: **SCORE** (number pad, placeholder 78, `addScore.score`), **DATE** (a date picker, today by the injected clock, no later day, `addScore.date`), **HOLES PLAYED** (`DSSegmented` "9 holes" / "18 holes", 18 by default, `addScore.holes`). There's no tee: an outside course has one rating and slope (DM-OS). |
-| HS-AS-04 | **COURSE**: a menu of the outside courses A–Z (`addScore.course`), the newest added chosen by default, and under it a tinted **Add course** button with a plus (`addScore.addCourse`), which pushes Add course. Coming back from a saved course selects it. |
-| HS-AS-05 | Only outside courses are listed: Maynard scores come from rounds, so posting one here would count it twice. With none yet the menu reads "Add a course first" (`addScore.noCourses`). A failed read shows "The courses couldn't be loaded." in the course card instead, with **Try again** (`addScore.loadError`, `addScore.reloadCourses`), which reads again; the next read that succeeds clears it. |
-| HS-AS-06 | **Save score** (primary, large, full width, pinned at the bottom, `addScore.save`) is enabled with a score in the hole count's range (DM-OS-02) and a course. A score out of range shows "Enter a score from 40 to 200." (or 20 to 100) under the field. Saving goes back to Handicap. |
+| HS-AS-01 | As the iPhone C **Add score** board: a navigation bar with the text back link "‹ Handicap" (`addScore.back`, VoiceOver "Back to handicap"), the title "Add score" centered, and **Save** trailing (`addScore.save`). An inset-grouped list on the page background (#300). |
+| HS-AS-02 | The intro: "Outside courses can be tracked here by manually adding" (`bodyEmphasized`) over "Scores from {home course} tracked by this app do not need to be entered" (`caption`, `textSecondary`; the course name from the course data, X-16; the line is left out without it). |
+| HS-AS-03 | The fields card (white rows with hairlines): **Score** (number pad, right-aligned, placeholder 78, `addScore.score`), **Date** (a compact date picker, today by the injected clock, no later day, `addScore.date`), **Tee** (**read-only**: the selected course's tee, "White tees", or "—" with no course or an unknown tee, `addScore.tee`; the tee belongs to the course and is set when the course is added, HS-FC, HS-AC) and **Holes played** (a compact 9 / 18 `DSSegmented`, 140 pt wide, 18 by default, `addScore.holes`). There's no tee picker. |
+| HS-AS-04 | **Courses**: the header "COURSES" with **+ Add** trailing (`addScore.addCourse`, pushes Find course, HS-FC). Under it one row per outside course, A–Z by name then tee (DM-OC-08): the name over "{Tee} Tees: {rating}/{slope}" (e.g. "White Tees: 70.8/130"; just "70.8/130" with an unknown tee; the rating to one decimal in the locale), with a checkmark on the selected row (`addScore.course.{id}`). **Nothing is selected when the screen opens**, not even the newest course. A tap selects a row, one at a time. Coming back from Find course or Add course selects the course they saved or picked (`OutsideCourseHandoff`), so the golfer can save straight away; the course stays handed over until a read lists it, so a failed read in between (then Try again) still selects it. **Swipe to delete** (`addScore.course.{id}.delete`) deletes the course permanently (DM-OC-07): its posted scores keep their copied name, tee, rating and slope; deleting the selected course clears the selection. A failed delete shows "The course couldn't be deleted." under the card. With no courses the card reads "No courses yet. Tap Add to find one." (`addScore.noCourses`). |
+| HS-AS-05 | Only outside courses are listed: Maynard scores come from rounds, so posting one here would count it twice (Find course leaves Maynard out too, 20-course-search CS-DIR-04). A failed read shows "The courses couldn't be loaded." in the Courses card instead, with **Try again** (`addScore.loadError`, `addScore.reloadCourses`), which reads again; the next read that succeeds clears it. |
+| HS-AS-06 | **Save** is disabled until a course is selected **and** the score is in the hole count's range (DM-OS-02). A score out of range shows "Enter a score from 40 to 200." (or 20 to 100) under the fields card. Saving copies the course's name, tee, rating and slope onto the score (DM-OS-06) and goes back to Handicap. |
 | HS-AS-07 | A failed save keeps the values and shows "Your score couldn't be saved." with **Try again** (`addScore.error`, `addScore.retry`); a future day (only possible through a clock change) says "The date can't be in the future." |
-| HS-AS-08 | `AddOutsideScoreViewModel` (injected repositories and clock) validates through `OutsideScoreRules`. |
+| HS-AS-08 | `AddOutsideScoreViewModel` (injected repositories, clock and the `OutsideCourseHandoff` from `AppDependencies.courseHandoff`) validates through `OutsideScoreRules`. |
 
 ## 4. Add course
 | ID | Requirement |
@@ -49,6 +49,6 @@ A player's handicap with the rounds behind it, and a way to add scores shot at o
 |----|------|
 | HS-TS-01 | Unit (`HandicapScreenTests`): the explanation for every wording of the WHS table, too few rounds (plural variants) and a starting index with too few rounds (plural variants). |
 | HS-TS-02 | Unit: the Handicap view model's rows, title, empty state, delete (outside only), a failed delete, a delete that finds nothing and a missing player. |
-| HS-TS-03 | Unit: Add score's defaults, validation per hole count, no courses, save, a new course selected, failures keeping the values, a failed course read with Try again. |
+| HS-TS-03 | Unit: Add score's defaults (nothing selected, Save off), validation per hole count, the row details and Tee row, no courses, save (copies the tee), the handed-over course selected once, deleting a course (the selected one, a failed delete, one already gone), failures keeping the values, a failed course read with Try again, the store observed. |
 | HS-TS-04 | Unit: Add course's parsing (dot and comma), validation, duplicate name and failed save. |
-| HS-TS-05 | UI (`HandicapScreenUITests`, seed `outsideScores`): the Player card row opens Handicap with the same index; Add score › Add course › Save course › Save score lists the new score; swipe to delete an outside score; a Maynard row opens Round detail; a duplicate course name stays on Add course. |
+| HS-TS-05 | UI (`HandicapScreenUITests`, seed `outsideScores`): the Player card row opens Handicap with the same index; Add score opens with nothing selected and Save off, a score alone keeps it off, selecting a course turns it on and shows its tee, Save lists the new score on Handicap; swipe to delete an outside score; swipe to delete a course on Add score, and + Add opens Find course; a Maynard row opens Round detail. Find course and Add course: `FindCourseUITests` (HS-FC, HS-AC). |

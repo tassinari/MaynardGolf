@@ -7,9 +7,11 @@ import Foundation
 import Observation
 import OSLog
 
-/// Add score (19-handicap-screen §3, #253): posts a score a player shot at an outside course. Scores from
-/// Maynard come from rounds, so only outside courses are offered (HS-AS-05). Validation is
-/// `OutsideScoreRules` (DM-OS-02, 04); a failed save keeps the values and offers Try again.
+/// Add score (19-handicap-screen §3, #253, #300): posts a score a player shot at an outside course, as the iPhone C
+/// Add score board draws it. **Nothing is selected on load** and Save stays off until a course is selected and the score
+/// is in range (HS-AS-03, 06). Scores from Maynard come from rounds, so only outside courses are listed (HS-AS-05).
+/// The tee belongs to the course and is only shown (HS-AS-03). Validation is `OutsideScoreRules` (DM-OS-02, 04); a
+/// failed save keeps the values and offers Try again.
 @MainActor
 @Observable
 final class AddOutsideScoreViewModel {
@@ -20,44 +22,48 @@ final class AddOutsideScoreViewModel {
     var playedOn: Date
     /// 18 by default (HS-AS-03).
     var holeCount: HoleCount = .eighteen
-    /// The chosen course; the newest added by default, and a course added from Add course once it's back.
-    var courseID: UUID?
-    /// The outside courses, A–Z.
+    /// The selected course: none on load; a tap, or a course handed back from Find course or Add course (HS-AS-04).
+    private(set) var courseID: UUID?
+    /// The outside courses, A–Z by name, then tee (DM-OC-08).
     private(set) var courses: [OutsideCourseSnapshot] = []
     /// A failed save, shown with Try again (which saves again).
     private(set) var saveError: String?
-    /// A failed read of the courses, shown in the course card with Try again (which reads again) instead of
-    /// "Add a course first"; cleared by the next read that succeeds (HS-AS-05).
+    /// A failed read of the courses, shown in the Courses card with Try again (which reads again); cleared by the
+    /// next read that succeeds (HS-AS-05).
     private(set) var loadError: String?
+    /// A failed delete, shown under the Courses card (HS-AS-04).
+    private(set) var deleteError: String?
     /// True once saved: the screen goes back to Handicap.
     private(set) var didSave = false
 
-    @ObservationIgnored private var knownCourses: Set<UUID>?
     @ObservationIgnored private let players: PlayerRepository
     @ObservationIgnored private let outsideScores: OutsideScoreRepository
     @ObservationIgnored private let clock: AppClock
+    @ObservationIgnored private let handoff: OutsideCourseHandoff
     /// The home course's name, from the course data (X-16), for the intro.
     @ObservationIgnored private let homeCourseName: String?
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "Handicap")
 
-    init(playerID: UUID, players: PlayerRepository, outsideScores: OutsideScoreRepository, clock: AppClock, homeCourseName: String?) {
+    init(playerID: UUID, players: PlayerRepository, outsideScores: OutsideScoreRepository, clock: AppClock, homeCourseName: String?,
+         handoff: OutsideCourseHandoff = OutsideCourseHandoff()) {
         self.playerID = playerID
         self.players = players
         self.outsideScores = outsideScores
         self.clock = clock
         self.homeCourseName = homeCourseName
+        self.handoff = handoff
         playedOn = clock.now
     }
 
     convenience init(playerID: UUID, dependencies: AppDependencies) {
         self.init(playerID: playerID, players: dependencies.players, outsideScores: dependencies.outsideScores, clock: dependencies.clock,
-                  homeCourseName: try? dependencies.course().name)
+                  homeCourseName: try? dependencies.course().name, handoff: dependencies.courseHandoff)
     }
 
-    /// "Scores from Maynard Golf Club are added automatically." (HS-AS-02), or nil without course data.
+    /// "Scores from Maynard Golf Club tracked by this app do not need to be entered" (HS-AS-02), or nil without course data.
     var homeCourseNote: String? {
         homeCourseName.map {
-            String(localized: "Scores from \($0) are added automatically.",
+            String(localized: "Scores from \($0) tracked by this app do not need to be entered",
                    comment: "Add score: the intro's second line; rounds at the home course (its name) count without being added here.")
         }
     }
@@ -79,30 +85,55 @@ final class AddOutsideScoreViewModel {
         return nil
     }
 
-    /// No outside course yet: the course menu says to add one first (HS-AS-05). Not while the read is failing.
+    /// No outside course yet: the Courses card says to add one (HS-AS-04). Not while the read is failing.
     var hasNoCourses: Bool { courses.isEmpty && loadError == nil }
 
-    /// Save score is enabled with a valid score and a course (HS-AS-06).
+    /// Save is enabled with a valid score and a selected course (HS-AS-06).
     var canSave: Bool {
-        guard let gross, courseID != nil else { return false }
+        guard let gross, selectedCourse != nil else { return false }
         return OutsideScoreRules.grossRange(for: holeCount).contains(gross)
     }
 
-    /// The chosen course's name, for the menu's label.
-    var courseName: String? { courses.first { $0.id == courseID }?.name }
+    var selectedCourse: OutsideCourseSnapshot? { courses.first { $0.id == courseID } }
 
-    /// Reads the courses; also the course card's Try again. A course that appeared since the last read (one
-    /// just made in Add course) is selected; otherwise the choice stays, or falls to the newest course.
+    /// The Tee row (HS-AS-03): the selected course's tee, "White tees"; "—" with no course or an unknown tee.
+    var teeText: String {
+        guard let tee = selectedCourse?.teeName, !tee.isEmpty else { return "—" }
+        return Self.tees(tee)
+    }
+
+    /// "White tees" (HS-AS-03, HS-FC-06).
+    static func tees(_ tee: String) -> String {
+        String(localized: "\(tee) tees", comment: "A tee, e.g. 'White tees'; the tee's name comes from the scorecard or GolfCore.")
+    }
+
+    /// A course row's second line (HS-AS-04): "White Tees: 70.8/130", or "70.8/130" with an unknown tee.
+    static func detail(_ course: OutsideCourseSnapshot, locale: Locale = .current) -> String {
+        let numbers = ratingAndSlope(rating: course.courseRating, slope: course.slope, locale: locale)
+        guard !course.teeName.isEmpty else { return numbers }
+        return String(localized: "\(course.teeName) Tees: \(numbers)",
+                      comment: "Add score: a course's tee, rating and slope under its name, e.g. 'White Tees: 70.8/130'.")
+    }
+
+    /// "70.8/130": the rating to one decimal in the locale, then the slope (HS-AS-04, HS-FC-06).
+    static func ratingAndSlope(rating: Double, slope: Int, locale: Locale = .current) -> String {
+        "\(rating.formatted(.number.precision(.fractionLength(1)).locale(locale)))/\(slope)"
+    }
+
+    /// Selects a course (one at a time; tapping the selected one keeps it).
+    func select(_ id: UUID) {
+        guard courses.contains(where: { $0.id == id }) else { return }
+        courseID = id
+    }
+
+    /// Reads the courses; also the Courses card's Try again. The selection stays while its course does. A course handed
+    /// over by Find course or Add course is selected by the first read that lists it, so a failed read in between
+    /// doesn't lose it (#309's review).
     func loadCourses() {
         do {
             courses = try outsideScores.courses().map(OutsideCourseSnapshot.init)
-            let ids = Set(courses.map(\.id))
-            if let known = knownCourses, let added = courses.filter({ !known.contains($0.id) }).max(by: { $0.createdAt < $1.createdAt }) {
-                courseID = added.id
-            } else if courseID == nil || !ids.contains(courseID!) {
-                courseID = courses.max { $0.createdAt < $1.createdAt }?.id
-            }
-            knownCourses = ids
+            if let courseID, !courses.contains(where: { $0.id == courseID }) { self.courseID = nil }
+            if let handed = handoff.courseID, courses.contains(where: { $0.id == handed }) { courseID = handoff.take() }
             loadError = nil
         } catch {
             log.error("Add score couldn't read courses: \(String(describing: error), privacy: .public)")
@@ -110,10 +141,29 @@ final class AddOutsideScoreViewModel {
         }
     }
 
-    /// Reads the courses, then again on every store change (a course added from Add course).
+    /// Back on screen (HS-AS-04): reads the courses, which selects the one Find course or Add course handed over.
+    func didAppear() {
+        loadCourses()
+    }
+
+    /// Reads the courses, then again on every store change.
     func observe() async {
         loadCourses()
         for await _ in outsideScores.changes() { loadCourses() }
+    }
+
+    /// Deletes a course permanently (swipe, HS-AS-04, DM-OC-07): its posted scores keep their copied values.
+    func delete(_ course: OutsideCourseSnapshot) {
+        do {
+            guard let model = try outsideScores.courses().first(where: { $0.id == course.id }) else { loadCourses(); return }
+            try outsideScores.deleteCourse(model)
+            deleteError = nil
+            loadCourses()
+        } catch {
+            log.error("Couldn't delete an outside course: \(String(describing: error), privacy: .public)")
+            deleteError = String(localized: "The course couldn't be deleted.", comment: "Add score: deleting a course from the list failed.")
+            loadCourses()
+        }
     }
 
     /// Saves the score; also Try again.

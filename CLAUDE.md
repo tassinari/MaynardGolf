@@ -174,7 +174,7 @@ This is the required architecture for all v2 code.
 - `MaynardGolf/Handicap/`: `HandicapCalculator` (pure WHS, #86; outside scores count too and `breakdown` lists the
   rounds behind an index, #253) and `HandicapManager` (every player's current index and breakdown, the only source
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen
-  (`HandicapView`, pure `HandicapExplanation`), Add score and Add course (`OutsideScoreForms`) are here too
+  (`HandicapView`, pure `HandicapExplanation`), Add score and Add course (`OutsideScoreForms`, with `OutsideCourseHandoff` carrying a saved or picked course back to Add score, which opens with nothing selected, #300) are here too
   (19-handicap-screen, #253), pushed from the Player card's profile card or Handicap History card.
 - `MaynardGolf/Home/`: `HomeViewModel` (round state, players layout, recent rounds) and the pure
   `RoundSummaryBuilder` / `PlayerSummaryBuilder` shared with All rounds and the Player card (#28).

@@ -5,8 +5,9 @@
 
 import XCTest
 
-/// 19-handicap-screen (#253): what only the running app shows: the Player card's row opening Handicap, the
-/// Add score › Add course flow, swipe to delete and a Maynard row opening Round detail. The differentials,
+/// 19-handicap-screen (#253, #300): what only the running app shows: the Player card's row opening Handicap, Add score's
+/// selection and Save, swiping a score or a course away, and a Maynard row opening Round detail. Find course and Add
+/// course have their own tests (`FindCourseUITests`). The differentials,
 /// which rounds count, the explanation and the validation ranges are unit-tested (`HandicapScreenTests`,
 /// `HandicapCalculatorTests`). The `outsideScores` seed: Mark with 3 Maynard rounds and 4 outside scores.
 final class HandicapScreenUITests: MaynardUITestCase {
@@ -41,35 +42,46 @@ final class HandicapScreenUITests: MaynardUITestCase {
         assertExists("screen.playerCard")
     }
 
-    /// HS-AS, HS-AC: Add score › Add course › Save course returns with the course chosen; Save score returns to
-    /// Handicap, which lists the new score.
-    func testAddACourseThenAScore() {
+    /// A course row on Add score, by its name (rows are `addScore.course.{id}`).
+    private func courseRow(_ name: String) -> XCUIElement {
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'addScore.course.' AND NOT identifier ENDSWITH '.delete' AND label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: timeout), "no course row \(name)")
+        return row
+    }
+
+    /// HS-AS-03, 04, 06 (#300): Add score opens with no course selected and Save off; a score alone doesn't turn it on,
+    /// selecting a course does; Save returns to Handicap, which lists the score.
+    func testAddScoreSelectsACourseThenSaves() {
         openHandicap()
         tap("handicap.addScore")
         assertExists("addScore.screen")
-        tap("addScore.addCourse")
-        assertExists("addCourse.screen")
-        tap("addCourse.name")
-        app.typeText("Pine Hollow")
-        tap("addCourse.rating")
-        app.typeText("70.4")
-        tap("addCourse.slope")
-        app.typeText("126")
-        tap("addCourse.save")
-        assertExists("addScore.screen")
-        let course = element("addScore.course")
-        XCTAssertTrue(course.waitForExistence(timeout: timeout))
-        XCTAssertTrue(course.label.contains("Pine Hollow") || (course.value as? String)?.contains("Pine Hollow") == true,
-                      "the new course isn't chosen: \(course.label)")
+        XCTAssertFalse(element("addScore.save").isEnabled, "Save is on before anything is entered")
+        XCTAssertEqual(element("addScore.tee").value as? String, "—")
         tap("addScore.score")
         app.typeText("84")
-        XCTAssertEqual(element("addScore.score").value as? String, "84")
-        XCTAssertTrue(element("addScore.save").isEnabled, "Save score is disabled")
+        XCTAssertFalse(element("addScore.save").isEnabled, "Save is on with no course selected")
+        courseRow("Heron Bay").tap()
+        XCTAssertTrue(courseRow("Heron Bay").isSelected, "the tapped course isn't selected")
+        XCTAssertEqual(element("addScore.tee").value as? String, "Blue tees")
+        XCTAssertTrue(element("addScore.save").isEnabled, "Save is off with a score and a course")
         tap("addScore.save")
-        assertMissing("addScore.screen")
         assertExists("handicap.screen")
-        // The newest row, at the top (the list builds rows lazily, so a count would miss one below the fold).
-        XCTAssertTrue(row(containing: "Pine Hollow").exists)
+        XCTAssertTrue(row(containing: "Heron Bay").exists)
+    }
+
+    /// HS-AS-04: swiping a course row deletes it; + Add opens Find course.
+    func testSwipeToDeleteACourseAndAddOpensFindCourse() {
+        launch(Options(seed: .outsideScores, route: "addOutsideScore"))
+        assertExists("addScore.screen")
+        courseRow("Cedar Ridge").swipeLeft()
+        let delete = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH '.delete'")).firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: timeout))
+        delete.tap()
+        let gone = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'addScore.course.' AND label CONTAINS 'Cedar Ridge'")).firstMatch
+        XCTAssertTrue(gone.waitForNonExistence(timeout: timeout), "the deleted course is still listed")
+        XCTAssertTrue(courseRow("Heron Bay").exists)
+        tap("addScore.addCourse")
+        assertExists("screen.findCourse")
     }
 
     /// HS-LS-06: swipe an outside score › Delete › confirm: the row is gone. Maynard rows have no Delete.
@@ -91,20 +103,5 @@ final class HandicapScreenUITests: MaynardUITestCase {
         openHandicap()
         row(containing: "Maynard Golf Club").tap()
         assertExists("roundDetail.back")
-    }
-
-    /// DM-OC-03, HS-AC-04: a name another course has shows the error and stays on Add course.
-    func testADuplicateCourseNameStays() {
-        launch(Options(seed: .outsideScores, route: "addOutsideScore"))
-        tap("addScore.addCourse")
-        tap("addCourse.name")
-        app.typeText("cedar ridge")
-        tap("addCourse.rating")
-        app.typeText("71.2")
-        tap("addCourse.slope")
-        app.typeText("128")
-        tap("addCourse.save")
-        assertExists("addCourse.name.error")
-        assertExists("addCourse.screen")
     }
 }

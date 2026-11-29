@@ -185,7 +185,12 @@ This is the required architecture for all v2 code.
   `StrokeAllocation` now lives in `MaynardGolf/Handicap/` (#321, 100 %, `playing handicap logic`): frozen effective
   strokes and round holes in, signed hole allocations, optional net scores, partial totals, net-to-par and names out.
   Its distribution helper is shared with `HandicapCalculator`; it does not calculate an index or allowance.
-  `PlayingHandicaps` joins it in #320, sharing the course-handicap calculation with `HandicapCalculator`.
+  `PlayingHandicaps` (#320, same 100 % group) uses `HandicapCalculator.courseHandicap` for CH, then allowances,
+  global individual-match zeroing or independently rounded scramble shares and team zeroing. Its ID-keyed
+  `Overrides` value validates replacements and supports player removal/Reset; setup owns its lifetime.
+  Calculation inputs are pure values, independent of the persisted setup types and future UI adapters.
+  Transient oversized scramble sides preview with zero calculated shares and no team result; inputs/overrides
+  survive editing. Never trap while players move across sides; RoundSetup validates before tee off (#345).
 - `MaynardGolf/Home/`: `HomeViewModel` (round state, players layout, recent rounds) and the pure
   `RoundSummaryBuilder` / `PlayerSummaryBuilder` shared with All rounds and the Player card (#28).
   `HomeNavigationBar` (#212) pins Settings and New round over the hero photo; scroll geometry switches the

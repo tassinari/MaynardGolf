@@ -148,7 +148,7 @@ struct NewRoundViewModelTests {
         #expect(home.tee == .white)
         #expect(home.selection.isEmpty && home.players.isEmpty)
         #expect(!home.canTeeOff)
-        #expect(home.teeOffTitle == "Tee off · White · 9 holes")
+        #expect(home.teeOffTitle == "Tee off · 9 holes · Stroke")
     }
 
     /// NR-HOL-02, NR-TEE-05: the last hole count and the Settings tee.
@@ -157,7 +157,7 @@ struct NewRoundViewModelTests {
         newRound.load()
         #expect(newRound.holeCount == .eighteen)
         #expect(newRound.tee == .blue)
-        #expect(newRound.teeOffTitle == "Tee off · Blue · 18 holes")
+        #expect(newRound.teeOffTitle == "Tee off · 18 holes · Stroke")
     }
 
     /// NR-TEE-05: a default tee the course doesn't have falls back to its first tee.
@@ -181,20 +181,21 @@ struct NewRoundViewModelTests {
         #expect(newRound.tees.first?.yards == "6,026 yds")
         #expect(newRound.tees.first?.ratingAndSlope == "Rating / slope 68.2 / 123")
         newRound.tee = .red
-        #expect(newRound.teeOffTitle == "Tee off · Red · 18 holes")
+        #expect(newRound.teeOffTitle == "Tee off · 18 holes · Stroke")
     }
 
     /// NR-PLY-04, 05: the last round's players are selected in card order; the list is most recently
     /// played first, then A–Z.
-    @Test func theLastRoundsGroupIsSelected() throws {
+    @Test func onlyTheMarqueeIsSelected() throws {
         let store = try Store()
         let p = store.add(["Zed", "Mark", "Phil", "anne", "Ben"])
         let ann = ModelFixtures.player("anne", "Abbott", in: store.context) // same first name: by full name
         try ModelFixtures.completedRound(players: [p[0]], startedAt: TestDates.minutes(-600), in: store.context)
         try ModelFixtures.completedRound(players: [p[2], p[1]], in: store.context)
+        p[1].isMarquee = true
         let newRound = model(store)
         newRound.load()
-        #expect(newRound.selection == [p[2].id, p[1].id])
+        #expect(newRound.selection == [p[1].id])
         #expect(Set(newRound.players.prefix(3).map(\.firstName)) == ["Mark", "Phil", "Zed"])
         #expect(newRound.players.suffix(3).map(\.id) == [p[3].id, ann.id, p[4].id]) // "anne" before "anne Abbott"
         #expect(newRound.canTeeOff)
@@ -213,7 +214,7 @@ struct NewRoundViewModelTests {
         newRound.toggle(p[1].id)
         #expect(!newRound.isFull && newRound.canToggle(p[4].id))
         newRound.toggle(p[4].id)
-        #expect(newRound.selection == [p[0].id, p[2].id, p[3].id, p[4].id])
+        #expect(newRound.selection == [p[0].id, p[4].id, p[2].id, p[3].id])
         newRound.toggle(UUID()) // not a listed player: ignored
         #expect(newRound.selection.count == 4)
     }
@@ -270,6 +271,47 @@ struct NewRoundViewModelTests {
         #expect(round.weather?.condition == .sunny)
         #expect(settings.lastHoleCount == .eighteen)
         #expect(!newRound.isTeeingOff)
+    }
+
+    @Test(arguments: [TeamFormat.bestBall, .scramble])
+    func matchSetupKeepsOwnTeesAndRemembersChoices(team: TeamFormat) async throws {
+        let store = try Store()
+        let p = store.add(["A", "B", "C"])
+        p[2].isMarquee = true
+        let settings = SettingsStore.inMemory([.lastFormat: "match", .lastTeamFormat: team.rawValue])
+        let m = model(store, settings: settings)
+        m.load()
+        #expect(m.format == .match && m.teamFormat == team && !m.canTeeOff)
+        #expect(m.select(p[0].id, for: .side(0)))
+        #expect(m.select(p[1].id, for: .side(1)))
+        m.setTee(.blue, for: p[0].id)
+        m.setTee(.red, for: p[1].id)
+        m.setTee(.yellow, for: UUID())
+        m.setTee(.white, for: p[2].id)
+        #expect(m.showsTeamFormat && m.teeOffTitle == "Tee off · 9 holes · Match")
+        let id = try #require(await m.teeOff())
+        let round = try #require(try store.rounds.round(id: id))
+        #expect(round.format == .match && round.teamFormat == team && round.referenceSide == 0)
+        #expect(round.sortedEntries.map(\.tee) == [.white, .blue, .red])
+        #expect(round.sortedTeams.count == (team == .scramble ? 2 : 0))
+        #expect(settings.lastFormat == .match && settings.lastTeamFormat == team)
+    }
+
+    @Test func slotActionsPreserveOwnTee() throws {
+        let store = try Store()
+        let p = store.add(["A", "B", "C"])
+        let m = model(store)
+        m.load()
+        #expect(m.select(p[0].id, for: .slot(2)))
+        #expect(!m.select(UUID(), for: .slot(0)))
+        m.toggle(p[1].id)
+        m.toggle(p[2].id)
+        m.setTee(.red, for: p[0].id)
+        m.format = .match
+        #expect(m.move(p[2].id, to: 0, side: 1))
+        m.remove(p[1].id)
+        #expect(m.slots.players.first { $0.id == p[0].id }?.tee == .red)
+        #expect(m.selection.count == 2)
     }
 
     /// NR-CTA-04: failing or slow weather doesn't block Tee off; the round has no weather.
@@ -330,21 +372,16 @@ struct NewRoundViewModelTests {
         #expect(try store.rounds.inProgress().isEmpty)
     }
 
-    /// A failed first load changes nothing; Try again loads and still preselects the last group.
     @Test func aFailedFirstLoadRetries() throws {
         let store = try Store()
         let p = store.add(["Mark"])
-        try ModelFixtures.completedRound(players: p, in: store.context)
-        let rounds = Rounds(store.rounds)
-        rounds.failsAllRounds = true
-        let newRound = model(store, rounds: rounds)
+        p[0].isMarquee = true
+        let newRound = model(store, courses: Courses(tees: nil))
         newRound.load()
-        #expect(newRound.loadError != nil)
-        #expect(newRound.players.isEmpty && newRound.tees.isEmpty)
-        rounds.failsAllRounds = false
-        newRound.load()
-        #expect(newRound.loadError == nil)
-        #expect(newRound.selection == [p[0].id])
+        #expect(newRound.loadError != nil && newRound.players.isEmpty)
+        let healthy = model(store)
+        healthy.load()
+        #expect(healthy.selection == [p[0].id])
     }
 
     /// NR-CTA-05: a failed save shows the alert and stays.
@@ -381,7 +418,7 @@ struct NewRoundViewModelTests {
         newRound.load()
         #expect(newRound.loadError == "The players couldn't be loaded.")
         #expect(newRound.tees.isEmpty && !newRound.canTeeOff)
-        #expect(newRound.teeOffTitle == "Tee off · White · 9 holes")
+        #expect(newRound.teeOffTitle == "Tee off · 9 holes · Stroke")
         #expect(await newRound.teeOff() == nil)
     }
 

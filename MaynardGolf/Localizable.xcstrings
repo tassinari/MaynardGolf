@@ -1322,9 +1322,6 @@
     "Tee" : {
       "comment" : "Add score: the label of the selected course's tee."
     },
-    "Tee off · %@ · %lld holes" : {
-      "comment" : "New round button: the tee and the hole count, e.g. 'Tee off · Blue · 18 holes'."
-    },
     "Tee time %@" : {
       "comment" : "Round detail: when the round started, e.g. 'Tee time 8:40 AM'."
     },
@@ -1579,6 +1576,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mixed tees"
+          }
+        }
+      }
+    },
+    "Stroke" : {
+      "comment" : "Round format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stroke"
+          }
+        }
+      }
+    },
+    "Match" : {
+      "comment" : "Round format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match"
+          }
+        }
+      }
+    },
+    "Tee off · %lld holes · %@" : {
+      "comment" : "New round button: holes and format.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tee off · %lld holes · %@"
           }
         }
       }

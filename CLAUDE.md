@@ -188,6 +188,8 @@ This is the required architecture for all v2 code.
   `PlayingHandicaps` (#320, same 100 % group) uses `HandicapCalculator.courseHandicap` for CH, then allowances,
   global individual-match zeroing or independently rounded scramble shares and team zeroing. Its ID-keyed
   `Overrides` value validates replacements and supports player removal/Reset; setup owns its lifetime.
+  `RoundSnapshot.isIndividualScoreEligible` excludes original scrambles (even solo sides or effective stroke
+  fallback) from individual handicap/stat inputs; history lists keep them (#323).
   Calculation inputs are pure values, independent of the persisted setup types and future UI adapters.
   Transient oversized scramble sides preview with zero calculated shares and no team result; inputs/overrides
   survive editing. Never trap while players move across sides; RoundSetup validates before tee off (#345).

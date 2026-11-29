@@ -115,7 +115,8 @@ final class HandicapManager {
         }
     }
 
-    /// Whether a batch touches what handicaps are made of. Other saves don't start a pass.
+    /// Whether a batch touches handicap inputs. RoundTeam-only writes never affect an individual index (#323);
+    /// a scramble completion may change Round, but eligible input comparison still recalculates nobody.
     nonisolated static func affectsHandicaps(_ batch: ModelChanges) -> Bool {
         !batch.only(Player.self).isEmpty || !batch.only(Round.self).isEmpty || !batch.only(RoundEntry.self).isEmpty
             || !batch.only(OutsideScore.self).isEmpty

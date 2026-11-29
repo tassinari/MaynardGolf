@@ -109,6 +109,10 @@ struct RoundSnapshot: Equatable, Hashable, Sendable, Identifiable {
 
     var isComplete: Bool { finishedAt != nil }
     var isScramble: Bool { effectiveFormat == .match && teamFormat == .scramble }
+    /// Individual index and performance stats exclude every original scramble, including solo sides and
+    /// rounds whose effective display format fell back after player deletion (MP-FMT-09, HC-CA-15, #323).
+    var isIndividualScoreEligible: Bool { teamFormat != .scramble }
+
     var sharedTee: Tee? {
         let tees = Set(entries.map(\.tee))
         return tees.count == 1 ? tees.first : nil

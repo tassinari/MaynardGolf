@@ -6,7 +6,7 @@
 import Foundation
 
 /// The Player card's Latest Scores graph (09-player-card §5, #251): the player's last 10 scores with the selected
-/// hole count, oldest first, from their completed Maynard rounds only (outside scores from the Handicap screen are
+/// hole count, oldest first, from their completed individual-ball Maynard rounds only (#323: no scrambles) (outside scores from the Handicap screen are
 /// left out, #285), with the average, the best and newest rounds, three gridlines and three date captions. Pure,
 /// 100 % unit coverage (PC-DT-02); the card only draws it.
 struct LatestScores: Equatable, Sendable {

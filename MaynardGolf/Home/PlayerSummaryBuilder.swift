@@ -47,7 +47,7 @@ struct HandicapChart: Equatable, Sendable {
 /// Player card's stats. 100 % unit coverage.
 enum PlayerSummaryBuilder {
     /// The player's stats from the rounds they're in (any order; unfinished and other players' rounds
-    /// are ignored). The rules are the Player card's (`PlayerCardStats`, PC-DT-03), so both agree.
+    /// and scramble rounds are ignored). The rules are the Player card's (`PlayerCardStats`, PC-DT-03), so both agree.
     static func stats(for player: PlayerSnapshot, rounds: [RoundSnapshot]) -> PlayerStats {
         let completed = PlayerCardStats.scores(for: player.id, in: rounds)
         let main = PlayerCardStats.defaultHoleCount(completed)

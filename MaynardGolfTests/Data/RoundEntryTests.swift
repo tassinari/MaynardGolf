@@ -12,7 +12,7 @@ import Testing
 @MainActor
 struct RoundEntryTests {
     private func card(_ holeCount: HoleCount = .nine, in context: ModelContext) throws -> RoundEntry {
-        let round = try Round.start(in: context, players: [ModelFixtures.player("Mark", in: context)],
+        let round = try ModelFixtures.start(in: context, players: [ModelFixtures.player("Mark", in: context)],
                                     holeCount: holeCount, tee: .white, startedAt: TestDates.teeOff)
         return round.sortedEntries[0]
     }

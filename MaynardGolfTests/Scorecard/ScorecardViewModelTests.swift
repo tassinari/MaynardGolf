@@ -24,10 +24,11 @@ private final class OneChangeRounds: RoundRepository {
         return try base.round(id: id)
     }
     func allRounds(offset: Int, limit: Int) throws -> [Round] { try base.allRounds(offset: offset, limit: limit) }
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
-        try base.create(players: players, holeCount: holeCount, tee: tee, weather: weather)
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round {
+        try base.create(setup: setup, weather: weather)
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws { try base.saveScore(strokes, hole: hole, for: entry) }
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws { try base.saveScore(strokes, hole: hole, for: team) }
     func setCurrentHole(_ hole: Int, for round: Round) throws { try base.setCurrentHole(hole, for: round) }
     func deletedRounds(offset: Int, limit: Int) throws -> [Round] { try base.deletedRounds(offset: offset, limit: limit) }
     func permanentlyDelete(id: UUID) throws { try base.permanentlyDelete(id: id) }

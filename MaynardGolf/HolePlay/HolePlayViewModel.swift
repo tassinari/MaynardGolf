@@ -541,7 +541,7 @@ final class HolePlayViewModel {
             let course = try courses.course(id: round.courseID)
             self.round = round
             holeCount = round.holeCount
-            tee = round.tee
+            tee = round.sortedEntries.first?.tee ?? .white
             holes = RoundHoleBuilder.holes(course: course, holeCount: round.holeCount)
             cards = round.sortedEntries.map { entry in
                 Card(id: entry.id, firstName: entry.player?.firstName ?? "",

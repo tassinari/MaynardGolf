@@ -217,7 +217,10 @@ final class NewRoundViewModel {
             let all = try playerRepository.allPlayers()
             let chosen = picked.compactMap { id in all.first { $0.id == id } }
             guard !chosen.isEmpty, chosen.count == picked.count else { throw MissingPlayer() }
-            let round = try rounds.create(players: chosen, holeCount: holes, tee: chosenTee, weather: snapshot)
+            let setup = try RoundSetup(players: chosen.map { player in
+                .init(id: player.id, tee: chosenTee, handicap: handicaps.handicap(for: player.id))
+            }, course: course, holeCount: holes)
+            let round = try rounds.create(setup: setup, weather: snapshot)
             settings.lastHoleCount = holes
             return round.id
         } catch {

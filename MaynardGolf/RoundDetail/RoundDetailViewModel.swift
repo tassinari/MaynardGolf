@@ -55,13 +55,13 @@ struct RoundDetailContent: Equatable, Sendable {
         if let duration = duration(of: round, locale: locale) { meta.append(duration) }
         let holes = RoundHoleBuilder.holes(course: course, holeCount: round.holeCount)
         let par = holes.reduce(0) { $0 + $1.par }
-        let yards = RoundHoleBuilder.yards(course: course, holeCount: round.holeCount, tee: round.tee)
+        let yards = RoundHoleBuilder.yards(course: course, holeCount: round.holeCount, tee: round.entries.first?.tee ?? .white)
         let teeLine = [
-            String(localized: "\(summary.teeName) tees", comment: "Round complete: the tee played, e.g. 'Blue tees'. Shown in caps."),
+            round.sharedTee == nil ? summary.teeName : String(localized: "\(summary.teeName) tees", comment: "Round complete: the tee played, e.g. 'Blue tees'. Shown in caps."),
             String(localized: "Par \(par)", comment: "Round detail: the round's par, e.g. 'Par 72'. Shown in caps."),
-            String(localized: "\(yards.formatted(.number.grouping(.automatic).locale(locale))) yds",
+            round.sharedTee == nil ? nil : String(localized: "\(yards.formatted(.number.grouping(.automatic).locale(locale))) yds",
                    comment: "Tee card: total yardage for the round, e.g. '3,013 yds'."),
-        ].joined(separator: " · ")
+        ].compactMap { $0 }.joined(separator: " · ")
         let scorecard = ScorecardModel(round: round, players: players, course: course)
         let hasEagle = scorecard.rows.contains { row in
             guard case .hole(_, let par, let scores, _) = row else { return false }

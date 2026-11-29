@@ -201,10 +201,11 @@ private final class AllRoundsTestRepository: RoundRepository {
     func rounds(for player: Player) throws -> [Round] { try base.rounds(for: player) }
     func allRounds(offset: Int, limit: Int) throws -> [Round] { readCount += 1; if failReads { throw Failure() }; if hideBeforeChange && !hasYielded { return [] }; return try base.allRounds(offset: offset, limit: limit) }
     func round(id: UUID) throws -> Round? { try base.round(id: id) }
-    func create(players: [Player], holeCount: HoleCount, tee: Tee, weather: WeatherSnapshot?) throws -> Round {
-        try base.create(players: players, holeCount: holeCount, tee: tee, weather: weather)
+    func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round {
+        try base.create(setup: setup, weather: weather)
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws { try base.saveScore(strokes, hole: hole, for: entry) }
+    func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws { try base.saveScore(strokes, hole: hole, for: team) }
     func setCurrentHole(_ hole: Int, for round: Round) throws { try base.setCurrentHole(hole, for: round) }
     func deletedRounds(offset: Int, limit: Int) throws -> [Round] { readCount += 1; if failReads { throw Failure() }; return try base.deletedRounds(offset: offset, limit: limit) }
     func permanentlyDelete(id: UUID) throws { if failDelete { throw Failure() }; try base.permanentlyDelete(id: id) }

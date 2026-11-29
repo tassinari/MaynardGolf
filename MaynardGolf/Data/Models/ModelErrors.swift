@@ -23,6 +23,8 @@ enum ScoreError: Error, Equatable, Sendable {
     case strokesOutOfRange(Int)
     /// The hole isn't in 1 … the round's hole count.
     case holeOutOfRange(Int)
+    /// Scramble scores belong to the side, never an individual entry.
+    case teamScoreRequired
 }
 
 /// Why a round couldn't be created or no longer holds its invariants (DM-RD-13).
@@ -37,4 +39,18 @@ enum RoundError: Error, Equatable, Sendable {
     case cardPositions
     /// An entry's strokes array isn't one element per hole.
     case strokesLength
+    /// Stroke has no sides; match needs two sides of 1…3 players.
+    case sides
+    /// Team format is required exactly when a match has a multi-player side.
+    case teamFormat
+    /// The whole-number allowance must be 0…100.
+    case allowance
+    /// The selected tee is unavailable in the supplied course.
+    case missingTee(Tee)
+    /// A selected player disappeared before persistence.
+    case missingPlayer(UUID)
+    /// Scramble requires one correctly sized card for each side.
+    case teams
+    /// Scramble entry scores must stay empty; only sides own scores.
+    case individualScoreInScramble
 }

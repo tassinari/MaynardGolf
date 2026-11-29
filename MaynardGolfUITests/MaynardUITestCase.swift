@@ -14,6 +14,7 @@ class MaynardUITestCase: XCTestCase {
     /// one to `HarnessUITests.testEverySeedLaunchesToItsData`.
     enum Seed: String {
         case freshInstall, onePlayer, twoPlayers, noRound, inProgress, twoInProgress, outOfOrder, fullHistory, marquee, twoPlayersMarquee, outsideScores
+        case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne, matchClosedEarly, matchHalved
     }
 
     /// `-uiTestAppearance` values; typed so a typo doesn't compile (and silently test the default).

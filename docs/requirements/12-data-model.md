@@ -56,16 +56,22 @@ The app stores three `@Model` types in one SwiftData store: **Player**, **Round*
 | DM-RD-01 | `id` | `UUID` = `UUID()` | Not unique-constrained (CloudKit). Active lookup and All rounds resolve the same oldest copy. Moving a round to Trash marks every stored copy of its id in one save; permanent deletion from Trash removes all trashed copies (DM-RL-02). |
 | DM-RD-02 | `courseID` | `String` = "MaynardGC" | Resolved through `CourseProvider`. |
 | DM-RD-03 | `holeCountRaw` | `Int` = 9 | `HoleCount` raw value (9 or 18), exposed as `holeCount`. Set at tee off and never changed (NR-HOL-07). |
-| DM-RD-04 | `teeRaw` | `String` = "white" | `Tee` raw value, exposed as `tee`. The tee every player in the round plays (NR-CTA-03). |
+| DM-RD-04 | `sharedTee` | `Tee?` (derived) | No stored round tee. Each entry owns its tee (MP-FMT-05). A shared label exists only when every entry agrees; otherwise show **Mixed tees** (caps where required) and omit ambiguous shared yardage. |
 | DM-RD-05 | `startedAt` | `Date` = `.now` | The tee time. Indexed. |
 | DM-RD-06 | `finishedAt` | `Date?` | Set **once**, when the last missing score of the round is saved (RC-BH-02). Nil = in progress. Unchanged by edit mode (HP-ED-04). Indexed. |
 | DM-RD-07 | `currentHole` | `Int` = 1 | 1…`holeCount`. Saved on every hole change, for resume (HP-NAV-04). |
 | DM-RD-08 | `weather` | `WeatherSnapshot?` | Captured at tee off; nil if WeatherKit failed (NR-CTA-04). |
 | DM-RD-09 | `entries` | `[RoundEntry]?` | `@Relationship(deleteRule: .cascade, inverse: \RoundEntry.round)`. 1–4 entries. |
-| DM-RD-10 | Computed | `holeCount`, `tee`, `isComplete`, `isInProgress`, `thru`, `duration`, `sortedEntries` | `isComplete` = `finishedAt != nil`; `isInProgress` = its opposite. `thru` = holes where every entry has a score. `duration` = `finishedAt − startedAt` or nil. `sortedEntries` = by `cardPosition`. |
+| DM-RD-10 | Computed | `holeCount`, `sharedTee`, `isComplete`, `isInProgress`, `thru`, `duration`, `sortedEntries` | `isComplete` = `finishedAt != nil`; `isInProgress` = its opposite. `thru` = holes scored on every authoritative `scoreRows` card: entries for individual balls, surviving team cards for original scrambles. Empty archived sides do not block progress. `duration` = `finishedAt − startedAt` or nil. `sortedEntries` = by `cardPosition`. |
 | DM-RD-11 | Queries | | Normal reads (in progress, completed, paged history, per-player rounds, recency and id lookup) exclude `deletedAt != nil`. In-progress and completed predicates also check `finishedAt` and sort newest played first. Trash has its own paged query. Handicaps, player stats, charts and Home ordering ignore trashed rounds. |
 | DM-RD-12 | `deletedAt` | `Date?` = nil, indexed | Nil is active. Every user-facing round delete or discard sets the injected clock’s date, preserving the round and its cards (#224). `isTrashed` is computed from this field; completion remains solely `finishedAt`. The timestamp is synced as round data and copied into RoundSnapshot. Only Deleted rounds exposes these records. Restore (#239) clears `deletedAt` for all trashed copies of the logical id in one save; scores, completion and other fields stay intact. |
-| DM-RD-13 | Invariant | | Active rounds have 1–4 entries with distinct positions 0…n−1, distinct players and one score slot per hole. A trashed round may have zero entries after its final player is deleted. `Round.start` creates active rounds; `validateInvariants()` checks these rules. |
+| DM-RD-13 | Start / validation | `RoundSetup` | Pure validated input: 1–4 distinct player IDs; stroke has no sides/team format; match has two sides of 1–3, and a team format exactly when a side has 2+. Resolve all players before insertion. Freeze own tees, card order, handicap calculations/overrides and reference side; later index/marquee changes do not alter the round. Typed `RoundError`s reject invalid setup. |
+| DM-RD-14 | `formatRaw` | `String` = "stroke" | `RoundFormat.stroke / match`; unknown raw values read as stroke. |
+| DM-RD-15 | `teamFormatRaw` | `String?` | `TeamFormat.bestBall / scramble`; nil for stroke or an initial 1v1. Frozen after tee off. |
+| DM-RD-16 | Handicap policy | `usesHandicaps = false`, `allowancePercent = 85` | Frozen setup values; scramble uses fixed shares, not allowance (MP-HC). |
+| DM-RD-17 | `referenceSide` | `Int?` | Marquee player's side at tee off when included, else first card's side; nil for stroke. |
+| DM-RD-18 | `teams` | `[RoundTeam]?` | Optional cascade relationship, inverse `RoundTeam.round`. Exactly two for scramble (a solo side included), none otherwise. |
+| DM-RD-19 | Effective format | derived | With a missing side after deletion, `effectiveFormat` is stroke, but `usesTeamCards` still follows the frozen `format == match && teamFormat == scramble`. The surviving side’s original team card is exposed as one stroke-style score row. Both original team cards and all handicap inputs remain stored; an empty side is not displayed. `isScramble` controls match scoring only, never storage ownership. |
 
 ### 3.3 RoundEntry (one player's card in one round)
 | ID | Property | Type | Rule |
@@ -77,6 +83,13 @@ The app stores three `@Model` types in one SwiftData store: **Player**, **Round*
 | DM-RE-05 | `strokes` | `[Int?]` = [] | One element per hole, `holeCount` long, created all nil at tee off. `strokes[hole − 1]` is that hole's score; nil = not played yet. |
 | DM-RE-06 | Mutation | `setStrokes(_:forHole:at:)` | The only write path. Validates 1…12 and the hole range and throws `ScoreError` otherwise, changing nothing. Reassigns the array so SwiftData records the change. If it filled the round's last missing score, the round's `finishedAt` becomes `at` (DM-RD-06); `at` defaults to now and is injected in tests. |
 | DM-RE-07 | Computed | `strokes(forHole:)`, `grossTotal`, `toPar(pars:)`, `isComplete`, `front`, `back` | Totals count **scored holes only**; `toPar(pars:)` is against the par of those holes (HP-DT-04), with `pars[hole − 1]` coming from the course data through `RoundHoleBuilder` (#16). `front` / `back` = holes 1–9 / 10–18 (`back` is nil for a 9-hole round). |
+| DM-RE-08 | `teeRaw` | `String` = "white" | Own tee; unknown raw values read as white. |
+| DM-RE-09 | `side` | `Int?` | Match side 0/1; nil in stroke. |
+| DM-RE-10 | `handicapIndexUsed`, `handicapSourceRaw` | `Double?`, `String` = "none" | Frozen input and manager provenance; unknown sources read as none in snapshots. |
+| DM-RE-11 | `courseHandicap` | `Int?` | Shared MP-HC calculation, absent with no index. |
+| DM-RE-12 | `handicapStrokes` | `Int?` | Playing strokes in stroke, zeroed strokes in individual match, nil while off or when scramble team owns scores. |
+| DM-RE-13 | Override flags | `strokesOverridden = false`, `indexOverridden = false` | Freeze the round-local override kind; never change the player's stored index. |
+| DM-RE-14 | Scramble entry | scores all nil | Ownership never changes after tee off: individual writes always throw `ScoreError.teamScoreRequired` on an original scramble, even after effective stroke fallback. Entries remain all nil; team cards own gross scores forever. Never copy team scores onto surviving entries. Team-card/empty-entry invariants still apply after fallback, including in Trash. |
 
 ### 3.4 OutsideCourse (a course other than Maynard, #252)
 Entered by the user in Add course (19-handicap-screen) so scores played there count toward the handicap. Shared by every player. The pure rules are `OutsideScoreRules` (100 %); a refusal throws `OutsideScoreError`, which screens map to messages.
@@ -107,6 +120,13 @@ A gross total only: no hole-by-hole card. Its course is one tee, so the rating a
 | DM-OS-09 | Delete | | `delete(_:)` removes the score permanently in one save: there's no Trash for outside scores (no round to restore). |
 | DM-OS-10 | Repository | `OutsideScoreRepository` | Protocol on `AppDependencies.outsideScores` with a SwiftData implementation on the main context: `courses()`, `addCourse(name:teeName:courseRating:slope:)`, `deleteCourse(_:)`, `scores(for:)`, `addScore(for:course:gross:holeCount:playedOn:)`, `delete(_:)`, `changes()`. Every write validates first and rolls back with `discardChanges()` on a failed save (DM-SC-06); `-uiTestFailPersistence` fails its saves too. Inserts and deletes reach observers on the shared change stream (DM-SC-09). |
 
+### 3.6 RoundTeam (scramble side)
+| ID | Property / rule |
+|----|-----------------|
+| DM-TM-01 | Defaulted `id: UUID`, `side: Int = 0`, optional `round: Round?`, and optional already-zeroed `handicapStrokes: Int?`. One card for every scramble side, including a side of one. |
+| DM-TM-02 | `strokes: [Int?]` is created with one nil per hole. Snapshots preserve gaps; no derived match result is stored. |
+| DM-TM-03 | `setStrokes(_:forHole:at:)` accepts 1…12 on an existing hole, changes nothing on error, reassigns the array for tracking, and completes the parent once all side cards are complete. `thru` counts holes scored by both sides while both survive, or by the surviving side after fallback. Repository writes honor Trash and atomic save/rollback rules. |
+
 ## 4. Values and enums stored in models
 | ID | Type | Fields / cases | Rule |
 |----|------|----------------|------|
@@ -120,9 +140,11 @@ A gross total only: no hole-by-hole card. Its course is one tee, so the rating a
 ## 5. Snapshots (Sendable, never stored)
 | ID | Requirement |
 |----|-------------|
-| DM-SN-01 | `PlayerSnapshot` (id, names, color, photo data, starting index, `isMarquee`) and `RoundSnapshot` (id, hole count, tee, dates including `deletedAt`, weather, entries with player id, card position and strokes) are plain Sendable structs made from models. Consumers exclude trashed snapshots from player statistics and handicaps. |
+| DM-SN-01 | `PlayerSnapshot` (id, names, color, photo data, starting index, `isMarquee`) and `RoundSnapshot` (id, hole count, derived shared tee, dates including `deletedAt`, weather, entries with player id, card position and strokes) are plain Sendable structs made from models. Consumers exclude trashed snapshots from player statistics and handicaps. |
 | DM-SN-02 | They're what crosses actors: handicap calculation, the PDF renderer, previews and the background store all work on snapshots (DM-SC-07). |
 | DM-SN-03 | `OutsideCourseSnapshot` (id, name, rating, slope, `createdAt`) and `OutsideScoreSnapshot` (id, player id, course id or nil, the copied course name / rating / slope, gross, hole count, `playedOn`, `createdAt`) are the outside models' Sendable copies (#252); handicap calculation reads the score snapshots (18-handicap). |
+| DM-SN-04 | `RoundSnapshot` carries format, effective format, team format, handicap policy, frozen reference side and ordered `TeamSnapshot`s. Each entry carries its own tee, side, frozen index/provenance, CH, effective strokes and override flags. `TeamSnapshot` carries id, side, gross array and effective handicap. All are immutable Sendable/Hashable values. |
+| DM-SN-05 | `RoundSnapshot.usesTeamCards` retains frozen score ownership. `scoreRows` is a pure projection of entry cards for stroke/best ball, or one team card per surviving scramble side. Rows carry id, side, player IDs in card order, gross scores and frozen handicap strokes. Empty sides are omitted without deleting their stored cards. The data layer uses this projection for progress/completion. Screen stories under #317 will consume these rows for side-cell labels, Home summaries, scorecards and PDF; their current entry-based layouts are not claimed as final scramble output. |
 
 ## 6. Bundled course data (read-only, not SwiftData)
 | ID | Requirement |
@@ -138,8 +160,8 @@ A gross total only: no hole-by-hole card. Its course is one tee, so the rating a
 | ID | Requirement |
 |----|-------------|
 | DM-RL-01 | Player 1 → 0..* RoundEntry, **cascade**. Active Round 1 → 1..4 RoundEntry; a trashed round may have zero after player deletion. Round → RoundEntry retains its cascade relationship for permanent removal. |
-| DM-RL-02 | Every normal round delete (All rounds, Home discard, or an orphan after player deletion) moves the record to Trash. `RoundRepository.delete` stamps all stored copies of a logical id atomically and keeps their scores. Only confirmed Deleted rounds actions physically remove records: a swipe purges all trashed copies of one id; the top-right action purges all of Trash in one save. Active records and players are protected. Purging deletes entries explicitly before the round so SwiftData can roll back safely (X-11); a failed move, restore or purge rolls back the entire operation. Restore validates every trashed copy before changing any deletion timestamp; an empty orphan from player deletion cannot be restored to an invalid active round. Deleted records cannot be resumed, edited or shared by normal id routes. |
-| DM-RL-03 | Deleting a player removes their cards. A round left with no cards moves to Trash in the same save; shared rounds retain the other players with positions re-packed. An already trashed round keeps its deletion date. PlayerRepository supplies its clock to ModelDeletion and rolls the whole operation back on failure. |
+| DM-RL-02 | Every normal round delete (All rounds, Home discard, or an orphan after player deletion) moves the record to Trash. `RoundRepository.delete` stamps all stored copies of a logical id atomically and keeps their scores. Only confirmed Deleted rounds actions physically remove records: a swipe purges all trashed copies of one id; the top-right action purges all of Trash in one save. Active records and players are protected. Purging deletes entries explicitly before the round so SwiftData can roll back safely (X-11); a failed move, restore or purge rolls back the entire operation. Restore validates every trashed copy before changing any deletion timestamp; an empty orphan from player deletion cannot be restored to an invalid active round. Deleted records cannot be resumed, edited or shared by normal id routes. RoundTeam children are deleted explicitly with entries before the round, so rollback never relies on cascades. |
+| DM-RL-03 | Deleting a player removes their cards. A round left with no cards moves to Trash in the same save; shared rounds retain the other players with positions re-packed. An already trashed round keeps its deletion date. PlayerRepository supplies its clock to ModelDeletion and rolls the whole operation back on failure. Match format stays frozen; if either side loses its last player, effective display/scoring becomes stroke. A fallen-back scramble exposes only its surviving side’s team card as a stroke-style row; the emptied side’s card stays stored, never copied onto entries. Both sides surviving keeps match play. |
 | DM-RL-04 | Deleting a player in an **active** round in progress is refused (`PlayerError.inRoundInProgress`). A trashed unfinished round does not block player deletion (AL-LS-06, AP-ED-07). |
 | DM-RL-05 | A player's photo lives in the model (`photoData`), so it's deleted with the player; there are no photo files to clean up. |
 | DM-RL-06 | Player 1 → 0..* OutsideScore, **cascade**: deleting a player deletes their outside scores, explicitly in `ModelDeletion` (rolling back a cascaded delete crashes SwiftData). OutsideCourse 1 → 0..* OutsideScore, **nullify**: a score outlives its course with its copied values (DM-OS-06). |
@@ -229,3 +251,5 @@ Trash regression tests (#224) cover completed/unfinished records, duplicate ids,
 ## 10. Definition of done (this story)
 - All DM-TS tests pass in CI on iOS 26 with Swift 6 strict concurrency; data-layer coverage ≥ 90 %, pure code (values, enums, snapshots, builders) 100 %.
 - `data-model.drawio` is updated in the same PR if any property, relationship or delete rule changes.
+
+#319 fixtures: `strokeNet`, `matchSingles`, `matchTwoVsOne`, `matchBestBall`, `matchScramble`, `matchScrambleThreeVsOne`, `matchClosedEarly`, `matchHalved` are available through LaunchArguments and matching Home previews. The closed-early seed has five reference-side wins over nine holes; the halved seed has nine equal holes. Unit tests exercise every seed; no full UI suite is required for this implementation run.

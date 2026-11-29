@@ -74,4 +74,24 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 `newRound.cancel`, `newRound.format.{stroke|match}`, `newRound.slot.{0…3}`, `.tee`, `.tee.{tee}`, `.handle`, `.remove`, `newRound.side.{a|b}`, `.add`, `newRound.vs`, `newRound.teamFormat.{bestBall|scramble}`, `newRound.holes` (segments `.0`/`.1`), `newRound.teeOff`, `newRound.saveError.ok`, `newRound.error`, `newRound.error.retry`.
 
 ## 9. Implementation slices
-#325 supplies pure slots and RoundSetup construction. #326 supplies the Fairway C screen, independent tee menus, swipe/context removal and drag handles with row/side drop destinations; the picker fills the originating position or side. #327 supplies the full pushed all-players picker with search, exact-ID creation and repository error/retry states (AP-PP). Handicap controls follow in their own story.
+#325 supplies pure slots and RoundSetup construction. #326 supplies the Fairway C screen, independent tee menus, swipe/context removal and drag handles with row/side drop destinations; the picker fills the originating position or side. #327 supplies the full pushed all-players picker with search, exact-ID creation and repository error/retry states (AP-PP). Handicap section and override controls are delivered by #329–#331.
+
+
+## 10. Handicap (#328)
+| ID | Requirement |
+|----|-------------|
+| NR-HC-01 | Handicap follows Holes. The switch defaults to `lastUsesHandicaps`, first time off. Off hides all allowance, table, caption and override controls. Pending overrides remain local but do not affect saved handicap inputs while off. |
+| NR-HC-02 | All numbers come from `PlayingHandicaps`. Stroke columns: Name, HCP, Strokes. Individual match (1v1/best ball): Name, HCP, Strokes, Zeroed. Scramble: one table per side, Name with HCP caption, Strokes/share, Team, Zeroed; side totals appear once. |
+| NR-HC-03 | Allowance is a 0–100 whole percentage, default `lastAllowance` (first time 85). The slider snaps to 85 within ±3 percentage points, with one injected selection haptic on entering the detent. Invalid/nonfinite input is ignored; endpoints clamp to the valid range. |
+| NR-HC-04 | Stroke and individual match show the allowance. Scramble hides it and retains the preference without applying it. |
+| NR-HC-05 | Scramble side captions: Full handicap (one); Team handicap = 35% low + 15% high (two); Team handicap = 20% low + 15% middle + 10% high (three). Rows preserve side/card order; shared arithmetic ranks/rounds shares and sums/zeroes teams. |
+| NR-HC-06 | Indexes come only from HandicapManager or round-local index overrides. Missing indexes display — and calculated strokes 0; show Players without an index get no strokes. Use Override to set them. Any active override wins in every corresponding setup column/caption. |
+| NR-HC-07 | Remember the switch and allowance only after a successful Tee off. Cancel/save failure remembers neither. Format changes, hidden allowance and switch off preserve pending local choices; overrides never persist into the next setup. |
+| NR-HC-08 | Tee off freezes current manager inputs, own tees, holes, format, allowance and active overrides before waiting for weather. RoundSetup persists index/source, CH, effective player or team strokes and override flags. With handicaps off pass no overrides and save no effective strokes/override flags. Later index changes cannot alter the frozen round. |
+| NR-HC-09 | Rows recompute on index, tee, holes, side/order, format, team format, allowance or override changes. Removing/deleting a selected player drops their override; a later re-add starts calculated. Override/allowance writes are refused while Tee off saves. |
+
+## 11. Override state
+| ID | Requirement |
+|----|-------------|
+| NR-OV-01 | One pending override per selected player: strokes −10…54 or index −10.0…54.0 at one decimal. Either kind replaces the other; invalid values preserve the previous valid override. They never mutate Player or HandicapManager. |
+| NR-OV-02 | Reset clears every override. Closing/reopening the sheet retains overrides; tee, holes, sides, allowance and format changes retain them, and PlayerSlots membership removal clears them. The sheet UI is delivered by #331. |

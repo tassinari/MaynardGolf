@@ -70,6 +70,9 @@ struct RoundMatchModelTests {
         #expect(snapshot.format == .match && snapshot.effectiveFormat == .match && snapshot.teamFormat == team)
         #expect(snapshot.usesHandicaps && snapshot.allowancePercent == 100 && snapshot.referenceSide == 1)
         #expect(snapshot.isScramble == (team == .scramble))
+        #expect(snapshot.usesTeamCards == (team == .scramble))
+        #expect(snapshot.scoreRows.map(\.handicapStrokes) == (team == .scramble ? snapshot.teams.map(\.handicapStrokes) : snapshot.entries.map(\.handicapStrokes)))
+        #expect(snapshot.scoreRows.flatMap(\.playerIDs).count == p.count)
         #expect(snapshot.entries.map(\.tee) == [.blue, .red, .blue])
         #expect(snapshot.sharedTee == nil && snapshot.teeName == "Mixed tees")
         #expect(snapshot.entries[0].strokesOverridden && snapshot.entries[1].indexOverridden)
@@ -123,18 +126,74 @@ struct RoundMatchModelTests {
         #expect(try context.fetchCount(FetchDescriptor<RoundEntry>()) == 0)
     }
 
-    @Test(arguments: [[0, 0, 1, 1], [0, 1]])
-    func deletingAPlayerFallsBackOnlyWhenASideBecomesEmpty(sides: [Int]) throws {
+    @Test(arguments: [
+        ([0, 0, 1, 1], TeamFormat?.some(.bestBall), 0), ([0, 1], nil, 0),
+        ([0, 0, 0, 1], .scramble, 3), ([1, 0, 0, 0], .scramble, 0),
+    ])
+    func deletingAPlayerFallsBackOnlyWhenASideBecomesEmpty(sides: [Int], teamFormat: TeamFormat?, deletedPosition: Int) throws {
         let context = try makeInMemoryContext()
         let setup = try RoundSetup(players: inputs(sides.map(Optional.some), in: context), course: course,
-                                  format: .match, teamFormat: sides.count > 2 ? .bestBall : nil)
-        let round = try Round.start(in: context, setup: setup)
-        for entry in round.sortedEntries { for hole in 1...9 { try entry.setStrokes(4, forHole: hole) } }
-        let player = try #require(round.sortedEntries.first?.player)
+                                  format: .match, teamFormat: teamFormat)
+        let round = try Round.start(in: context, setup: setup, startedAt: TestDates.teeOff)
+        if round.usesTeamCards {
+            for team in round.sortedTeams { for hole in 1...9 { try team.setStrokes(4 + team.side, forHole: hole, at: TestDates.minutes(100)) } }
+        } else {
+            for entry in round.sortedEntries { for hole in 1...9 { try entry.setStrokes(4, forHole: hole, at: TestDates.minutes(100)) } }
+        }
+        let storedTeams = round.sortedTeams.map(TeamSnapshot.init), finishedAt = round.finishedAt
+        let player = try #require(round.sortedEntries[deletedPosition].player)
         try ModelDeletion.apply(player, in: context, at: TestDates.teeOff)
         try context.save()
-        #expect(RoundSnapshot(round).effectiveFormat == (sides.count == 2 ? .stroke : .match))
+        let snapshot = RoundSnapshot(round)
+        #expect(snapshot.effectiveFormat == (teamFormat == .bestBall ? .match : .stroke))
         #expect(round.format == .match && round.sortedEntries.count == sides.count - 1)
+        #expect(round.thru == 9)
+        try round.validateInvariants()
+        round.completeIfFinished(at: TestDates.minutes(200))
+        #expect(round.finishedAt == finishedAt)
+        if teamFormat == .scramble {
+            #expect(round.usesTeamCards && snapshot.usesTeamCards && !round.isScramble && !snapshot.isScramble)
+            #expect(round.sortedTeams.map(TeamSnapshot.init) == storedTeams)
+            let survivingSide = try #require(round.sortedEntries.first?.side)
+            let team = try #require(round.sortedTeams.first { $0.side == survivingSide })
+            #expect(snapshot.scoreRows.count == 1)
+            let row = try #require(snapshot.scoreRows.first)
+            #expect(row.id == team.id && row.side == survivingSide && row.strokes == team.strokes)
+            #expect(row.playerIDs == round.sortedEntries.compactMap { $0.player?.id })
+            for entry in round.sortedEntries {
+                #expect(throws: ScoreError.teamScoreRequired) { try entry.setStrokes(6, forHole: 1) }
+                #expect(entry.strokes.allSatisfy { $0 == nil })
+            }
+            let teams = round.sortedTeams
+            round.teams = [team]
+            #expect(throws: RoundError.teams) { try round.validateInvariants() }
+            round.teams = teams
+            // A corrupt/imported individual score is still rejected by storage invariants after fallback.
+            let rogue = RoundEntry(cardPosition: 0, holeCount: .nine)
+            try rogue.setStrokes(4, forHole: 1)
+            context.insert(rogue)
+            rogue.player = round.sortedEntries[0].player
+            rogue.round = round
+            #expect(throws: RoundError.individualScoreInScramble) { try round.validateInvariants() }
+        } else {
+            #expect(!round.usesTeamCards && !snapshot.usesTeamCards)
+            #expect(snapshot.scoreRows.map(\.id) == snapshot.entries.map(\.id))
+        }
+    }
+
+    @Test func survivingTeamRowsDetermineProgressAndCompletion() throws {
+        let context = try makeInMemoryContext()
+        let setup = try RoundSetup(players: inputs([0, 0, 0, 1], in: context), course: course, format: .match, teamFormat: .scramble)
+        let round = try Round.start(in: context, setup: setup, startedAt: TestDates.teeOff)
+        for hole in 1...9 { try round.sortedTeams[0].setStrokes(4, forHole: hole, at: TestDates.minutes(100)) }
+        try round.sortedTeams[1].setStrokes(5, forHole: 1, at: TestDates.minutes(100))
+        #expect(round.thru == 1 && !round.isComplete)
+        // In-progress player deletion is allowed only in Trash; stored empty-side scores remain intact.
+        round.deletedAt = TestDates.minutes(110)
+        try ModelDeletion.apply(try #require(round.sortedEntries.last?.player), in: context, at: TestDates.minutes(120))
+        #expect(round.thru == 9 && round.sortedTeams[1].strokes[1] == nil)
+        round.completeIfFinished(at: TestDates.minutes(130))
+        #expect(round.finishedAt == TestDates.minutes(130))
         try round.validateInvariants()
     }
 

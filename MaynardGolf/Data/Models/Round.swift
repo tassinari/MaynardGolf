@@ -97,12 +97,15 @@ extension MaynardSchemaV1 {
         var holeCount: HoleCount { HoleCount(storedValue: holeCountRaw) }
         var format: RoundFormat { RoundFormat(storedValue: formatRaw) }
         var teamFormat: TeamFormat? { teamFormatRaw.flatMap(TeamFormat.init(rawValue:)) }
-        /// Losing an entire side after player deletion degrades display/scoring to individual stroke (MP-FMT-02).
+        /// Losing a side degrades match display/scoring to stroke; ownership stays frozen (DM-RD-19).
         var effectiveFormat: RoundFormat {
             format == .match && !(entries ?? []).contains(where: { $0.side == 0 && $0.player != nil }) ? .stroke :
             format == .match && !(entries ?? []).contains(where: { $0.side == 1 && $0.player != nil }) ? .stroke : format
         }
-        var isScramble: Bool { effectiveFormat == .match && teamFormat == .scramble }
+        /// Fixed at tee off: scramble gross scores belong to teams forever (DM-RE-14, DM-TM).
+        var usesTeamCards: Bool { format == .match && teamFormat == .scramble }
+        /// Match scoring uses scramble rules only while both sides survive (DM-RD-19).
+        var isScramble: Bool { usesTeamCards && effectiveFormat == .match }
         var sortedTeams: [RoundTeam] { (teams ?? []).sorted { $0.side < $1.side } }
         var sharedTee: Tee? {
             let tees = Set((entries ?? []).map(\.tee))
@@ -115,9 +118,9 @@ extension MaynardSchemaV1 {
         /// The opposite of `isComplete` (DM-RD-10).
         var isInProgress: Bool { finishedAt == nil }
 
-        /// How many holes every player has a score on (DM-RD-10).
+        /// Holes scored on every surviving score row, retaining team ownership after fallback (DM-RD-10/19).
         var thru: Int {
-            let scores = isScramble ? sortedTeams.map(\.strokes) : sortedEntries.map(\.strokes)
+            let scores = RoundSnapshot(self).scoreRows.map(\.strokes)
             guard !scores.isEmpty else { return 0 }
             return (0..<holeCount.rawValue).filter { hole in scores.allSatisfy { $0.indices.contains(hole) && $0[hole] != nil } }.count
         }
@@ -139,6 +142,11 @@ extension MaynardSchemaV1 {
         /// Checks DM-RD-13: 1–4 cards, distinct players, card positions 0 … n−1, and one stroke slot per hole.
         func validateInvariants() throws {
             let cards = entries ?? []
+            if usesTeamCards {
+                guard sortedTeams.map(\.side) == [0, 1] else { throw RoundError.teams }
+                guard sortedTeams.allSatisfy({ $0.strokes.count == holeCount.rawValue }) else { throw RoundError.strokesLength }
+                guard cards.allSatisfy({ $0.strokes.allSatisfy { $0 == nil } }) else { throw RoundError.individualScoreInScramble }
+            }
             if isTrashed && cards.isEmpty { return }
             guard (1...4).contains(cards.count) else { throw RoundError.playerCount(cards.count) }
             let players = cards.compactMap { $0.player?.persistentModelID }
@@ -151,11 +159,6 @@ extension MaynardSchemaV1 {
                       (1...3).contains(cards.filter { $0.side == 1 }.count) else { throw RoundError.sides }
                 // A team format remains frozen after deletion even when only 1v1 survives.
                 guard teamFormat != nil || cards.count == 2 else { throw RoundError.teamFormat }
-            }
-            if isScramble {
-                guard sortedTeams.map(\.side) == [0, 1] else { throw RoundError.teams }
-                guard sortedTeams.allSatisfy({ $0.strokes.count == holeCount.rawValue }) else { throw RoundError.strokesLength }
-                guard cards.allSatisfy({ $0.strokes.allSatisfy { $0 == nil } }) else { throw RoundError.individualScoreInScramble }
             }
         }
 

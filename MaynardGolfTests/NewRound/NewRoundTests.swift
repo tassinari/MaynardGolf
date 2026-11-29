@@ -317,6 +317,9 @@ struct NewRoundViewModelTests {
         m.remove(p[1].id)
         #expect(m.slots.players.first { $0.id == p[0].id }?.tee == .red)
         #expect(m.selection.count == 2)
+        #expect(!m.drop("not-a-player-id"))
+        #expect(m.drop(p[0].id.uuidString, on: p[2].id, after: true, side: 1))
+        #expect(m.slots.players.last?.id == p[0].id)
     }
 
     /// NR-CTA-04: failing or slow weather doesn't block Tee off; the round has no weather.

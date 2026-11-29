@@ -33,7 +33,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-FMT-01 | Format is Stroke / Match, the first section. Stroke has four positions; Match groups the positions by side A then B around VS. |
 | NR-FMT-02 | Default is the last successfully started format (`SettingsStore.lastFormat`), first time Stroke. Unsaved/cancelled changes are not remembered. |
 | NR-FMT-03 | Stroke → Match splits selected players in card order: one on A; two 1v1; three first two vs third; four 2v2. Match → Stroke preserves A then B and every player's tee. |
-| NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. |
+| NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. Row drops insert before the target in its upper half and after it in its lower half, so a direct downward drag reaches the final slot. Card padding and empty Add player rows append to the destination card/side, with the same side limits. |
 | NR-TM-02 | Best ball / Scramble is offered only in Match with more than two players. Remember the last successful choice (`lastTeamFormat`), first time Best ball. Hidden means no team format in RoundSetup; the remembered choice remains available when a team grows. |
 | NR-TEE-01 | Tees belong to each filled player slot; there is no round-wide Tees grid. |
 | NR-TEE-02 | Each filled slot has a tee pill/menu listing the course's available tees. |

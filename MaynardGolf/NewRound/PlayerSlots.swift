@@ -86,6 +86,19 @@ struct PlayerSlots: Equatable, Sendable {
         return true
     }
 
+    /// Resolves a row's upper/lower half to a final insertion point, excluding the dragged card first.
+    /// A nil target appends to a card/empty-row drop target; move still enforces side limits (NR-PLY/TM).
+    @discardableResult
+    mutating func drop(_ id: UUID, on target: UUID? = nil, after: Bool = false, side: Int? = nil) -> Bool {
+        let remaining = players.filter { $0.id != id && $0.side == side }
+        let insertion: Int
+        if let target {
+            guard let index = remaining.firstIndex(where: { $0.id == target }) else { return false }
+            insertion = index + (after ? 1 : 0)
+        } else { insertion = remaining.count }
+        return move(id, to: insertion, side: side)
+    }
+
     private mutating func replace(_ players: [Player]) {
         positions = players.map(Optional.some) + Array(repeating: nil, count: 4 - players.count)
     }

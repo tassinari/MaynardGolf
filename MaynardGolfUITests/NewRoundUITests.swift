@@ -21,6 +21,17 @@ final class NewRoundUITests: MaynardUITestCase {
             .matching(NSPredicate(format: "identifier ENDSWITH %@", ".handle")).count
     }
 
+    /// A lower-half drop can move the first player directly into the final stroke position (#350).
+    func testStrokeDragFromFirstToLastSlot() {
+        open()
+        for slot in 0..<4 { fill(slot) }
+        let firstTeeLabel = element("newRound.slot.0.tee").label
+        let target = element("newRound.slot.3").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+        element("newRound.slot.0.handle").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.8, thenDragTo: target)
+        XCTAssertEqual(element("newRound.slot.3.tee").label, firstTeeLabel)
+    }
+
     func testMatchDragAndRefusedEmptySide() {
         open()
         for slot in 0..<4 { fill(slot) }

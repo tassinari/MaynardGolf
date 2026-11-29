@@ -72,4 +72,30 @@ struct PlayerSlotsTests {
         #expect({ !slots.move(ids[1], to: 0, side: 0) }())
         #expect({ slots.move(ids[1], to: 2) }())
     }
+    @Test(arguments: [false, true])
+    func rowDropsReachBothEdgesAndAppend(match: Bool) {
+        let ids = (0..<4).map { _ in UUID() }
+        var slots = PlayerSlots()
+        for (index, id) in ids.enumerated() { _ = slots.add(id, tee: .blue, to: .slot(index)) }
+        if match { slots.setFormat(.match); _ = slots.move(ids[1], to: 0, side: 1) }
+        let side: Int? = match ? 1 : nil
+        let first = match ? ids[1] : ids[0]
+        #expect({ slots.drop(first, on: ids[3], after: true, side: side) }())
+        #expect(slots.players.last?.id == first)
+        #expect({ slots.drop(first, on: ids[2], after: false, side: side) }())
+        let order = slots.players.filter { $0.side == side }.map(\.id)
+        #expect(order.firstIndex(of: first)! < order.firstIndex(of: ids[2])!)
+        #expect({ slots.drop(first, side: side) }())
+        #expect(slots.players.last?.id == first && slots.players.allSatisfy { $0.tee == .blue })
+        let before = slots
+        #expect({ !slots.drop(first, on: first, after: true, side: side) && slots == before }())
+        #expect({ !slots.drop(first, on: UUID(), side: side) && slots == before }())
+        if match {
+            #expect({ !slots.drop(ids[0], side: 1) && slots == before }())
+        }
+        slots.remove(ids[2])
+        #expect({ slots.drop(ids[3], side: side) }())
+        #expect(slots.players.last?.id == ids[3])
+    }
+
 }

@@ -17,6 +17,7 @@ struct NewRoundSlotsView: View {
                         else { add(.slot(index), identifier: "newRound.slot.\(index)") }
                     }
                 }
+                .modifier(NewRoundDropTarget(model: model))
             } else {
                 side(0)
                 HStack {
@@ -46,26 +47,19 @@ struct NewRoundSlotsView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("newRound.side.\(side == 0 ? "a" : "b")")
-        .dropDestination(for: String.self) { items, _ in
-            guard let value = items.first, let id = UUID(uuidString: value) else { return }
-            let last = players.filter { $0.id != id }.count
-            withAnimation { _ = model.move(id, to: last, side: side) }
-        }
+        .modifier(NewRoundDropTarget(model: model, side: side))
     }
 
     private func row(_ card: PlayerSlots.Player) -> some View {
         let index = model.slots.positions.firstIndex { $0?.id == card.id } ?? 0
         return NewRoundSlotRow(model: model, card: card, index: index)
-            .dropDestination(for: String.self) { items, _ in
-                guard let value = items.first, let id = UUID(uuidString: value) else { return }
-                let sidePlayers = model.slots.players.filter { $0.side == card.side && $0.id != id }
-                let offset = sidePlayers.firstIndex { $0.id == card.id } ?? sidePlayers.count
-                withAnimation { _ = model.move(id, to: offset, side: card.side) }
-            }
+            .modifier(NewRoundDropTarget(model: model, target: card.id, side: card.side))
+            .id(card.id)
     }
 
     private func add(_ destination: PlayerSlots.Destination, identifier: String) -> some View {
-        Button { pick(destination) } label: {
+        let side: Int? = if case .side(let value) = destination { value } else { nil }
+        return Button { pick(destination) } label: {
             HStack(spacing: DSSpacing.m) {
                 Image(systemName: "plus").frame(width: 40, height: 40)
                     .overlay(Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [4])))
@@ -75,5 +69,6 @@ struct NewRoundSlotsView: View {
             .foregroundStyle(Color.ds.primaryAction).padding(.vertical, DSSpacing.m).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityIdentifier(identifier)
+        .modifier(NewRoundDropTarget(model: model, side: side))
     }
 }

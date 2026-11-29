@@ -1,0 +1,31 @@
+{
+  "total": 1,
+  "count": 1,
+  "offset": 0,
+  "courses": [
+    {
+      "slug": "pine-valley-golf-club-us",
+      "name": "Pine Valley Golf Club",
+      "url": "https://www.golfcore.org/courses/pine-valley-golf-club-us/",
+      "app_url": "https://www.golfcore.app/courses/pine-valley-golf-club-us?ref=golfcore.org",
+      "city": "Pine Valley",
+      "region": "New Jersey",
+      "country": "us",
+      "lat": 39.792023,
+      "lng": -74.972229,
+      "hole_count": 18,
+      "par_total": 70,
+      "architect": "George Crump, Harry Colt",
+      "year_built": 1918,
+      "native_name": null,
+      "coverage": {
+        "contours": true,
+        "traced": true,
+        "scorecard": true,
+        "rated": true,
+        "wind": true
+      },
+      "miles": 0.4
+    }
+  ]
+}

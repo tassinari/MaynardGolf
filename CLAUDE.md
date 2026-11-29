@@ -152,6 +152,11 @@ This is the required architecture for all v2 code.
   `CourseDirectory.tsv.deflate` off the main actor; `StaticCourseDirectory` with `CourseDirectoryEntry.fixtures` for
   tests and previews). The resource is written by `tools/make-course-directory.py` from the OpenGolf release it pins
   (ODbL); refresh it **before every release** (`tools/README-course-directory.md`); the app never downloads it.
+  The rating lookup is here too (#299): `CourseRatingProviding` on `AppDependencies.courseRatings`, the pure
+  `GolfCoreResponse` (JSON, URLs, matching, which tees count, statuses) and `GolfCoreBackoff`, the live
+  `GolfCoreCourseRatingProvider` with `CourseRatingCache`, and `MockCourseRatingProvider`
+  (`-uiTestMockCourseRatings`; a UI test without it gets `fail`). **No API key is sent**: the marked spot in
+  `GolfCoreCourseRatingProvider.get` is where the owner adds it, from the gitignored `Config/Secrets.xcconfig`.
 - `tools/frame-hole-cameras.py`: frames the hole cameras so tee boxes, approach shots and pins clear the controls
   (HM-CAM-02, #186); then re-cut with `cut-course-map.py`. The course master isn't in the repository.
 - `Simulation/`: GPX files for Xcode's Simulate Location menu, one per hole tee, green and tee-to-green walk, plus

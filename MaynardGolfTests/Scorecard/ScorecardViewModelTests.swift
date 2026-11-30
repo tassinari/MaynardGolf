@@ -120,7 +120,7 @@ struct ScorecardViewModelTests {
 
     /// SC-PT-03: the total rows' titles.
     @Test func totalTitles() {
-        #expect([ScorecardModel.Segment.out, .in, .tot].map(ScorecardTable.title) == ["Out", "In", "Tot"])
+        #expect([ScorecardModel.Segment.out, .in, .tot, .net].map(ScorecardTable.title) == ["Out", "In", "Tot", "NET"])
     }
 
     /// SC-PT-04 (#283): lines after HOLE (8 + 40) and PAR (+ 34), then between the four equal slots.

@@ -202,6 +202,7 @@ This is the required architecture for all v2 code.
 - `MaynardGolf/Players/`: the Add / Edit player form (`PlayerFormView`, `PlayerFormViewModel`, #42) and its
   photo flow in `Photo/` (`PlayerPhotoModel`, Move and Scale's `PhotoCropModel` / `PhotoCropView`,
   `PhotoEncoder`, and the injected `PhotoLoading` on `AppDependencies.photos`; `-uiTestMockPhoto` mocks it).
+- `MaynardGolf/Scorecard/`: `ScorecardModel` (#337) retains real-player columns/rows and adds authoritative scoreColumns/displayRows plus display-only portrait spans. StrokeAllocation and MatchScoring supply net/winner/margin values. Views and PDF use that shared projection; never pad real score arrays or turn team scores into individual cards. Round detail/print pass highlightsCurrentHole: false.
 - `MaynardGolf/RoundPDF/`: the round PDF (15-round-pdf, #109). `RoundPDFModel` / `RoundPDFModelBuilder` (pure, 100 %)
   turn a round snapshot into the page's header, columns and rows, with totals from `ScorecardModel` (#110).
   `RoundPDFPage` draws it (print style: fixed light primitives and `PrintScoreMark`) and `LiveRoundPDFRenderer` turns

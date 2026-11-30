@@ -26,11 +26,41 @@ struct ScorecardModel: Equatable, Sendable {
         let toPar: Int
         /// OUT / IN / TOT; OUT and IN are nil for a 9-hole round, and a sum is nil until it has a score.
         let totals: ScoreFormatter.Totals
+        let side: Int?
+        let handicapStrokes: Int?
+        let members: [PlayerSnapshot]
+        let span: Int
+        let isTeam: Bool
+        let holeStrokes: [Int]
+        let netScores: [Int?]
+        let netTotals: ScoreFormatter.Totals
+    }
+
+    /// One real score cell, shared by the table and print builder (SC-PT-HC-02).
+    struct Cell: Equatable, Sendable {
+        let gross: Int?
+        let net: Int?
+        let strokes: Int
+        let isWinning: Bool
+        var dots: Int { max(0, strokes) }
+    }
+
+    /// Display-only columns. A merged side spans its real members' positions, never fabricated cards.
+    enum PortraitSlot: Equatable, Sendable, Identifiable {
+        case score(UUID, span: Int), match, blank(Int)
+        var id: String {
+            switch self {
+            case .score(let id, _): "score.\(id)"
+            case .match: "match"
+            case .blank(let n): "blank.\(n)"
+            }
+        }
+        var span: Int { if case .score(_, let span) = self { span } else { 1 } }
     }
 
     /// A total row's segment; the raw value is its identifier part (`scorecard.total.out.{id}`).
-    enum Segment: String, Equatable, Sendable {
-        case out, `in`, tot
+    enum Segment: String, Equatable, Hashable, Sendable {
+        case out, `in`, tot, net
     }
 
     /// A table row, top to bottom in portrait (left to right in landscape).
@@ -65,32 +95,137 @@ struct ScorecardModel: Equatable, Sendable {
     var playerSlots: [Column?] {
         (0..<Self.playerSlotCount).map { columns.indices.contains($0) ? columns[$0] : nil }
     }
+    /// Authoritative individual or team cards, in side then card order; never padded.
+    let scoreColumns: [Column]
+    let displayRows: [Row]
+    let usesHandicaps: Bool
+    let usesTeamCards: Bool
+    let match: MatchScoring?
+    let holeNumbers: [Int]
+    let holeHandicaps: [Int]
+
+    var portraitSlots: [PortraitSlot] {
+        var result: [PortraitSlot] = []
+        if match != nil {
+            result += scoreColumns.filter { $0.side == 0 }.map { .score($0.id, span: $0.span) }
+            result.append(.match)
+            result += scoreColumns.filter { $0.side == 1 }.map { .score($0.id, span: $0.span) }
+        } else { result = scoreColumns.map { .score($0.id, span: $0.span) } }
+        let occupied = scoreColumns.reduce(0) { $0 + $1.span }
+        result += (0..<max(Self.playerSlotCount - occupied, 0)).map(PortraitSlot.blank)
+        return result
+    }
+
+    func handicap(for hole: Int) -> Int? { holeNumbers.firstIndex(of: hole).map { holeHandicaps[$0] } }
+
+    /// Signed net metadata and a net-based contributing winner (SC-PT-HC-02, MP-SC).
+    func cell(column id: UUID, hole: Int) -> Cell? {
+        guard let column = scoreColumns.first(where: { $0.id == id }), let index = holeNumbers.firstIndex(of: hole) else { return nil }
+        let strokes = column.holeStrokes[index]
+        var wins = false
+        if let match, case .won(let side) = match.holes[index].result, column.side == side.rawValue,
+           let net = column.netScores[index] {
+            wins = net == scoreColumns.filter { $0.side == side.rawValue }.compactMap { $0.netScores[index] }.min()
+        }
+        return Cell(gross: column.scores[index], net: usesHandicaps && strokes != 0 ? column.netScores[index] : nil,
+                    strokes: strokes, isWinning: wins)
+    }
+
+    var referenceName: String {
+        guard let match else { return "" }
+        return MatchFormatter.sideName(scoreColumns.filter { $0.side == match.referenceSide.rawValue }.flatMap { $0.members.map(\.firstName) })
+    }
+
+    /// Numeric direction for semantic colors, independent of localized margin/result text (SC-PT-MP-01).
+    func matchMargin(for row: Row) -> Int? {
+        guard let match else { return nil }
+        switch row {
+        case .hole(let number, _, _, _): return holeNumbers.firstIndex(of: number).flatMap { match.holes[$0].margin }
+        case .total(let segment, _, _):
+            guard segment != .net else { return nil }
+            if segment == .tot { return match.margin }
+            let end = segment == .out ? min(9, match.holes.count) : match.holes.count
+            let start = segment == .out ? 0 : min(9, end)
+            guard match.holes[start..<end].contains(where: { $0.result != .undecided }) else { return nil }
+            return match.holes.prefix(end).compactMap(\.margin).last
+        }
+    }
+
+    /// Undecided holes show a dot; holes after close-out are empty. TOT uses the shared result text.
+    func matchText(for row: Row) -> String? {
+        guard let match else { return nil }
+        switch row {
+        case .hole(let number, _, _, _):
+            guard let index = holeNumbers.firstIndex(of: number) else { return nil }
+            if let margin = match.holes[index].margin { return MatchFormatter.scorecard(margin: margin) }
+            if match.isFinal, let closed = match.holes.lastIndex(where: { $0.margin != nil }), index > closed { return "" }
+            return "·"
+        case .total(let segment, _, _):
+            if segment == .net { return "" }
+            if segment == .tot { return MatchFormatter.result(match.state) ?? MatchFormatter.tag(margin: match.margin) }
+            let end = segment == .out ? min(9, match.holes.count) : match.holes.count
+            let start = segment == .out ? 0 : min(9, end)
+            guard match.holes[start..<end].contains(where: { $0.result != .undecided }),
+                  let margin = match.holes.prefix(end).compactMap(\.margin).last else { return "·" }
+            return MatchFormatter.scorecard(margin: margin)
+        }
+    }
+
     let rows: [Row]
 
     /// Builds the card. `players` may hold anyone; each card is matched to its player by id. A card whose
     /// player isn't there (only possible for a moment while a deletion syncs, since deleting a player
     /// deletes their cards, DM-PL-08) is left out rather than shown nameless.
-    init(round: RoundSnapshot, players: [PlayerSnapshot], course: Course) {
+    init(round: RoundSnapshot, players: [PlayerSnapshot], course: Course, highlightsCurrentHole: Bool = true) {
         let holes = RoundHoleBuilder.holes(course: course, holeCount: round.holeCount)
         let pars = holes.map(\.par)
         let byID = Dictionary(players.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let columns: [Column] = round.entries.compactMap { entry in
-            guard let playerID = entry.playerID, let player = byID[playerID] else { return nil }
-            let scores = Self.normalized(entry.strokes, count: holes.count)
-            return Column(id: entry.id, playerID: playerID, firstName: player.firstName, color: player.color,
-                          photoData: player.photoData, scores: scores, toPar: RoundEntry.toPar(scores, pars: pars),
-                          totals: ScoreFormatter.totals(scores))
+        func column(id: UUID, members: [PlayerSnapshot], scores raw: [Int?], side: Int?, strokes: Int?, span: Int, isTeam: Bool) -> Column? {
+            guard let player = members.first else { return nil }
+            let scores = Self.normalized(raw, count: holes.count)
+            let allocation = StrokeAllocation(grossScores: scores, holes: holes, handicapStrokes: round.usesHandicaps ? strokes : nil)
+            return Column(id: id, playerID: player.id, firstName: isTeam ? MatchFormatter.sideName(members.map(\.firstName)) : player.firstName,
+                          color: player.color, photoData: player.photoData, scores: scores,
+                          toPar: RoundEntry.toPar(scores, pars: pars), totals: ScoreFormatter.totals(scores), side: side, handicapStrokes: round.usesHandicaps ? strokes : nil,
+                          members: members, span: span, isTeam: isTeam, holeStrokes: allocation.strokes,
+                          netScores: allocation.netScores, netTotals: allocation.totals)
         }
-        let current = round.isComplete ? nil : round.currentHole
+        let columns: [Column] = round.entries.compactMap { entry in
+            let members = entry.playerID.flatMap { byID[$0] }.map { [$0] } ?? []
+            return column(id: entry.id, members: members, scores: entry.strokes, side: entry.side,
+                          strokes: entry.handicapStrokes, span: 1, isTeam: false)
+        }
+        let scoreColumns: [Column] = round.usesTeamCards ? round.scoreRows.compactMap { row in
+            column(id: row.id, members: row.playerIDs.compactMap { byID[$0] }, scores: row.strokes, side: row.side,
+                   strokes: row.handicapStrokes, span: row.playerIDs.count, isTeam: true)
+        } : (round.effectiveFormat == .match ? columns.filter { $0.side == 0 } + columns.filter { $0.side == 1 } : columns)
+        usesHandicaps = round.usesHandicaps
+        usesTeamCards = round.usesTeamCards
+        self.scoreColumns = scoreColumns
+        holeNumbers = holes.map(\.number)
+        holeHandicaps = holes.map(\.handicap)
+        if round.effectiveFormat == .match {
+            // Use each card's already-allocated frozen strokes, never a live player index.
+            func cards(_ n: Int) -> [MatchScoring.Card] {
+                scoreColumns.filter { $0.side == n }.map { col in
+                    .init(grossScores: col.scores, handicapStrokes: col.handicapStrokes)
+                }
+            }
+            match = MatchScoring(sideA: cards(0), sideB: cards(1), holes: holes,
+                                 referenceSide: MatchScoring.Side(rawValue: round.referenceSide ?? 0) ?? .a)
+        } else { match = nil }
+        let current = round.isComplete || !highlightsCurrentHole ? nil : round.currentHole
 
         holeCount = round.holeCount
         par = pars.reduce(0, +)
-        thru = ScoreFormatter.holesThru(columns.map(\.scores))
+        thru = ScoreFormatter.holesThru(scoreColumns.map(\.scores))
         currentHole = current
         startedAt = round.startedAt
         weather = round.weather
         self.columns = columns
         rows = Self.rows(holes: holes, columns: columns, currentHole: current)
+        displayRows = Self.rows(holes: holes, columns: scoreColumns, currentHole: current)
+            + (round.usesHandicaps ? [.total(.net, par: 0, sums: scoreColumns.map(\.netTotals.total))] : [])
     }
 
     /// Holes 1–9, OUT, 10–18, IN, TOT for eighteen holes; holes 1–9 and TOT for nine (SC-PT-03, SC-LS-01).

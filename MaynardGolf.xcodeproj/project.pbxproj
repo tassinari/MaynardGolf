@@ -180,6 +180,7 @@
 		DDDBE962EB8B8A448E29D19E /* Repositories.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16C49C6A51DBE858EEF58937 /* Repositories.swift */; };
 		E1736E057411C385FBF6E55E /* WeatherSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EADE15841CD0119DF32B7472 /* WeatherSnapshot.swift */; };
 		E1CDFBFF583C79D85DD57930 /* ScorecardModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F08262BE37789AEB1D457D /* ScorecardModelTests.swift */; };
+		FFCF69D1EB5060287CD1347F /* ScorecardMatchModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3621936CB1C8D5CD5F5E2FE8 /* ScorecardMatchModelTests.swift */; };
 		E36BBD45CC3013C5A7C4E667 /* HandicapManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6B55BDCCFC5136DA4F4CE31 /* HandicapManagerTests.swift */; };
 		1799AC04C4F9D191F0AA53E3 /* HandicapScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFF3AD989EA37F9AF7440C63 /* HandicapScreenTests.swift */; };
 		E5BCC809ACE1854FD2818195 /* RoundEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F652C58F3D575AC1F4EB954 /* RoundEntry.swift */; };
@@ -571,6 +572,7 @@
 		9CD83EC37948531EA3C6A573 /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		9EDB88E65A70648511057D12 /* TypographyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TypographyTests.swift; sourceTree = "<group>"; };
 		A1F08262BE37789AEB1D457D /* ScorecardModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScorecardModelTests.swift; sourceTree = "<group>"; };
+		3621936CB1C8D5CD5F5E2FE8 /* ScorecardMatchModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScorecardMatchModelTests.swift; sourceTree = "<group>"; };
 		A566127563A9944B3BAD3A5D /* PhotoLoading.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoLoading.swift; sourceTree = "<group>"; };
 		A80ECD4339665DAADFE41A27 /* GolfDisplay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GolfDisplay.swift; sourceTree = "<group>"; };
 		A8756C1ED1E4FA213C6D0DAA /* Router.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
@@ -1569,6 +1571,7 @@
 			isa = PBXGroup;
 			children = (
 				A1F08262BE37789AEB1D457D /* ScorecardModelTests.swift */,
+				3621936CB1C8D5CD5F5E2FE8 /* ScorecardMatchModelTests.swift */,
 				89FBA53EE582765458227044 /* ScorecardViewModelTests.swift */,
 			);
 			name = Scorecard;
@@ -2324,6 +2327,7 @@
 				307FD9AD61A33DF961687FB5 /* SettingsTests.swift in Sources */,
 				4EB9F7FAB8D38407E7A35F36 /* LocalRulesTests.swift in Sources */,
 				E1CDFBFF583C79D85DD57930 /* ScorecardModelTests.swift in Sources */,
+				FFCF69D1EB5060287CD1347F /* ScorecardMatchModelTests.swift in Sources */,
 				7A0CF250EF00417591598AC8 /* ScorecardViewModelTests.swift in Sources */,
 				F841347E74094C64AC05058E /* PlayingHandicapsTests.swift in Sources */,
 				5F0C4BB308544086B25F9DE8 /* MatchScoringTests.swift in Sources */,

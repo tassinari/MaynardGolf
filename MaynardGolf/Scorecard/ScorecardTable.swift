@@ -276,6 +276,7 @@ struct ScorecardTable: View {
         case .out: String(localized: "Out", comment: "Scorecard: the front nine's total, shown in caps.")
         case .in: String(localized: "In", comment: "Scorecard: the back nine's total, shown in caps.")
         case .tot: String(localized: "Tot", comment: "Scorecard: the round's total, shown in caps.")
+        case .net: String(localized: "NET", comment: "Scorecard net total row.")
         }
     }
 

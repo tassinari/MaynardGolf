@@ -639,7 +639,7 @@ struct NewRoundHandicapTests {
                                  weather: MockWeatherService(behavior: .failure), handicaps: manager, haptics: haptics)
         m.load()
         m.toggle(p.id)
-        #expect(m.usesHandicaps && m.allowance == 80)
+        #expect(m.usesHandicaps && m.allowance == 80 && m.allowanceText == "80%")
         m.allowance = 84
         #expect(m.allowance == 85 && haptics.events == [.selection])
         m.allowance = 88
@@ -733,6 +733,7 @@ struct OverrideStrokesTests {
         let sheet = OverrideStrokesViewModel(setup: f.model)
         #expect(sheet.rows.map(\.id) == f.players.map(\.id))
         #expect(sheet.rows.map(\.firstName) == ["Mark", "Scottie", "Phil", "Tiger"])
+        #expect(f.model.firstName(for: f.players[1].id) == "Scottie" && f.model.firstName(for: UUID()) == "")
         #expect(sheet.rows.map(\.strokes) == f.model.handicapSection?.rows.map(\.strokes))
         #expect(sheet.rows[0].handicapCaption == "HCP 8.4")
         #expect(sheet.rows.allSatisfy { $0.indexError == nil && $0.canIncrement && $0.canDecrement })

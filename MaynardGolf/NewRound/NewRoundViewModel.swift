@@ -140,6 +140,9 @@ final class NewRoundViewModel {
     /// A player's photo for the row's avatar, decoded once (`AvatarCache`).
     func avatar(for player: PlayerOption) -> UIImage? { avatars.image(for: player.id, photo: player.photoData) }
 
+    /// A selected player's first name for the Handicap tables; blank if they've just been deleted (NR-HC-02).
+    func firstName(for id: UUID) -> String { players.first { $0.id == id }?.firstName ?? "" }
+
     /// The handicap from the manager, the only source (HC-MG-01).
     func handicap(for id: UUID) -> PlayerHandicap { handicaps.handicap(for: id) }
 
@@ -164,6 +167,11 @@ final class NewRoundViewModel {
             if value == 85 && allowancePercent != 85 { haptics?.play(.selection) }
             allowancePercent = value
         }
+    }
+
+    /// "85%", trailing the Handicap allowance label (NR-HC-03).
+    var allowanceText: String {
+        String(localized: "\(allowancePercent)%", comment: "New round: the handicap allowance, e.g. '85%'.")
     }
 
     /// Live values use the same own-tee inputs, settings and overrides as RoundSetup (NR-HC-02/08).

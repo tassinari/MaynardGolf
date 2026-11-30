@@ -1,11 +1,13 @@
 import MaynardUI
 import SwiftUI
 
-/// Fairway C setup: format, ordered player cards, conditional team format, holes and sticky Tee off
-/// (NR-FMT/PLY/TM/TEE/CTA, #326). The cover owns its picker navigation independently of Home.
+/// Fairway C setup: format, ordered player cards, conditional team format, holes, the Handicap section and sticky
+/// Tee off (NR-FMT/PLY/TM/TEE/CTA, #326; NR-HC, #330). The cover owns its picker navigation independently of Home.
 struct NewRoundView: View {
     @State private var model: NewRoundViewModel
     @State private var path: [PlayerSlots.Destination] = []
+    /// The Override strokes sheet (NR-OV-03); overrides live in the model, so they outlast the sheet.
+    @State private var showsOverride = false
     private let dependencies: AppDependencies
     @Environment(Router.self) private var router
 
@@ -52,6 +54,7 @@ struct NewRoundView: View {
                         DSSegmented(Text("Holes to play"), selection: $model.holeCount,
                                     options: [(.nine, Text("9 holes")), (.eighteen, Text("18 holes"))], identifier: "newRound.holes")
                     }
+                    NewRoundHandicapView(model: model) { showsOverride = true }
                 }
                 .disabled(model.isTeeingOff)
                 .padding(.horizontal, DSSpacing.gutter).padding(.vertical, DSSpacing.l)
@@ -76,6 +79,7 @@ struct NewRoundView: View {
         .alert(model.saveError ?? "", isPresented: Binding(get: { model.saveError != nil }, set: { if !$0 { model.saveError = nil } })) {
             Button(role: .cancel) {} label: { Text("OK") }.accessibilityIdentifier("newRound.saveError.ok")
         }
+        .sheet(isPresented: $showsOverride) { OverrideStrokesSheet(setup: model) }
         .task { await model.observe() }
     }
 

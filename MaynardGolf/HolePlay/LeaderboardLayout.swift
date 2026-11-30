@@ -14,7 +14,7 @@ enum LeaderboardLayout: Equatable, Sendable {
     case two
     /// Three or four players: a 4-column grid that opens the Players page (HP-LB-04).
     case grid
-    /// Match rows: singles use two cards, teams use side-grouped rows; scramble has one row per side.
+    /// Match singles use two cards; best ball uses compact side cards opening Players; scramble has one score row per side.
     case matchSingles, matchPlayers, scramble
 
     init(playerCount: Int, format: RoundFormat, usesTeamCards: Bool) {

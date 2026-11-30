@@ -8,7 +8,9 @@ struct MatchLeaderboardPage: View {
 
     var body: some View {
         Group {
-            if model.leaderboardLayout == .matchSingles {
+            if model.leaderboardLayout == .matchPlayers {
+                BestBallLeaderboard(model: model, isShown: isShown)
+            } else if model.leaderboardLayout == .matchSingles {
                 HStack(spacing: DSSpacing.s) {
                     ForEach(model.cards) { card in row(card, compact: true) }
                 }

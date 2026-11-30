@@ -186,6 +186,9 @@ final class HolePlayViewModel {
     /// The bottom card's layout and score-entry rules for this round's player count (HP-LB-01…04, 07).
     var leaderboardLayout: LeaderboardLayout { LeaderboardLayout(playerCount: cards.count, format: effectiveFormat, usesTeamCards: usesTeamCards) }
 
+    /// Best-ball's compact side cards keep each member's individual score and card order (HP-LB-MP-02, #358).
+    func cards(onSide side: Int) -> [Card] { cards.filter { $0.side == side } }
+
     /// A card's total on the bottom card: "E" before any score, then to-par or gross (HP-LB-06).
     func leaderboardTotal(_ card: Card) -> LeaderboardTotal {
         LeaderboardTotal(strokes: card.strokes, pars: holes.map(\.par), showToPar: showToPar)

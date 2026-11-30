@@ -9,7 +9,7 @@ import Foundation
 /// auto-advance goes once a hole is complete. Pure, 100 % unit coverage (HP-OO-01, 06).
 enum MissedHoles {
     /// The lowest hole before `current` that isn't complete, or nil when every earlier hole is (HP-OO-01). The
-    /// hole shown and the holes after it never count. `isComplete` says whether every player has a score on a hole.
+    /// hole shown and the holes after it never count. `isComplete` says whether every authoritative player or surviving scramble-side card has a score on a hole.
     static func lowest(before current: Int, isComplete: (Int) -> Bool) -> Int? {
         (1..<max(current, 1)).first { !isComplete($0) }
     }

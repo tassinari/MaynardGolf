@@ -109,24 +109,26 @@ struct ScoreBoardState: Equatable, Sendable {
 
     let layout: LeaderboardLayout
     let page: Page
+    let usesTeamCards: Bool
 
-    init(layout: LeaderboardLayout, page: Page) {
+    init(layout: LeaderboardLayout, page: Page, usesTeamCards: Bool = false) {
         self.layout = layout
         self.page = page
+        self.usesTeamCards = usesTeamCards
     }
 
-    init(layout: LeaderboardLayout, phase: BoardPhase) {
+    init(layout: LeaderboardLayout, phase: BoardPhase, usesTeamCards: Bool = false) {
         let page: Page = switch phase {
         case .collapsed: .collapsed
         case .players: .players
         case .entering(let id, _): .entry(id)
         }
-        self.init(layout: layout, page: page)
+        self.init(layout: layout, page: page, usesTeamCards: usesTeamCards)
     }
 
     /// Only 1–2 player cards share an avatar with score entry. Expanded 3–4 player pages draw their own
     /// avatars so selecting a row cannot move or scale its identity into the header (HP-PS-05).
-    var usesFloatingAvatars: Bool { !layout.isMatch && !layout.hasPlayersPage }
+    var usesFloatingAvatars: Bool { !usesTeamCards && !layout.isMatch && !layout.hasPlayersPage }
 
     /// Grown into the panel (Players or Enter score) over the dimmed hole view.
     var isExpanded: Bool { page != .collapsed }

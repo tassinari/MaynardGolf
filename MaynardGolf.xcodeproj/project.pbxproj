@@ -230,6 +230,7 @@
 		9709740A7122B2D853314DD0 /* PickPlayerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */; };
 		B57763BBA7C82EEA5FE25CAA /* ScoreEntryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C24E622CDEFE31FAECDC665 /* ScoreEntryModel.swift */; };
 		8985E9D6C3468791AC107DF9 /* HolePlayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */; };
+		FD74EB97BFCCAD24041265BE /* TeamEntryAvatars.swift in Sources */ = {isa = PBXBuildFile; fileRef = 391FA216463E86D919B153D4 /* TeamEntryAvatars.swift */; };
 		D5886035ED6AACDA932D4449 /* EntryScoreHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */; };
 		E369E8D2A68E0D7505C12185 /* ScoreEntryHandicap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */; };
 		D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */; };
@@ -239,6 +240,7 @@
 		6D6307ECC96DC23F2AED2CA7 /* ScoreBoardPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739D210154BD09AD42CAA795 /* ScoreBoardPages.swift */; };
 		73EA69018CC02F512FA62B5D /* HolePlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E925CCA782A64F10B25E332F /* HolePlayTests.swift */; };
 		5C051DB230504CA45A78ECE4 /* HolePlayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B559FE2893875D40AD08835F /* HolePlayUITests.swift */; };
+		3E85353C3103E61FE46ACF49 /* ScrambleEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30469E9F02D56DCCC2E803C /* ScrambleEntryUITests.swift */; };
 		661B175F6513A8CD720D25EA /* NetEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F48D2C584522B2E45C615857 /* NetEntryUITests.swift */; };
 		FC21569FD079478A8861AFFF /* MatchHolePlayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */; };
 		AFE62AFCA423B96615562873 /* hole1.heic in Resources */ = {isa = PBXBuildFile; fileRef = CC294A71FF1394C18E94E38E /* hole1.heic */; };
@@ -647,6 +649,7 @@
 		0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PickPlayerUITests.swift; sourceTree = "<group>"; };
 		4C24E622CDEFE31FAECDC665 /* ScoreEntryModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreEntryModel.swift; sourceTree = "<group>"; };
 		980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayViewModel.swift; sourceTree = "<group>"; };
+		391FA216463E86D919B153D4 /* TeamEntryAvatars.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TeamEntryAvatars.swift; sourceTree = "<group>"; };
 		FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EntryScoreHeader.swift; sourceTree = "<group>"; };
 		74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreEntryHandicap.swift; sourceTree = "<group>"; };
 		23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchLeaderboardPage.swift; sourceTree = "<group>"; };
@@ -656,6 +659,7 @@
 		739D210154BD09AD42CAA795 /* ScoreBoardPages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreBoardPages.swift; sourceTree = "<group>"; };
 		E925CCA782A64F10B25E332F /* HolePlayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayTests.swift; sourceTree = "<group>"; };
 		B559FE2893875D40AD08835F /* HolePlayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayUITests.swift; sourceTree = "<group>"; };
+		E30469E9F02D56DCCC2E803C /* ScrambleEntryUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScrambleEntryUITests.swift; sourceTree = "<group>"; };
 		F48D2C584522B2E45C615857 /* NetEntryUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetEntryUITests.swift; sourceTree = "<group>"; };
 		D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchHolePlayUITests.swift; sourceTree = "<group>"; };
 		CC294A71FF1394C18E94E38E /* hole1.heic */ = {isa = PBXFileReference; lastKnownFileType = file; path = hole1.heic; sourceTree = "<group>"; };
@@ -1185,6 +1189,7 @@
 				DB44CF64B2AF41744F5B7F41 /* NewRoundUITests.swift */,
 				0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */,
 				B559FE2893875D40AD08835F /* HolePlayUITests.swift */,
+				E30469E9F02D56DCCC2E803C /* ScrambleEntryUITests.swift */,
 				F48D2C584522B2E45C615857 /* NetEntryUITests.swift */,
 				D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */,
 				83B27FEA1155BBE25741FDEB /* RoundDetailUITests.swift */,
@@ -1378,6 +1383,7 @@
 				A23800000000000000000001 /* FlippingHoleInfoCard.swift */,
 				D01F2C5D74894D2FCE22D667 /* HoleMapView.swift */,
 				980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */,
+				391FA216463E86D919B153D4 /* TeamEntryAvatars.swift */,
 				FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */,
 				74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */,
 				23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */,
@@ -2255,6 +2261,7 @@
 				EDBE5098153342E425264149 /* HoleMapView.swift in Sources */,
 				56B72B0A3BE8C304489D6338 /* CourseOverviewBadges.swift in Sources */,
 				8985E9D6C3468791AC107DF9 /* HolePlayViewModel.swift in Sources */,
+				FD74EB97BFCCAD24041265BE /* TeamEntryAvatars.swift in Sources */,
 				D5886035ED6AACDA932D4449 /* EntryScoreHeader.swift in Sources */,
 				E369E8D2A68E0D7505C12185 /* ScoreEntryHandicap.swift in Sources */,
 				D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */,
@@ -2362,6 +2369,7 @@
 				7C750732BF383BA0BEF5E69E /* NewRoundUITests.swift in Sources */,
 				9709740A7122B2D853314DD0 /* PickPlayerUITests.swift in Sources */,
 				5C051DB230504CA45A78ECE4 /* HolePlayUITests.swift in Sources */,
+				3E85353C3103E61FE46ACF49 /* ScrambleEntryUITests.swift in Sources */,
 				661B175F6513A8CD720D25EA /* NetEntryUITests.swift in Sources */,
 				FC21569FD079478A8861AFFF /* MatchHolePlayUITests.swift in Sources */,
 				9AFCA7569CB6A17C91210AC9 /* RoundDetailUITests.swift in Sources */,

@@ -328,3 +328,30 @@ private func netEntryPreview(strokes: Int, difference: Int = 0) -> some View {
 }
 #Preview("Entry — net Dark") { netEntryPreview(strokes: 9).preferredColorScheme(.dark) }
 #endif
+
+#if DEBUG
+#Preview("Scramble 2v2 — side entry") {
+    let d = AppDependencies.preview(.matchScramble)
+    let round = try? d.rounds.inProgress().first
+    let m = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
+    m.load()
+    if let card = m.cards.first { m.tap(card: card.id) }
+    return ScoreBoardPreview(model: m)
+}
+#Preview("Scramble 3v1 — solo side entry") {
+    let d = AppDependencies.preview(.matchScrambleThreeVsOne)
+    let round = try? d.rounds.inProgress().first
+    let m = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
+    m.load()
+    if let card = m.cards.last { m.tap(card: card.id) }
+    return ScoreBoardPreview(model: m)
+}
+#Preview("Scramble entry — Dark") {
+    let d = AppDependencies.preview(.matchScrambleThreeVsOne)
+    let round = try? d.rounds.inProgress().first
+    let m = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
+    m.load()
+    if let card = m.cards.first { m.tap(card: card.id) }
+    return ScoreBoardPreview(model: m).preferredColorScheme(.dark)
+}
+#endif

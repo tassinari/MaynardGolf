@@ -37,6 +37,10 @@ final class OverrideStrokesViewModel {
     private(set) var mode: Mode = .strokes
     /// What's typed in each index field, kept even while invalid so the field shows it (NR-OV-03).
     private var indexTexts: [UUID: String] = [:]
+    /// The override each index field had when its current edit began. The field applies as it's typed, so every prefix
+    /// of an entry passes through (clearing then typing "60" passes "6"); an invalid entry goes back to this, not to
+    /// the last valid prefix. Cleared when the edit ends (`endEditing`), so the next edit starts from what it left.
+    private var editBaselines: [UUID: EditBaseline] = [:]
     @ObservationIgnored private let setup: NewRoundViewModel
 
     init(setup: NewRoundViewModel) { self.setup = setup }
@@ -80,20 +84,28 @@ final class OverrideStrokesViewModel {
     /// Switches every row between the stepper and the index field. Index fields start from the index in use (NR-OV-03).
     func toggleMode() {
         indexTexts = [:]
+        editBaselines = [:]
         mode = mode == .strokes ? .index : .strokes
     }
 
     /// A typed index (AP-HC-02's input rules). Valid text becomes an Index override, replacing a Strokes one; blank
-    /// clears the player's override; invalid text is kept for the field but leaves the last valid override (NR-OV-01/03).
+    /// clears the player's override; invalid text is kept for the field and puts back the override the field had when
+    /// this edit began, so a valid prefix typed on the way never sticks (NR-OV-01/05).
     func setIndexText(_ text: String, for id: UUID) {
         guard text != (indexTexts[id] ?? seededIndexText(for: id)) else { return }
+        if editBaselines[id] == nil { editBaselines[id] = EditBaseline(override: setup.overrides[id]) }
         indexTexts[id] = text
         if Self.isBlank(text) {
             setup.setOverride(nil, for: id)
         } else if let index = Self.parse(text) {
             setup.setOverride(.index(index), for: id)
+        } else {
+            setup.setOverride(editBaselines[id]?.override, for: id)
         }
     }
+
+    /// The field lost focus: what it holds now is where its next edit starts (NR-OV-05).
+    func endEditing(_ id: UUID) { editBaselines[id] = nil }
 
     /// The ± key over the decimal pad, which has no "+": adds or removes the leading "+" (AP-HC-02).
     func togglePlus(for id: UUID) {
@@ -105,9 +117,13 @@ final class OverrideStrokesViewModel {
     func reset() {
         setup.resetOverrides()
         indexTexts = [:]
+        editBaselines = [:]
     }
 
     // MARK: Helpers
+
+    /// An edit's starting override, which may be none (a dictionary of optionals would blur "none" and "no edit").
+    private struct EditBaseline { let override: PlayingHandicaps.Override? }
 
     private static var indexErrorText: String {
         String(localized: "Enter a number from +10.0 to 54.0", comment: "Inline error under an invalid handicap index.")
@@ -119,6 +135,7 @@ final class OverrideStrokesViewModel {
         guard value != current else { return }
         setup.setOverride(.strokes(value), for: id)
         indexTexts[id] = nil
+        editBaselines[id] = nil
     }
 
     /// The index in use (an Index override, else the manager's), as the field shows it; blank without one.

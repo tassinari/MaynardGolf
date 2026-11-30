@@ -38,6 +38,8 @@ struct OverrideStrokesSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
+        // Leaving a field ends its edit: an invalid entry typed next returns to what it holds now (NR-OV-05).
+        .onChange(of: focusedIndex) { old, _ in if let old { model.endEditing(old) } }
         .background(Color.ds.surfaceCard)
         .toolbar {
             // The decimal pad has no "+": a ± key over it while an index field is focused (AP-HC-02).

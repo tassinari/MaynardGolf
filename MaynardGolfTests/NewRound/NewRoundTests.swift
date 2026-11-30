@@ -817,10 +817,45 @@ struct OverrideStrokesTests {
         let id = f.players[0].id
         sheet.toggleMode()
         sheet.setIndexText("12.0", for: id)
+        sheet.endEditing(id)
         sheet.setIndexText(text, for: id)
         #expect(f.model.overrides[id] == .index(12))
         #expect(sheet[indexTextFor: id] == text)
         #expect(sheet.rows[0].indexError == "Enter a number from +10.0 to 54.0")
+    }
+
+    /// The field applies per keystroke, so clearing it and typing "60" passes "" and "6" first (#353 review).
+    @Test func aValidPrefixOfAnInvalidEntryNeverSticks() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        #expect(f.model.setOverride(.index(12), for: id))
+        sheet.toggleMode()
+        for text in ["", "6"] { sheet.setIndexText(text, for: id) }
+        #expect(f.model.overrides[id] == .index(6)) // live while it's valid
+        sheet.setIndexText("60", for: id)
+        #expect(f.model.overrides[id] == .index(12)) // back to before the edit, not 6.0
+        #expect(sheet.rows[0].indexError != nil && sheet[indexTextFor: id] == "60")
+        // Fixing the entry applies again; ended there, the next edit starts from it.
+        sheet.setIndexText("6", for: id)
+        sheet.endEditing(id)
+        sheet.setIndexText("66", for: id)
+        #expect(f.model.overrides[id] == .index(6))
+    }
+
+    @Test func anInvalidEntryWithNoOverrideBeforeLeavesNone() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        sheet.toggleMode()
+        for text in ["8.", "8.4", "8.45"] { sheet.setIndexText(text, for: id) }
+        #expect(f.model.overrides[id] == nil)
+        // Reset and mode switches end every edit too.
+        sheet.setIndexText("7", for: id)
+        sheet.reset()
+        #expect(f.model.setOverride(.index(5), for: id))
+        sheet.setIndexText("99", for: id)
+        #expect(f.model.overrides[id] == .index(5))
     }
 
     @Test func blankClearsTheOverrideAndPlusTogglesTheSign() async throws {

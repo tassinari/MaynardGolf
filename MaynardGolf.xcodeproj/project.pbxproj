@@ -59,6 +59,10 @@
 		E56B9AEB989CEB0D7B4EF0B7 /* RoundPDFPreviewData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD6681848F40CEC0E2FD371 /* RoundPDFPreviewData.swift */; };
 		7D2B28B2EE2189F70FCD34F4 /* round-pdf-18.png in Resources */ = {isa = PBXBuildFile; fileRef = E6B217B9973B18984898A884 /* round-pdf-18.png */; };
 		C032F4B812700C7971FF5AEA /* round-pdf-9.png in Resources */ = {isa = PBXBuildFile; fileRef = D038AB867BC52E9B8B755E68 /* round-pdf-9.png */; };
+		8E2A3E1EB0EDA60AA9EA9D82 /* match-3v1-9.png in Resources */ = {isa = PBXBuildFile; fileRef = 464F207D30116DC91A7B828C /* match-3v1-9.png */; };
+		C76F043B54515CF6AF955CF4 /* match-scramble-9.png in Resources */ = {isa = PBXBuildFile; fileRef = 666D95294E4EAD69CD03C450 /* match-scramble-9.png */; };
+		2A4695E3909386E01EAD77CC /* match-bestball-18.png in Resources */ = {isa = PBXBuildFile; fileRef = B30739CC36D22CED654D8D98 /* match-bestball-18.png */; };
+		3C793DD53AE43B023533F6C9 /* stroke-net-18.png in Resources */ = {isa = PBXBuildFile; fileRef = 53496693B0AA0D941C0BB91A /* stroke-net-18.png */; };
 		F3101CE0C4EC3DA66A0565EB /* RoundPDFFidelityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3496A7C156C786379387B11 /* RoundPDFFidelityTests.swift */; };
 		EB7EF20D4F40F4A5F3B711B7 /* RoundPDFRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7E0EEE8C653D72737141502 /* RoundPDFRenderer.swift */; };
 		F68EA7FA7D7B54B800972EE2 /* RoundPDFPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1DCE185DA77C25451C392104 /* RoundPDFPage.swift */; };
@@ -477,6 +481,10 @@
 		4CD6681848F40CEC0E2FD371 /* RoundPDFPreviewData.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoundPDFPreviewData.swift; sourceTree = "<group>"; };
 		E6B217B9973B18984898A884 /* round-pdf-18.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "round-pdf-18.png"; sourceTree = "<group>"; };
 		D038AB867BC52E9B8B755E68 /* round-pdf-9.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "round-pdf-9.png"; sourceTree = "<group>"; };
+		464F207D30116DC91A7B828C /* match-3v1-9.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "match-3v1-9.png"; sourceTree = "<group>"; };
+		666D95294E4EAD69CD03C450 /* match-scramble-9.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "match-scramble-9.png"; sourceTree = "<group>"; };
+		B30739CC36D22CED654D8D98 /* match-bestball-18.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "match-bestball-18.png"; sourceTree = "<group>"; };
+		53496693B0AA0D941C0BB91A /* stroke-net-18.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "stroke-net-18.png"; sourceTree = "<group>"; };
 		E3496A7C156C786379387B11 /* RoundPDFFidelityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoundPDFFidelityTests.swift; sourceTree = "<group>"; };
 		B7E0EEE8C653D72737141502 /* RoundPDFRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoundPDFRenderer.swift; sourceTree = "<group>"; };
 		1DCE185DA77C25451C392104 /* RoundPDFPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoundPDFPage.swift; sourceTree = "<group>"; };
@@ -917,6 +925,10 @@
 			children = (
 				E6B217B9973B18984898A884 /* round-pdf-18.png */,
 				D038AB867BC52E9B8B755E68 /* round-pdf-9.png */,
+				464F207D30116DC91A7B828C /* match-3v1-9.png */,
+				666D95294E4EAD69CD03C450 /* match-scramble-9.png */,
+				B30739CC36D22CED654D8D98 /* match-bestball-18.png */,
+				53496693B0AA0D941C0BB91A /* stroke-net-18.png */,
 			);
 			path = PDF;
 			sourceTree = "<group>";
@@ -2102,6 +2114,10 @@
 				C28BCFBB6FEACD8EB1CF6166 /* changed-shape.json in Resources */,
 				7D2B28B2EE2189F70FCD34F4 /* round-pdf-18.png in Resources */,
 				C032F4B812700C7971FF5AEA /* round-pdf-9.png in Resources */,
+				8E2A3E1EB0EDA60AA9EA9D82 /* match-3v1-9.png in Resources */,
+				C76F043B54515CF6AF955CF4 /* match-scramble-9.png in Resources */,
+				2A4695E3909386E01EAD77CC /* match-bestball-18.png in Resources */,
+				3C793DD53AE43B023533F6C9 /* stroke-net-18.png in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

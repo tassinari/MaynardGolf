@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import CoreGraphics
 import MaynardUI
 import SwiftData
 import Testing
@@ -223,4 +224,37 @@ struct RoundPDFModelTests {
         let round = try F.completedRound(players: [long, F.player("Ann", "Lee", in: context)], startedAt: saturday, in: context)
         #expect(model(round).rows.filter { $0.kind == .player }.map(\.label) == ["Bartholomew-Ångström", "Ann"])
     }
+    /// RP-TB-HC/MP: empty and deleted-side cards never invent scores or change their owner (#339).
+    @Test func unplayedAndFallenBackScramble() throws {
+        let people = players(["Mark", "Scottie", "Phil", "Tiger"])
+        let setup = try RoundSetup(players: people.enumerated().map { i, player in
+            .init(id: player.id, tee: .blue, side: i < 3 ? 0 : 1, handicap: .init(index: 8.4, source: .starting, roundsUsed: 0))
+        }, course: course, format: .match, teamFormat: .scramble, usesHandicaps: true)
+        let round = try Round.start(in: context, setup: setup)
+        let empty = model(round)
+        #expect(empty.rows.filter { $0.kind == .player }.allSatisfy { $0.cells.allSatisfy { $0 == .empty } })
+        for team in round.sortedTeams { try team.setStrokes(4, forHole: 1) }
+        context.delete(people[3])
+        try context.save()
+        let fallen = model(round)
+        #expect(round.effectiveFormat == .stroke && round.usesTeamCards)
+        #expect(!fallen.rows.contains { $0.kind == .match })
+        let survivor = try #require(fallen.rows.first { $0.kind == .player })
+        #expect(survivor.isTeam && fallen.rows.filter { $0.kind == .player }.count == 1)
+        #expect(try cell(fallen, survivor, .tot) == .text("4"))
+        #expect(try cell(fallen, survivor, .hole(2)) == .empty)
+        #expect(!fallen.header.teeLine.contains("MATCH"))
+    }
+
+    /// RP-PG-02/TB-11: HCP, margin and NET fit inside the same fixed table, at both lengths.
+    @Test(arguments: [RoundPDFModel.Layout.eighteen, .nine])
+    func enhancedMetricsFillTheTable(layout: RoundPDFModel.Layout) {
+        let kinds: [RoundPDFModel.RowKind] = [.hole, .yards, .par, .hcp, .player, .player, .match, .player, .player]
+        let metrics = RoundPDFMetrics(layout: layout, hasNet: true, rowKinds: kinds)
+        let columns = RoundPDFModelBuilder.columns(holeCount: layout == .eighteen ? 18 : 9) + [.net]
+        #expect(abs(metrics.labelWidth + columns.map { metrics.width(of: $0) }.reduce(0, +) - RoundPDFMetrics.designWidth) < 0.001)
+        let scale = metrics.scale(for: CGSize(width: 756, height: 210))
+        #expect(abs(kinds.map { metrics.height(of: $0) * scale.height }.reduce(0, +) - 210) < 0.001)
+    }
+
 }

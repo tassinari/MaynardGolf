@@ -47,12 +47,12 @@ private struct RoundPDFHeader: View {
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(verbatim: header.teeLine)
+                Text(verbatim: header.teeLine).fixedSize(horizontal: true, vertical: false)
                 Text(verbatim: header.metaLine)
             }
             .font(.system(size: 12, weight: .semibold)).tracking(12 * -0.015)
             .foregroundStyle(Color.ds.textSecondary)
-            .lineLimit(1)
+            .lineLimit(1).minimumScaleFactor(0.65)
         }
         .padding(.bottom, 8)
         .overlay(alignment: .bottom) { Rectangle().fill(Color.ds.success).frame(height: 2) }
@@ -65,7 +65,7 @@ private struct RoundPDFTable: View {
     let model: RoundPDFModel
 
     /// Design widths and heights for the layout (RP-TB-01, 02, 11), at the design's 742 pt table width.
-    private var metrics: RoundPDFMetrics { RoundPDFMetrics(layout: model.layout) }
+    private var metrics: RoundPDFMetrics { RoundPDFMetrics(layout: model.layout, hasNet: model.columns.contains(.net), rowKinds: model.rows.map(\.kind)) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -115,10 +115,10 @@ private struct RoundPDFRow: View {
         switch row.kind {
         case .player, .blank:
             Text(verbatim: row.label)
-                .font(.system(size: metrics.nameSize, weight: .semibold))
+                .font(.system(size: row.isTeam ? 11 : metrics.nameSize, weight: .semibold))
                 .foregroundStyle(Color.ds.textPrimary)
-                .lineLimit(1).truncationMode(.tail)
-        case .hole, .yards, .par:
+                .lineLimit(2).minimumScaleFactor(0.65).truncationMode(.tail)
+        case .hole, .yards, .par, .hcp, .match:
             Text(verbatim: row.label)
                 .font(.system(size: 11, weight: .semibold)).tracking(11 * 0.04)
                 .foregroundStyle(Color.ds.textSecondary)
@@ -129,7 +129,7 @@ private struct RoundPDFRow: View {
     private var rowBackground: Color {
         switch row.kind {
         case .hole: Color.ds.surfaceRaised
-        case .yards, .par: Color.ds.tableStripe
+        case .yards, .par, .hcp, .match: Color.ds.tableStripe
         case .player, .blank: Color.ds.surfaceCard
         }
     }
@@ -145,7 +145,7 @@ private struct RoundPDFRow: View {
         switch row.kind {
         case .hole: Color.ds.tableHeaderBorder
         case .par: Color.ds.cardBorder
-        case .yards, .player, .blank: Color.ds.divider
+        case .yards, .hcp, .match, .player, .blank: Color.ds.divider
         }
     }
 }
@@ -163,6 +163,17 @@ private struct RoundPDFCell: View {
             Color.clear
         case .score(let score, let style):
             PrintScoreMark(score: score, style: style, size: metrics.markSize)
+        case .handicapScore(let score, let style, let dots, let net, let winning):
+            ZStack {
+                PrintScoreMark(score: score, style: style, size: metrics.markSize)
+                HStack(alignment: .bottom, spacing: 1) {
+                    HStack(spacing: 1) { ForEach(0..<dots, id: \.self) { _ in Circle().frame(width: 2, height: 2) } }
+                    Spacer(minLength: 0)
+                    if let net { Text(verbatim: String(net)).font(.system(size: 7, weight: .semibold)) }
+                }.padding(2).frame(maxHeight: .infinity, alignment: .bottom)
+            }
+            .foregroundStyle(Color.ds.textSecondary)
+            .overlay { if winning { RoundedRectangle(cornerRadius: 3).strokeBorder(Color.ds.success, lineWidth: 0.6) } }
         case .text(let text):
             Text(verbatim: text)
                 .font(.system(size: size, weight: weight))
@@ -176,7 +187,7 @@ private struct RoundPDFCell: View {
         switch row {
         case .player, .blank: metrics.totalSize
         case .yards: metrics.yardsSize
-        case .hole, .par: metrics.numberSize
+        case .hole, .par, .hcp, .match: metrics.numberSize
         }
     }
 
@@ -193,12 +204,14 @@ struct RoundPDFMetrics: Equatable {
     }
 
     let layout: RoundPDFModel.Layout
+    var hasNet = false
+    var rowKinds: [RoundPDFModel.RowKind]? = nil
 
     /// The table width the design's column widths add up to.
     static let designWidth: CGFloat = 742
 
     var labelWidth: CGFloat { layout == .eighteen ? 86 : 110 }
-    var markSize: CGFloat { layout == .eighteen ? 25 : 27 }
+    var markSize: CGFloat { hasNet ? 18 : layout == .eighteen ? 25 : 27 }
     var nameSize: CGFloat { layout == .eighteen ? 14 : 16 }
     var totalSize: CGFloat { layout == .eighteen ? 18 : 21 }
     var numberSize: CGFloat { layout == .eighteen ? 15 : 17 }
@@ -208,10 +221,10 @@ struct RoundPDFMetrics: Equatable {
     func width(of column: RoundPDFModel.Column) -> CGFloat {
         switch (layout, column) {
         case (.eighteen, .out), (.eighteen, .in): 36
-        case (.eighteen, .tot), (.eighteen, .toPar): 40
-        case (.nine, .out), (.nine, .in), (.nine, .tot), (.nine, .toPar): 64
-        case (.eighteen, .hole): (Self.designWidth - 86 - 36 * 2 - 40 * 2) / 18
-        case (.nine, .hole): (Self.designWidth - 110 - 64 * 2) / 9
+        case (.eighteen, .tot), (.eighteen, .toPar), (.eighteen, .net): 40
+        case (.nine, .out), (.nine, .in), (.nine, .tot), (.nine, .toPar), (.nine, .net): 64
+        case (.eighteen, .hole): (Self.designWidth - 86 - 36 * 2 - 40 * 2 - (hasNet ? 40 : 0)) / 18
+        case (.nine, .hole): (Self.designWidth - 110 - 64 * 2 - (hasNet ? 64 : 0)) / 9
         }
     }
 
@@ -220,18 +233,19 @@ struct RoundPDFMetrics: Equatable {
         switch (layout, row) {
         case (.eighteen, .hole): 28
         case (.eighteen, .yards): 22
-        case (.eighteen, .par): 24
+        case (.eighteen, .par), (.eighteen, .hcp), (.eighteen, .match): 24
         case (.eighteen, .player), (.eighteen, .blank): 38
         case (.nine, .hole): 32
         case (.nine, .yards): 26
-        case (.nine, .par): 28
+        case (.nine, .par), (.nine, .hcp), (.nine, .match): 28
         case (.nine, .player), (.nine, .blank): 34
         }
     }
 
     /// The design table's height with its 4 player rows.
     var designHeight: CGFloat {
-        height(of: .hole) + height(of: .yards) + height(of: .par) + CGFloat(RoundPDFModel.playerRows) * height(of: .player)
+        if let rowKinds { return rowKinds.reduce(0) { $0 + height(of: $1) } }
+        return height(of: .hole) + height(of: .yards) + height(of: .par) + CGFloat(RoundPDFModel.playerRows) * height(of: .player)
     }
 
     /// Stretches the design to `size`, the frame the table gets under the header.

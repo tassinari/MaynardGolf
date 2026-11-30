@@ -23,7 +23,7 @@ The PDF is a **single landscape page** holding a printed scorecard: a header, th
 |----|-------------|
 | RP-HD-01 | Left, line 1: an eyebrow label in caps, SF Pro 700 11, tracking 0.04 em, Green 500 (`#248A3D`). 18 holes: "MAYNARD GOLF CLUB · ROUND SCORECARD". 9 holes: "MAYNARD GOLF CLUB · 9-HOLE SCORECARD". |
 | RP-HD-02 | Left, line 2: the round date "{Sat, Nov 8, 2026}" (SF Pro 700 24, line height 1, `textPrimary`). The date and year are always shown. |
-| RP-HD-03 | Right, line 1 (caps, SF Pro 600 12, tracking −0.015 em, Gray 500, right-aligned): 18 holes "{BLUE} TEES · PAR {70} · {6,026} YDS". 9 holes "FRONT 9 · {BLUE} TEES · PAR {35} · {3,013} YDS". Par and yards come from course data for the round's tee and hole count (course-maynard-gc). |
+| RP-HD-03 | Right, line 1 (caps, SF Pro 600 12, tracking −0.015 em, Gray 500, right-aligned): 18 holes "{BLUE} TEES · PAR {70} · {6,026} YDS". 9 holes "FRONT 9 · {BLUE} TEES · PAR {35} · {3,013} YDS". Par and yards come from course data for the round's tee and hole count (course-maynard-gc). Mixed player tees print "MIXED TEES" and omit shared yardage. Append the effective format for match ("MATCH · BEST BALL" or "MATCH · SCRAMBLE"); handicap rounds append "NET · {85} %" using the frozen allowance. Scramble prints "NET" because team strokes do not use that individual allowance. |
 | RP-HD-04 | Right, line 2: "TEE TIME {8:40 AM} · {4H 12M} · {SUNNY} {62}°". Leave out "· duration" if it's unknown (as RD-HDR-02), and leave out "· weather" if the round has no weather. The duration uses the same formatter as Round detail, in caps. |
 | RP-HD-05 | A 2 pt Green 500 rule under the header, 8 pt below the text. |
 
@@ -37,12 +37,15 @@ A rounded (radius 6) table with a 1 pt Separator (`#E5E5EA`) border, clipped. Co
 | RP-TB-03 | **HOLE row:** Gray 100 (`#E8E8ED`) background with a Gray 300 (`#C7C7CC`) bottom border. Caps label "HOLE"; hole numbers SF Pro 700; the total headers OUT / IN / TOT / +/− on an Orange 300 (`#FFCF85`) background. |
 | RP-TB-04 | **YARDS row:** the round's tee yardage per hole (SF Pro 600, smaller), OUT / IN / TOT sums with thousands separators ("3,013"); the +/− cell is empty. Holes 10–18 repeat holes 1–9 (course data). |
 | RP-TB-05 | **PAR row:** par per hole, OUT / IN / TOT sums; +/− empty. YARDS and PAR rows use Gray 50 (`#F5F5F7`), with Orange 100 (`#FFEBCC`) total cells. |
-| RP-TB-06 | **Player rows:** one per player in round order (`cardPosition`), white background, separated by Hairline lines. The label is the player's **first name** only (SF Pro 600 14; 16 in the 9-hole layout), truncated with "…". No avatars or colors. |
+| RP-TB-06 | **Player rows:** one per authoritative `ScorecardModel.scoreColumns` row: individual players in side/card order, or one named side card per surviving scramble side, white background, separated by Hairline lines. The label is the player's **first name** only (SF Pro 600 14; 16 in the 9-hole layout), up to two lines then truncated with "…" (side names use 11 pt to list several players). No avatars or colors. |
 | RP-TB-07 | Each hole cell shows the strokes as a **`PrintScoreMark`** (25 pt; 27 pt in the 9-hole layout), the same rules as DS-GF-01: ≤ −2 double circle and −1 single circle in Red 500 (`#E5352B`), par plain, +1 outlined square in Blue 500 (`#0071E3`), ≥ +2 filled Blue 400 (`#5AA9F5`, `scoreDoubleFill`) square with white numerals. Light-mode colors always (RP-PG-03). The numeral takes the mark's color (Red 500 under par, Blue 500 for a bogey, white on the filled square, `MarkStyle.printForeground`), as the artboards show. |
 | RP-TB-08 | A hole with no score shows an **empty cell** (no mark, no dash). OUT / IN / TOT add up only the scored holes, and +/− compares that total against par for the **scored holes**, the same rule as `ScorecardModel` (08-scorecard). |
 | RP-TB-09 | **Total cells** (OUT, IN, TOT, +/−) for players: Orange 100 background, SF Pro 700 18 (21 in the 9-hole layout). +/− reads "E" for even, "+3" over, "−2" under (a real minus sign U+2212). |
-| RP-TB-10 | **Blank rows:** the table always has **4 player rows**, in both layouts. Rounds with fewer than 4 players add empty rows (blank label, blank cells, totals cells still shaded) so the printed card has room to write in. |
-| RP-TB-11 | Row heights from the design (18 / 9 holes): HOLE 28 / 32, YARDS 22 / 26, PAR 24 / 28, player 38 / 34 pt, scaled with the column widths so the block fills the card (RP-PG-02). |
+| RP-TB-10 | **Blank rows:** the table always has **4 player rows**, in both layouts. Rounds with fewer than 4 players add empty rows (blank label, blank cells, totals cells still shaded) so the printed card has room to write in. Scramble pads its two side rows to the same four score-row capacity; empty deleted sides are never named as players. |
+| RP-TB-11 | Row heights from the design (18 / 9 holes): HOLE 28 / 32, YARDS 22 / 26, PAR 24 / 28, player 38 / 34 pt, scaled with the column widths so the block fills the card (RP-PG-02). HCP and match rows use the PAR design height; scaling includes every visible row so added metadata never spills past the fixed page. |
+
+| RP-TB-HC | Handicap rounds add an HCP row immediately after PAR, with course hole ranks and empty totals. Each played cell shows the gross print mark, positive allocation dots at bottom left and the net value at bottom right when strokes are nonzero. An additional shaded NET column shows the shared model's net total. Handicap rounds use 18 pt print marks to leave room for these corner values. Gross OUT/IN/TOT and to-par remain gross; no Net switch. |
+| RP-TB-MP | Match rounds insert a +/− row between side A and side B. Hole and OUT/IN/TOT cells use the shared model's reference-side margins/result, including undecided dots and empty cells after close-out. Winning contributing net scores receive a thin success outline. Scramble reads team cards, including a surviving side after effective stroke fallback, without copying team scores into individual entries. |
 
 ## 5. File and export (on the fly)
 | ID | Requirement |
@@ -79,3 +82,7 @@ A rounded (radius 6) table with a 1 pt Separator (`#E5E5EA`) border, clipped. Co
 
 ## 8. Accessibility identifiers
 `roundDetail.share` (button), `roundDetail.shareProgress`, `roundPDF.errorAlert.ok` (the error alert's OK; SwiftUI alerts take no identifier, so UI tests find the alert itself as `app.alerts`).
+
+### Match/handicap fidelity fixtures (#339)
+
+RP-TS-06 also covers `stroke-net-18`, `match-bestball-18`, `match-scramble-9`, and `match-3v1-9`. They compare rendered fixed-size pages with checked-in 2× resources and assert every printed token, net total, gross mark and shared-cell allocation. The public design artifact requires sign-in in this environment; the new renders are inspected against the issue's layout and documented Fairway C print rules, without claiming an artboard comparison.

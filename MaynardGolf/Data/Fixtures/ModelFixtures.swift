@@ -154,17 +154,18 @@ enum Fixture: String, CaseIterable, Sendable {
     /// played between his Maynard rounds (#252, the Handicap screen's UI tests).
     case outsideScores
     case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne
-    case matchClosedEarly, matchHalved
+    case matchClosedEarly, matchHalved, matchBestBallClosedEarly
 
     /// Inserts the data set into `context` and saves.
     @MainActor
     func populate(_ context: ModelContext) throws {
         typealias F = ModelFixtures
         switch self {
-        case .strokeNet, .matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved:
+        case .strokeNet, .matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved, .matchBestBallClosedEarly:
+            let closed = self == .matchClosedEarly || self == .matchBestBallClosedEarly
             let stroke = self == .strokeNet
             let scramble = self == .matchScramble || self == .matchScrambleThreeVsOne
-            let count = self == .matchTwoVsOne ? 3 : (self == .matchBestBall || scramble ? 4 : 2)
+            let count = self == .matchTwoVsOne ? 3 : (self == .matchBestBall || self == .matchBestBallClosedEarly || scramble ? 4 : 2)
             let course = try BundleCourseProvider().course(id: "MaynardGC")
             let names = ["Mark", "Scottie", "Phil", "Tiger"], indexes = [8.4, 6.1, 1.2, 10.3]
             let players = (0..<count).map { F.player(names[$0], startingIndex: indexes[$0], in: context, isMarquee: $0 == 0) }
@@ -175,16 +176,16 @@ enum Fixture: String, CaseIterable, Sendable {
             }
             let setup = try RoundSetup(players: inputs, course: course, format: stroke ? .stroke : .match,
                                        teamFormat: count > 2 ? (scramble ? .scramble : .bestBall) : nil,
-                                       usesHandicaps: self != .matchHalved && self != .matchClosedEarly,
+                                       usesHandicaps: self != .matchHalved && !closed,
                                        marqueePlayerID: players[0].id)
             let round = try Round.start(in: context, setup: setup, startedAt: F.referenceDate)
-            let holes = self == .matchHalved ? 9 : self == .matchClosedEarly ? 5 : 3
+            let holes = self == .matchHalved ? 9 : closed ? 5 : 3
             for hole in 1...holes {
                 if scramble {
                     for team in round.sortedTeams { try team.setStrokes(team.side == 0 ? 4 : 5, forHole: hole, at: F.referenceDate) }
                 } else {
                     for entry in round.sortedEntries {
-                        try entry.setStrokes(self == .matchClosedEarly && entry.side == 1 ? 5 : 4, forHole: hole, at: F.referenceDate)
+                        try entry.setStrokes(closed && entry.side == 1 ? 5 : 4, forHole: hole, at: F.referenceDate)
                     }
                 }
             }

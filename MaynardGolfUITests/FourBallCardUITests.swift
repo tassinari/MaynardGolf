@@ -30,6 +30,24 @@ final class FourBallCardUITests: MaynardUITestCase {
         assertExists("leaderboard.side.a")
     }
 
+    /// #362: the losing side reserves the tag header after close-out, keeping names and scores aligned.
+    func testClosedMatchKeepsSideCardsAligned() {
+        launch(Options(seed: .matchBestBallClosedEarly, route: "holePlay"))
+        assertExists("leaderboard.side.a")
+        assertExists("leaderboard.side.b")
+        assertExists("leaderboard.matchTag.0")
+        assertMissing("leaderboard.matchTag.1")
+        let a = element("leaderboard.side.a").frame
+        let b = element("leaderboard.side.b").frame
+        XCTAssertEqual(a.minY, b.minY, accuracy: 2)
+        XCTAssertEqual(a.height, b.height, accuracy: 2)
+        waitForCount("hole.leaderboard.", 4)
+        let players = elements(prefix: "hole.leaderboard.")
+        XCTAssertEqual(players.element(boundBy: 0).frame.midY, players.element(boundBy: 2).frame.midY, accuracy: 2)
+        XCTAssertEqual(players.element(boundBy: 1).frame.midY, players.element(boundBy: 3).frame.midY, accuracy: 2)
+        capture("Closed best-ball aligned side cards")
+    }
+
     private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

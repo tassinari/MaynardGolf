@@ -41,11 +41,10 @@ struct MatchLeaderboardPage: View {
                     }
                 } else {
                     HStack(spacing: DSSpacing.m) {
-                        if !model.usesTeamCards { BoardAvatar(model: model, card: card, spot: .row) }
                         VStack(alignment: .leading, spacing: DSSpacing.xxs) {
-                            if model.usesTeamCards {
-                                ForEach(card.members) { member in Text(verbatim: member.firstName).dsFont(.bodyEmphasized).lineLimit(1) }
-                            } else { Text(verbatim: card.firstName).dsFont(.bodyEmphasized).lineLimit(1) }
+                            ForEach(card.members) { member in
+                                Text(verbatim: member.firstName).dsFont(.bodyEmphasized).lineLimit(1)
+                            }
                             LeaderboardTotalText(total: model.leaderboardTotal(card), style: .bodyEmphasized)
                         }
                         Spacer(minLength: DSSpacing.s)
@@ -60,7 +59,7 @@ struct MatchLeaderboardPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Enter score for \(card.firstName)"))
         .accessibilityValue(Text(verbatim: model.matchAccessibilityValue(for: card)))
-        .accessibilityIdentifier(isShown ? (model.usesTeamCards ? "leaderboard.side.\(card.side == 1 ? "b" : "a")" : "hole.leaderboard.\(card.id)") : "")
+        .accessibilityIdentifier(isShown ? (compact ? "hole.leaderboard.\(card.id)" : "leaderboard.side.\(card.side == 1 ? "b" : "a")") : "")
         .accessibilityHidden(!isShown)
     }
 }

@@ -18,6 +18,10 @@ struct BestBallLeaderboard: View {
                                 Spacer(minLength: 0)
                                 if let tag = model.matchTag(for: first) {
                                     MatchTag(text: tag, side: side, isShown: isShown)
+                                } else {
+                                    // Keep the first score row aligned when only the winner has a final tag (HP-LB-MP-02).
+                                    MatchTag(text: MatchFormatter.tag(margin: 0), side: side, isShown: false)
+                                        .hidden().accessibilityHidden(true)
                                 }
                             }
                             ForEach(cards) { card in

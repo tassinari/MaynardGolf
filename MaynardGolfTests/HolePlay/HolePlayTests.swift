@@ -1024,7 +1024,7 @@ extension HolePlayViewModelTests {
 }
 
 extension HolePlayViewModelTests {
-    @Test(arguments: [Fixture.matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved])
+    @Test(arguments: [Fixture.matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved, .matchBestBallClosedEarly])
     func matchCardsReadAuthoritativeScores(fixture: Fixture) throws {
         try fixture.populate(context)
         let round = try #require(try store.allRounds(offset: 0, limit: 10).first)

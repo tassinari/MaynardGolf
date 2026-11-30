@@ -1081,3 +1081,120 @@ extension HolePlayViewModelTests {
         #expect(value.entryHandicap(for: card, gross: 7) == handicap)
     }
 }
+
+extension HolePlayViewModelTests {
+    @Test(arguments: [Fixture.matchScramble, .matchScrambleThreeVsOne])
+    func scrambleSaveAndAdvanceCountSideCards(fixture: Fixture) throws {
+        try fixture.populate(context)
+        let round = try #require(try store.inProgress().first)
+        let settings = SettingsStore.inMemory([.autoAdvance: true])
+        let value = model(round, settings: settings)
+        value.show(hole: 4)
+        let a = value.cards[0].id, b = value.cards[1].id
+        #expect(value.avatar(value.cards[0].members[0]) == nil)
+        #expect(value.cards[0].hasMixedTees && !value.cards[1].hasMixedTees)
+        value.openScore(for: a)
+        value.set(7)
+        #expect(value.save() == .nextPlayer(b) && value.board == .collapsed)
+        #expect(!value.isComplete(hole: 4))
+        #expect(round.sortedTeams[0].strokes[3] == 7 && round.sortedTeams[1].strokes[3] == nil)
+        #expect(round.sortedEntries.allSatisfy { $0.strokes.allSatisfy { $0 == nil } })
+        value.openScore(for: b)
+        value.set(5)
+        #expect(value.save() == .advance(from: 4, to: 5) && value.board == .collapsed)
+        #expect(value.isComplete(hole: 4) && round.thru == 4 && !round.isComplete)
+        let allocated = StrokeAllocation.strokes(onHoleRanked: value.hole!.handicap, handicapStrokes: value.cards[1].handicapStrokes, holes: 9)
+        #expect(value.entryHandicap(for: value.cards[1], gross: 5)?.strokes == (allocated == 0 ? nil : allocated))
+        value.show(hole: 6)
+        #expect(value.missedHole == 5)
+        value.show(hole: 5)
+        value.openScore(for: a); value.set(4)
+        #expect(value.save() == .nextPlayer(b))
+        value.openScore(for: b); value.set(4)
+        #expect(value.save() == .advance(from: 5, to: 6))
+    }
+
+    @Test func scrambleCloseOutStillRequiresEveryHoleAndEditUsesTeams() throws {
+        try Fixture.matchScramble.populate(context)
+        let round = try #require(try store.inProgress().first)
+        for hole in 1...8 {
+            try round.sortedTeams[0].setStrokes(1, forHole: hole)
+            try round.sortedTeams[1].setStrokes(12, forHole: hole)
+        }
+        let value = model(round)
+        #expect(value.matchLeaderboard?.match.isFinal == true && !round.isComplete)
+        let result = value.matchTag(for: value.cards[0])
+        value.show(hole: 9)
+        value.openScore(for: value.cards[0].id); value.set(12)
+        #expect(value.save() == .nextPlayer(value.cards[1].id))
+        value.openScore(for: value.cards[1].id); value.set(1)
+        #expect(value.save() == .finished && round.isComplete && value.isFinished)
+        #expect(value.matchTag(for: value.cards[0]) == result)
+        let originalCurrentHole = round.currentHole
+        let edit = model(round, settings: .inMemory([.autoAdvance: true]), mode: .edit)
+        edit.show(hole: 2)
+        edit.openScore(for: edit.cards[0].id)
+        #expect(edit.entry?.value == 1)
+        edit.set(6)
+        #expect(edit.save() == .stay && edit.currentHole == 2 && !edit.isFinished)
+        #expect(round.sortedTeams[0].strokes[1] == 6 && round.currentHole == originalCurrentHole)
+    }
+
+    @Test func scrambleSaveFailureAndEmptySideRefuseStaleEntry() throws {
+        try Fixture.matchScrambleThreeVsOne.populate(context)
+        let round = try #require(try store.inProgress().first)
+        let failing = Rounds(store)
+        let value = model(round, rounds: failing)
+        value.openScore(for: value.cards[0].id); value.set(8)
+        failing.failsSave = true
+        #expect(value.save() == .failed && value.entry?.value == 8 && value.saveError != nil)
+        #expect(round.sortedTeams[0].strokes[3] == nil)
+        failing.failsSave = false
+        #expect(value.save() == .nextPlayer(value.cards[1].id))
+        value.openScore(for: value.cards[1].id)
+        round.deletedAt = TestDates.teeOff
+        try ModelDeletion.apply(try #require(round.sortedEntries.last?.player), in: context, at: TestDates.teeOff)
+        #expect(value.save() == .failed && value.board == .collapsed)
+        round.deletedAt = nil
+        let surviving = model(round)
+        #expect(surviving.cards.count == 1 && surviving.usesTeamCards && surviving.matchLeaderboard == nil)
+        #expect(!surviving.boardState.usesFloatingAvatars)
+        surviving.show(hole: 4)
+        surviving.openScore(for: surviving.cards[0].id); surviving.set(9)
+        #expect(surviving.save() == .stay && round.sortedTeams[0].strokes[3] == 9)
+        #expect(round.sortedTeams[1].strokes[3] == nil)
+        for hole in 5...8 { try round.sortedTeams[0].setStrokes(4, forHole: hole) }
+        surviving.load()
+        surviving.show(hole: 9)
+        surviving.openScore(for: surviving.cards[0].id); surviving.set(4)
+        #expect(surviving.save() == .finished && round.isComplete && round.thru == 9)
+        #expect(round.sortedTeams[1].strokes[8] == nil)
+        try round.validateInvariants()
+    }
+
+    @Test(arguments: [3, 4])
+    func freshScrambleHoleOneAndReadFailureUseSavedTeamCards(count: Int) throws {
+        try Fixture.matchScramble.populate(context)
+        let seeded = try #require(try store.inProgress().first)
+        let course = try BundleCourseProvider().course(id: "MaynardGC")
+        let fresh = try Round.start(in: context, setup: RoundSetup(players: seeded.sortedEntries.prefix(count).enumerated().map { index, entry in
+            .init(id: entry.player!.id, tee: entry.tee, side: index < 2 ? 0 : 1)
+        }, course: course, format: .match, teamFormat: .scramble))
+        let repository = Rounds(store)
+        let value = model(fresh, rounds: repository, settings: .inMemory([.autoAdvance: true]))
+        let a = value.cards[0].id, b = value.cards[1].id
+        value.openScore(for: a); value.set(4)
+        repository.failsRead = true
+        #expect(value.save() == .nextPlayer(b))
+        #expect(fresh.sortedTeams[0].strokes[0] == 4 && fresh.thru == 0)
+        if count == 3 {
+            for team in fresh.sortedTeams { try team.setStrokes(4, forHole: 2) }
+        }
+        value.openScore(for: b); value.set(5)
+        #expect(value.save() == .advance(from: 1, to: count == 3 ? 3 : 2))
+        #expect(fresh.thru == (count == 3 ? 2 : 1) && value.loadError != nil)
+        repository.failsRead = false
+        value.load()
+        #expect(value.isComplete(hole: 1))
+    }
+}

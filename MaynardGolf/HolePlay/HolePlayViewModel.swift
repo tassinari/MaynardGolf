@@ -33,6 +33,7 @@ final class HolePlayViewModel {
         let members: [PlayerSnapshot]
         let handicapStrokes: Int?
         let tee: Tee
+        let hasMixedTees: Bool
 
         func score(onHole hole: Int) -> Int? { strokes.indices.contains(hole - 1) ? strokes[hole - 1] : nil }
     }
@@ -518,7 +519,7 @@ final class HolePlayViewModel {
     func score(_ card: Card) -> Int? { card.score(onHole: currentHole) }
 
     /// What the score board draws: the bottom card for the player count and the page on top (HP-LB-08, #209).
-    var boardState: ScoreBoardState { ScoreBoardState(layout: leaderboardLayout, phase: board) }
+    var boardState: ScoreBoardState { ScoreBoardState(layout: leaderboardLayout, phase: board, usesTeamCards: usesTeamCards) }
 
     /// Grown into the panel over the dimmed hole view (HP-LB-08).
     var isBoardOpen: Bool { board != .collapsed }
@@ -542,6 +543,9 @@ final class HolePlayViewModel {
 
     /// A player's photo for an avatar, decoded once.
     func avatar(_ card: Card) -> UIImage? { avatars.image(for: card.id, photo: card.photoData) }
+
+    /// Team entry avatars decode once per member, rather than on each score change (HP-ES-TM-01).
+    func avatar(_ member: PlayerSnapshot) -> UIImage? { avatars.image(for: member.id, photo: member.photoData) }
 
     /// Every card has a score on `hole`.
     func isComplete(hole: Int) -> Bool { !cards.isEmpty && cards.allSatisfy { $0.score(onHole: hole) != nil } }
@@ -581,7 +585,8 @@ final class HolePlayViewModel {
                     return Card(id: row.id, firstName: name, fullName: name, color: first.color,
                                 photoData: first.photoData, playerID: nil, strokes: row.strokes, side: row.side,
                                 members: members, handicapStrokes: row.handicapStrokes,
-                                tee: entry.tee)
+                                tee: entry.tee,
+                                hasMixedTees: Set(snapshot.entries.filter { $0.side == row.side }.map(\.tee)).count > 1)
                 }
             } else {
                 cards = round.sortedEntries.sorted { ($0.side ?? 0, $0.cardPosition) < ($1.side ?? 0, $1.cardPosition) }.map { entry in
@@ -589,7 +594,7 @@ final class HolePlayViewModel {
                          fullName: entry.player.map { PlayerSnapshot($0).fullName } ?? "", color: entry.player?.color ?? .lake,
                          photoData: entry.player?.photoData, playerID: entry.player?.id, strokes: entry.strokes,
                          side: entry.side, members: entry.player.map { [PlayerSnapshot($0)] } ?? [],
-                         handicapStrokes: entry.handicapStrokes, tee: entry.tee)
+                         handicapStrokes: entry.handicapStrokes, tee: entry.tee, hasMixedTees: false)
                 }
             }
             if !hasLoaded { // resume where the round was left (HP-NAV-04), or hole 1 to edit (HP-ED-01)
@@ -686,8 +691,16 @@ final class HolePlayViewModel {
     /// Saves the score being entered and decides what's next (HP-ES-07, HP-PS-06, HP-NAV-02, 03).
     func save() -> SaveOutcome {
         guard case .entering(let cardID, let entry) = board else { return .failed }
-        guard let round, let model = round.sortedEntries.first(where: { $0.id == cardID }) else {
-            // The card is gone (removed by a sync from another device): say so instead of doing nothing.
+        let team = round.flatMap { round in
+            round.usesTeamCards ? round.sortedTeams.first { team in
+                team.id == cardID && round.sortedEntries.contains { $0.side == team.side && $0.player != nil }
+            } : nil
+        }
+        let player = round.flatMap { round in
+            round.usesTeamCards ? nil : round.sortedEntries.first { $0.id == cardID }
+        }
+        guard let round, team != nil || player != nil else {
+            // An emptied side's archived card must not accept a stale score after player deletion.
             closeBoard()
             saveError = String(localized: "The score couldn't be saved. Try again.", comment: "Hole play: alert when saving a score fails.")
             return .failed
@@ -696,7 +709,8 @@ final class HolePlayViewModel {
         let holeWasComplete = isComplete(hole: hole)
         let roundWasComplete = round.isComplete
         do {
-            try rounds.saveScore(entry.value, hole: hole, for: model)
+            if let team { try rounds.saveScore(entry.value, hole: hole, for: team) }
+            else if let player { try rounds.saveScore(entry.value, hole: hole, for: player) }
         } catch {
             log.error("Couldn't save a score: \(String(describing: error), privacy: .public)")
             saveError = String(localized: "The score couldn't be saved. Try again.", comment: "Hole play: alert when saving a score fails.")
@@ -709,17 +723,24 @@ final class HolePlayViewModel {
             closeBoard()
             return .finished
         }
-        // The next player in round order without a score on this hole, from the saved round itself, so a
+        // The next authoritative player/side card without a score on this hole, from the saved round, so a
         // failed reload can't point back at the player who just scored. With 3–4 players the panel goes back
         // to Players (HP-PS-06); with 2 it collapses to the leaderboard, awaiting a card tap (#225, HP-ES-07).
         // With everyone on the hole scored the board collapses.
-        let next = round.sortedEntries.first(where: { $0.strokes(forHole: hole) == nil })
+        let savedRows = RoundSnapshot(round).scoreRows
+        let next = savedRows.first { row in
+            !row.strokes.indices.contains(hole - 1) || row.strokes[hole - 1] == nil
+        }
         go(to: leaderboardLayout.pageAfterSave(nextUnscored: next?.id))
         if let next { return .nextPlayer(next.id) }
         // Auto-advance goes to the next hole that isn't complete, so finishing a missed hole returns toward the
         // hole being played (HP-OO-06); in normal play that's the next hole.
         guard mode == .play, !holeWasComplete, settings.autoAdvance,
-              let target = MissedHoles.advanceTarget(after: hole, holeCount: holeCount.rawValue, isComplete: isComplete(hole:))
+              let target = MissedHoles.advanceTarget(after: hole, holeCount: holeCount.rawValue, isComplete: { number in
+                  !savedRows.isEmpty && savedRows.allSatisfy { row in
+                      row.strokes.indices.contains(number - 1) && row.strokes[number - 1] != nil
+                  }
+              })
         else { return .stay }
         return .advance(from: hole, to: target)
     }

@@ -1915,6 +1915,18 @@
           }
         }
       }
+    },
+    "· Par %lld" : {
+      "comment" : "New round handicap setup (#328).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· Par %lld"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

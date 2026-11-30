@@ -12,15 +12,21 @@ struct EntryScoreHeader: View {
 
     var body: some View {
         HStack(spacing: DSSpacing.m) {
-            if floatsAvatars {
+            if model.usesTeamCards {
+                TeamEntryAvatars(model: model, members: card.members)
+                    .accessibilityIdentifier(isShown ? "score.teamAvatars" : "")
+            } else if floatsAvatars {
                 AvatarSpotView(model: model, card: card, spot: .header, namespace: namespace, drawsAvatar: false)
             } else {
                 BoardAvatar(model: model, card: card, spot: .header)
                     .accessibilityIdentifier(isShown ? "score.playerAvatar" : "")
             }
             VStack(alignment: .leading, spacing: 2) {
-                BoardName(name: card.firstName, spot: .header)
-                    .accessibilityIdentifier(isShown ? "score.playerName" : "")
+                Group {
+                    if model.usesTeamCards {
+                        Text(verbatim: card.firstName).dsFont(.section).foregroundStyle(Color.ds.onImagery).lineLimit(2)
+                    } else { BoardName(name: card.firstName, spot: .header) }
+                }.accessibilityIdentifier(isShown ? "score.playerName" : "")
                 if let hole = model.hole {
                     HStack(spacing: DSSpacing.xxs) {
                         Text("Hole \(hole.number)")
@@ -32,7 +38,11 @@ struct EntryScoreHeader: View {
                             .accessibilityLabel(Text(verbatim: handicap.dotLabel))
                             .accessibilityIdentifier(isShown ? "enterScore.strokeDots" : "")
                         }
-                        Text("· Par \(hole.par) · \(hole.source.yards(from: card.tee)) yds")
+                        if card.hasMixedTees {
+                            Text("· Par \(hole.par)")
+                            Text(verbatim: "·")
+                            Text("Mixed tees")
+                        } else { Text("· Par \(hole.par) · \(hole.source.yards(from: card.tee)) yds") }
                     }
                     .dsFont(.label).foregroundStyle(Color.ds.onImagerySecondary)
                 }

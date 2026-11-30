@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Reorder" : {
+      "comment" : "New round: show the system player reorder handles. Done leaves reorder mode.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorder"
+          }
+        }
+      }
+    },
     "AS" : {
       "comment" : "Match tag: all square.",
       "localizations" : {

@@ -223,7 +223,7 @@
 		27582FA8EE5278434CFD2AA5 /* PickPlayerViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CBE7C94CD32D926E67AA56B /* PickPlayerViewModel.swift */; };
 		F4EBBDF699A4D45FDC9A2C70 /* PickPlayerRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9166CFC5D1E4CBF29A4DEBF0 /* PickPlayerRow.swift */; };
 		EC4D8D2D0BB608946D7BC7F9 /* PickPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F368ADEB25B4B4225CCF9A84 /* PickPlayerView.swift */; };
-		197CCF280DA9B7A662ED98B8 /* NewRoundDropTarget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE04B51F8854AF647885CF4F /* NewRoundDropTarget.swift */; };
+		197CCF280DA9B7A662ED98B8 /* NewRoundPlayerTable.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE04B51F8854AF647885CF4F /* NewRoundPlayerTable.swift */; };
 		AD2EB0F1BF65F9899A79DFA8 /* NewRoundStatePreviews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 585426CB2CD2A50B17611A72 /* NewRoundStatePreviews.swift */; };
 		5F2E2B6F3BADC39F130DAF1C /* NewRoundSlotRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82CF9E38CA7B1A16E085496E /* NewRoundSlotRow.swift */; };
 		86818665D6A527D40C17FDDD /* NewRoundSlotsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0BEED8EA12D239FD0BFEC79 /* NewRoundSlotsView.swift */; };
@@ -343,6 +343,13 @@
 		7EBB687E4CC94F0F94786587 /* RoundTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = E747FD3CD0C84146901BFC12 /* RoundTeam.swift */; };
 		4659CE0FA4E64F7F9036F688 /* RoundMatchModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */; };
 		321E905062614ED487DC90C3 /* IndividualRoundEligibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A275F3C193E1404D916724A1 /* IndividualRoundEligibilityTests.swift */; };
+		4366A9B9022B407D9B5F5BD5 /* NewRoundAddPlayerRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2010B207520C49B69BC27CB7 /* NewRoundAddPlayerRow.swift */; };
+		01B037D36EAC44D285E80176 /* NewRoundTableContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8649F611E87C4614A77BE27A /* NewRoundTableContent.swift */; };
+		CAF1EA031A1742E7A5E8FEE6 /* NewRoundPlayerTableController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0459A06A37A14BE7AEA15BA3 /* NewRoundPlayerTableController.swift */; };
+		902BC42A2DF44F2BBC15D7CE /* NewRoundPlayerTableCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2740A741EE5D404DBFC50E95 /* NewRoundPlayerTableCoordinator.swift */; };
+		57AAB0333FF04BB4B06CFB66 /* NewRoundTableContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F00CFE098E45A8935806ED /* NewRoundTableContentTests.swift */; };
+		EA3A3437C6424313942CFD8B /* NewRoundSetupHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC191A974AD14C7F84C48242 /* NewRoundSetupHeader.swift */; };
+		FEF2131C88934CE7A5AD85D0 /* NewRoundSetupFooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31B71ACAAF0405E944CA065 /* NewRoundSetupFooter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -651,7 +658,7 @@
 		2CBE7C94CD32D926E67AA56B /* PickPlayerViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PickPlayerViewModel.swift; sourceTree = "<group>"; };
 		9166CFC5D1E4CBF29A4DEBF0 /* PickPlayerRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PickPlayerRow.swift; sourceTree = "<group>"; };
 		F368ADEB25B4B4225CCF9A84 /* PickPlayerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PickPlayerView.swift; sourceTree = "<group>"; };
-		DE04B51F8854AF647885CF4F /* NewRoundDropTarget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewRoundDropTarget.swift; sourceTree = "<group>"; };
+		DE04B51F8854AF647885CF4F /* NewRoundPlayerTable.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewRoundPlayerTable.swift; sourceTree = "<group>"; };
 		585426CB2CD2A50B17611A72 /* NewRoundStatePreviews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewRoundStatePreviews.swift; sourceTree = "<group>"; };
 		82CF9E38CA7B1A16E085496E /* NewRoundSlotRow.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewRoundSlotRow.swift; sourceTree = "<group>"; };
 		A0BEED8EA12D239FD0BFEC79 /* NewRoundSlotsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NewRoundSlotsView.swift; sourceTree = "<group>"; };
@@ -772,6 +779,13 @@
 		E747FD3CD0C84146901BFC12 /* RoundTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundTeam.swift; sourceTree = "<group>"; };
 		B9D1B0750C0A479BA2D59FB9 /* RoundMatchModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchModelTests.swift; sourceTree = "<group>"; };
 		A275F3C193E1404D916724A1 /* IndividualRoundEligibilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IndividualRoundEligibilityTests.swift; sourceTree = "<group>"; };
+		2010B207520C49B69BC27CB7 /* NewRoundAddPlayerRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundAddPlayerRow.swift; sourceTree = "<group>"; };
+		8649F611E87C4614A77BE27A /* NewRoundTableContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundTableContent.swift; sourceTree = "<group>"; };
+		0459A06A37A14BE7AEA15BA3 /* NewRoundPlayerTableController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundPlayerTableController.swift; sourceTree = "<group>"; };
+		2740A741EE5D404DBFC50E95 /* NewRoundPlayerTableCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundPlayerTableCoordinator.swift; sourceTree = "<group>"; };
+		F7F00CFE098E45A8935806ED /* NewRoundTableContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundTableContentTests.swift; sourceTree = "<group>"; };
+		AC191A974AD14C7F84C48242 /* NewRoundSetupHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundSetupHeader.swift; sourceTree = "<group>"; };
+		A31B71ACAAF0405E944CA065 /* NewRoundSetupFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundSetupFooter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1436,7 +1450,13 @@
 				2CBE7C94CD32D926E67AA56B /* PickPlayerViewModel.swift */,
 				9166CFC5D1E4CBF29A4DEBF0 /* PickPlayerRow.swift */,
 				F368ADEB25B4B4225CCF9A84 /* PickPlayerView.swift */,
-				DE04B51F8854AF647885CF4F /* NewRoundDropTarget.swift */,
+				DE04B51F8854AF647885CF4F /* NewRoundPlayerTable.swift */,
+				A31B71ACAAF0405E944CA065 /* NewRoundSetupFooter.swift */,
+				AC191A974AD14C7F84C48242 /* NewRoundSetupHeader.swift */,
+				2740A741EE5D404DBFC50E95 /* NewRoundPlayerTableCoordinator.swift */,
+				0459A06A37A14BE7AEA15BA3 /* NewRoundPlayerTableController.swift */,
+				8649F611E87C4614A77BE27A /* NewRoundTableContent.swift */,
+				2010B207520C49B69BC27CB7 /* NewRoundAddPlayerRow.swift */,
 				585426CB2CD2A50B17611A72 /* NewRoundStatePreviews.swift */,
 				82CF9E38CA7B1A16E085496E /* NewRoundSlotRow.swift */,
 				A0BEED8EA12D239FD0BFEC79 /* NewRoundSlotsView.swift */,
@@ -1764,6 +1784,7 @@
 			children = (
 				76A1E3387DB3C90343B4E22A /* NewRoundTests.swift */,
 				89B0BB3CE19336793D569CA8 /* PlayerSlotsTests.swift */,
+				F7F00CFE098E45A8935806ED /* NewRoundTableContentTests.swift */,
 			);
 			path = NewRound;
 			sourceTree = "<group>";
@@ -2313,7 +2334,13 @@
 				27582FA8EE5278434CFD2AA5 /* PickPlayerViewModel.swift in Sources */,
 				F4EBBDF699A4D45FDC9A2C70 /* PickPlayerRow.swift in Sources */,
 				EC4D8D2D0BB608946D7BC7F9 /* PickPlayerView.swift in Sources */,
-				197CCF280DA9B7A662ED98B8 /* NewRoundDropTarget.swift in Sources */,
+				197CCF280DA9B7A662ED98B8 /* NewRoundPlayerTable.swift in Sources */,
+				FEF2131C88934CE7A5AD85D0 /* NewRoundSetupFooter.swift in Sources */,
+				EA3A3437C6424313942CFD8B /* NewRoundSetupHeader.swift in Sources */,
+				902BC42A2DF44F2BBC15D7CE /* NewRoundPlayerTableCoordinator.swift in Sources */,
+				CAF1EA031A1742E7A5E8FEE6 /* NewRoundPlayerTableController.swift in Sources */,
+				01B037D36EAC44D285E80176 /* NewRoundTableContent.swift in Sources */,
+				4366A9B9022B407D9B5F5BD5 /* NewRoundAddPlayerRow.swift in Sources */,
 				AD2EB0F1BF65F9899A79DFA8 /* NewRoundStatePreviews.swift in Sources */,
 				5F2E2B6F3BADC39F130DAF1C /* NewRoundSlotRow.swift in Sources */,
 				86818665D6A527D40C17FDDD /* NewRoundSlotsView.swift in Sources */,
@@ -2373,6 +2400,7 @@
 				E1CF11E23F7E9F2AF9D6FB06 /* CardSwipeTests.swift in Sources */,
 				927CDE3E081C6F0B353914CD /* NewRoundTests.swift in Sources */,
 				66303D22C83C44BFD62DB2F6 /* PlayerSlotsTests.swift in Sources */,
+				57AAB0333FF04BB4B06CFB66 /* NewRoundTableContentTests.swift in Sources */,
 				73EA69018CC02F512FA62B5D /* HolePlayTests.swift in Sources */,
 				85DEF002128DA29AB2C51CE3 /* RoundDetailTests.swift in Sources */,
 				DBE9831E495E19AB66F60819 /* AllPlayersTests.swift in Sources */,

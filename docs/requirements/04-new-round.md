@@ -33,7 +33,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-FMT-01 | Format is Stroke / Match, the first section. Stroke has four positions; Match groups the positions by side A then B around VS. |
 | NR-FMT-02 | Default is the last successfully started format (`SettingsStore.lastFormat`), first time Stroke. Unsaved/cancelled changes are not remembered. |
 | NR-FMT-03 | Stroke → Match splits selected players in card order: one on A; two 1v1; three first two vs third; four 2v2. Match → Stroke preserves A then B and every player's tee. |
-| NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. Row drops insert before the target in its upper half and after it in its lower half, so a direct downward drag reaches the final slot. Card padding and empty Add player rows append to the destination card/side, with the same side limits. |
+| NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. A native UITableView owns insertion positions and row movement, including first-to-last moves and moves between team sections. Add player rows cannot be dragged. Invalid destinations are refused before committing the move. |
 | NR-TM-02 | Best ball / Scramble is offered only in Match with more than two players. Remember the last successful choice (`lastTeamFormat`), first time Best ball. Hidden means no team format in RoundSetup; the remembered choice remains available when a team grows. |
 | NR-TEE-01 | Tees belong to each filled player slot; there is no round-wide Tees grid. |
 | NR-TEE-02 | Each filled slot has a tee pill/menu listing the course's available tees. |
@@ -46,7 +46,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | ID | Requirement |
 |----|-------------|
 | NR-PLY-01 | Header "Players · {selected} OF 4". Stroke shows four positions; Match shows two side cards with Add player rows while capacity remains. |
-| NR-PLY-02 | Filled row: avatar 40 (marquee ring), first name, manager's "HCP {index}", own tee pill and three-line drag handle. |
+| NR-PLY-02 | Filled row: avatar 40 (marquee ring), first name, manager's "HCP {index}", own tee pill. Reorder / Done exposes the native three-line drag handles; outside reorder mode, native long-press dragging and swipe-to-remove are available. |
 | NR-PLY-03 | At most four distinct players. Removing leaves an empty stroke position; match compacts each side. Order is top-to-bottom in Stroke, A then B in Match, used as cardPosition. |
 | NR-PLY-04 | On first successful load, only the marquee fills position 1 (side A in Match). Without marquee all positions are empty. Prior rounds never select players. Reloads retain edited slots and drop deleted players. |
 | NR-PLY-05 | Picker order: repository's most-recently-played order, then first name/full name A–Z ignoring case and accents. |

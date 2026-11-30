@@ -1987,6 +1987,30 @@
           }
         }
       }
+    },
+    "Net · %lld %%" : {
+      "comment" : "Round PDF: frozen individual handicap allowance (#339).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net · %lld %%"
+          }
+        }
+      }
+    },
+    "Net" : {
+      "comment" : "Round PDF: team-card net scoring, without an individual allowance (#339).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Net"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

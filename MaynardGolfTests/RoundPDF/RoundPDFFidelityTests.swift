@@ -7,6 +7,8 @@ import CoreGraphics
 import Foundation
 import PDFKit
 import SwiftUI
+import SwiftData
+import MaynardUI
 import Testing
 import UIKit
 @testable import MaynardGolf
@@ -72,8 +74,12 @@ struct RoundPDFFidelityTests {
             for cell in row.cells {
                 switch cell {
                 case .empty: break
-                case .text(let value): expected[value, default: 0] += 1
+                case .text(let value):
+                    for word in value.split(separator: " ") { expected[String(word), default: 0] += 1 }
                 case .score(let score, _): expected["\(score)", default: 0] += 1
+                case .handicapScore(let score, _, _, let net, _):
+                    expected["\(score)", default: 0] += 1
+                    if let net { expected["\(net)", default: 0] += 1 }
                 }
             }
         }
@@ -162,6 +168,77 @@ struct RoundPDFFidelityTests {
             Attachment.record(png, named: "\(name)-actual.png")
         }
         #expect(difference <= 0.005, "\(name) differs from its reference in \(difference * 100) % of pixels")
+    }
+
+    /// RP-HD/TB-HC/MP: fixed snapshots exercise mixed tees, frozen strokes, side cards and both lengths (#339).
+    private func enhancedModel(_ name: String) throws -> (RoundPDFModel, ScorecardModel) {
+        let context = try makeInMemoryContext()
+        let course = try BundleCourseProvider().course(id: "MaynardGC")
+        let stroke = name == "stroke-net-18"
+        let scramble = name == "match-scramble-9"
+        let three = name == "match-3v1-9"
+        let count = stroke ? 2 : 4
+        let players = (0..<count).map { ModelFixtures.player(["Mark", "Scottie", "Phil", "Tiger"][$0], in: context) }
+        let setup = try RoundSetup(players: players.enumerated().map { i, p in
+            .init(id: p.id, tee: i == 0 ? .blue : .white, side: stroke ? nil : (i < (three ? 3 : 2) ? 0 : 1), handicap: .init(index: [8.4, 6.1, 1.2, 10.3][i], source: .starting, roundsUsed: 0))
+        }, course: course, holeCount: name.hasSuffix("18") ? .eighteen : .nine, format: stroke ? .stroke : .match, teamFormat: stroke ? nil : scramble ? .scramble : .bestBall, usesHandicaps: true)
+        let round = try Round.start(in: context, setup: setup, startedAt: ModelFixtures.referenceDate)
+        for hole in 1...round.holeCount.rawValue {
+            if scramble {
+                for team in round.sortedTeams { try team.setStrokes(course.holes[(hole - 1) % 9].par + (hole % 3 == team.side ? 1 : 0), forHole: hole, at: ModelFixtures.referenceDate.addingTimeInterval(7200)) }
+            } else {
+                for (i, entry) in round.sortedEntries.enumerated() { try entry.setStrokes(course.holes[(hole - 1) % 9].par + (hole + i) % 3 - 1, forHole: hole, at: ModelFixtures.referenceDate.addingTimeInterval(7200)) }
+            }
+        }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let snapshot = RoundSnapshot(round), people = players.map(PlayerSnapshot.init)
+        return (RoundPDFModelBuilder.build(round: snapshot, players: people, course: course, locale: Locale(identifier: "en_US"), calendar: calendar), ScorecardModel(round: snapshot, players: people, course: course))
+    }
+
+    @Test(arguments: ["stroke-net-18", "match-bestball-18", "match-scramble-9", "match-3v1-9"])
+    func enhancedContentAndReference(name: String) async throws {
+        let (model, card) = try enhancedModel(name)
+        #expect(model.header.teeLine.contains("MIXED TEES"))
+        #expect(model.header.teeLine.contains("NET"))
+        #expect(model.header.teeLine.contains("85 %") == !card.usesTeamCards)
+        #expect(model.columns.last?.id == "net")
+        #expect(model.rows[3].kind == .hcp)
+        let rows = model.rows.filter { $0.kind == .player }
+        #expect(rows.count == card.scoreColumns.count)
+        #expect(rows.map(\.label) == card.scoreColumns.map(\.firstName))
+        let netIndex = try #require(model.columns.firstIndex(of: .net))
+        for (row, column) in zip(rows, card.scoreColumns) {
+            #expect(row.cells[netIndex] == column.netTotals.total.map { .text(String($0)) })
+            for (index, pdfColumn) in model.columns.enumerated() {
+                if case .hole(let hole) = pdfColumn, let cell = card.cell(column: column.id, hole: hole), let gross = cell.gross {
+                    let par = try #require(card.displayRows.compactMap { row -> Int? in
+                        if case .hole(let n, let par, _, _) = row, n == hole { return par }
+                        return nil
+                    }.first)
+                    #expect(row.cells[index] == .handicapScore(gross, ScoreFormatter.markStyle(score: gross, par: par), dots: cell.dots, net: cell.net, winning: cell.isWinning))
+                }
+            }
+        }
+        #expect(model.rows.contains { $0.kind == .match } == (card.match != nil))
+        let data = try await render(model)
+        let pdf = try document(data)
+        #expect(pdf.pageCount == 1 && pdf.page(at: 0)?.bounds(for: .mediaBox).size == CGSize(width: 792, height: 306))
+        #expect(data.count < 300 * 1024)
+        let extracted = text(pdf)
+        #expect(extracted.contains(model.header.teeLine))
+        let missing = Self.missingTokens(of: model, in: extracted)
+        #expect(missing.isEmpty, "missing \(missing)")
+        let image = try #require(Self.bitmap(pdf))
+        guard let path = Bundle(for: FixtureToken.self).path(forResource: name, ofType: "png"), let reference = UIImage(contentsOfFile: path) else {
+            try FileManager.default.createDirectory(at: Self.fixtures, withIntermediateDirectories: true)
+            try #require(image.pngData()).write(to: Self.fixtures.appending(path: "\(name).png"))
+            Issue.record("New reference \(name) written; inspect before registering it.")
+            return
+        }
+        let difference = Self.difference(image, reference)
+        if difference > 0.005 { Attachment.record(try #require(image.pngData()), named: "\(name)-actual.png") }
+        #expect(difference <= 0.005)
     }
 
     // MARK: RP-TS-07

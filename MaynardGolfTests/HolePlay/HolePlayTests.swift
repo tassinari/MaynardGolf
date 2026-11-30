@@ -1024,7 +1024,7 @@ extension HolePlayViewModelTests {
 }
 
 extension HolePlayViewModelTests {
-    @Test(arguments: [Fixture.matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved])
+    @Test(arguments: [Fixture.matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved, .matchBestBallClosedEarly])
     func matchCardsReadAuthoritativeScores(fixture: Fixture) throws {
         try fixture.populate(context)
         let round = try #require(try store.allRounds(offset: 0, limit: 10).first)
@@ -1196,5 +1196,29 @@ extension HolePlayViewModelTests {
         repository.failsRead = false
         value.load()
         #expect(value.isComplete(hole: 1))
+    }
+}
+
+
+extension HolePlayViewModelTests {
+    /// HP-LB-MP-02/04: compact teams preserve individual ownership and open the full Players panel (#358).
+    @Test func fourBallSidesKeepTheirPlayersAndOpenThePanel() throws {
+        try Fixture.matchBestBall.populate(context)
+        let round = try #require(try store.inProgress().first)
+        let value = model(round)
+        let a = value.cards(onSide: 0), b = value.cards(onSide: 1)
+        #expect(a.map(\.firstName) == ["Mark", "Scottie"])
+        #expect(b.map(\.firstName) == ["Phil", "Tiger"])
+        #expect(a.map(\.id) == Array(round.sortedEntries.prefix(2)).map(\.id))
+        #expect(b.map(\.id) == Array(round.sortedEntries.suffix(2)).map(\.id))
+        #expect(value.cards(onSide: 99).isEmpty)
+        #expect(value.cards.count == 4 && !value.usesTeamCards)
+        for card in a + b {
+            value.tap(card: card.id)
+            #expect(value.board == .players)
+            value.openScore(for: card.id)
+            #expect(value.scoringCard?.id == card.id)
+            value.closeBoard()
+        }
     }
 }

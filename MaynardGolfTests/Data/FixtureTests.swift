@@ -26,7 +26,7 @@ struct FixtureTests {
         (.marquee, 7, 66, 1), (.twoPlayersMarquee, 2, 3, 0), (.outsideScores, 1, 3, 0),
         (.strokeNet, 2, 0, 1), (.matchSingles, 2, 0, 1), (.matchTwoVsOne, 3, 0, 1),
         (.matchBestBall, 4, 0, 1), (.matchScramble, 4, 0, 1), (.matchScrambleThreeVsOne, 4, 0, 1),
-        (.matchClosedEarly, 2, 0, 1), (.matchHalved, 2, 1, 0),
+        (.matchBestBallClosedEarly, 4, 0, 1), (.matchClosedEarly, 2, 0, 1), (.matchHalved, 2, 1, 0),
         (.inProgress, 3, 2, 1), (.twoInProgress, 3, 1, 2), (.outOfOrder, 3, 1, 1),
     ])
     func dataSetsHaveWhatTheirNamesSay(fixture: Fixture, players: Int, completed: Int, inProgress: Int) throws {
@@ -105,7 +105,7 @@ struct FixtureTests {
 
     @Test func everyFixtureHasACase() {
         #expect(Fixture.allCases.map(\.rawValue) ==
-                ["freshInstall", "onePlayer", "twoPlayers", "noRound", "inProgress", "twoInProgress", "outOfOrder", "fullHistory", "marquee", "twoPlayersMarquee", "outsideScores", "strokeNet", "matchSingles", "matchTwoVsOne", "matchBestBall", "matchScramble", "matchScrambleThreeVsOne", "matchClosedEarly", "matchHalved"])
+                ["freshInstall", "onePlayer", "twoPlayers", "noRound", "inProgress", "twoInProgress", "outOfOrder", "fullHistory", "marquee", "twoPlayersMarquee", "outsideScores", "strokeNet", "matchSingles", "matchTwoVsOne", "matchBestBall", "matchScramble", "matchScrambleThreeVsOne", "matchClosedEarly", "matchHalved", "matchBestBallClosedEarly"])
     }
 }
 

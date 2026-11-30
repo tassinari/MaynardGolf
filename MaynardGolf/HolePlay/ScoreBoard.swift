@@ -247,6 +247,7 @@ private func matchBoardPreview(_ fixture: Fixture, players: Bool = false, scored
 }
 #Preview("Match singles, up") { matchBoardPreview(.matchSingles) }
 #Preview("Best ball 2v1") { matchBoardPreview(.matchTwoVsOne) }
+#Preview("Best ball, closed match") { matchBoardPreview(.matchBestBallClosedEarly) }
 #Preview("Best ball 2v2, scored hole") { matchBoardPreview(.matchBestBall, scored: true) }
 #Preview("Best ball Players VS") { matchBoardPreview(.matchBestBall, players: true) }
 #Preview("Scramble 2v2") { matchBoardPreview(.matchScramble) }

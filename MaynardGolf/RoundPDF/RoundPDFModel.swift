@@ -59,7 +59,8 @@ struct RoundPDFModel: Equatable, Sendable {
         case text(String)
         /// A hole score and how it's marked (RP-TB-07).
         case score(Int, ScoreFormatter.MarkStyle)
-        /// Frozen allocation and net, drawn around the gross print mark (RP-TB-HC).
+        /// Gross print mark with allocation/net corners and a contributing-winner outline (RP-TB-HC/MP).
+        /// Gross matches use zero dots and nil net; winner metadata remains available.
         case handicapScore(Int, ScoreFormatter.MarkStyle, dots: Int, net: Int?, winning: Bool)
     }
 
@@ -228,7 +229,7 @@ enum RoundPDFModelBuilder {
             let cells = line(player.scores, toPar: toPar, net: text(player.netTotals.total)) { index in
                 guard let score = player.scores[index] else { return .empty }
                 let style = ScoreFormatter.markStyle(score: score, par: pars[index])
-                if scorecard.usesHandicaps, let cell = scorecard.cell(column: player.id, hole: index + 1) {
+                if scorecard.usesHandicaps || scorecard.match != nil, let cell = scorecard.cell(column: player.id, hole: index + 1) {
                     return .handicapScore(score, style, dots: cell.dots, net: cell.net, winning: cell.isWinning)
                 }
                 return .score(score, style)

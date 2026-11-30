@@ -724,3 +724,199 @@ extension NewRoundHandicapTests {
         #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
     }
 }
+
+/// The Override strokes sheet edits New round's round-local overrides directly (NR-OV, #331).
+@MainActor
+struct OverrideStrokesTests {
+    @Test func rowsFollowCardOrderWithTheTableStrokes() async throws {
+        let f = try await HandicapSetupFixture(format: .match)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        #expect(sheet.rows.map(\.id) == f.players.map(\.id))
+        #expect(sheet.rows.map(\.firstName) == ["Mark", "Scottie", "Phil", "Tiger"])
+        #expect(sheet.rows.map(\.strokes) == f.model.handicapSection?.rows.map(\.strokes))
+        #expect(sheet.rows[0].handicapCaption == "HCP 8.4")
+        #expect(sheet.rows.allSatisfy { $0.indexError == nil && $0.canIncrement && $0.canDecrement })
+        #expect(sheet.mode == .strokes && sheet.modeToggleTitle == "Change by Index")
+    }
+
+    @Test func scrambleRowsShowEachPlayersShare() async throws {
+        let f = try await HandicapSetupFixture(format: .match, team: .scramble)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        #expect(sheet.rows.map(\.strokes) == f.model.handicapSection?.rows.map(\.strokes))
+        sheet.increment(f.players[0].id)
+        let side = try #require(f.model.handicapSection?.sides.first)
+        #expect(side.team.strokes == side.rows.reduce(0) { $0 + $1.strokes })
+    }
+
+    @Test func stepsOverrideStrokesAndNeverTheStoredIndex() async throws {
+        let f = try await HandicapSetupFixture(format: .match)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        let calculated = sheet.rows[0].strokes
+        sheet.increment(id)
+        #expect(f.model.overrides[id] == .strokes(calculated + 1))
+        #expect(f.model.handicapSection?.rows[0].strokes == calculated + 1)
+        sheet.decrement(id)
+        sheet.decrement(id)
+        #expect(f.model.overrides[id] == .strokes(calculated - 1))
+        #expect(f.players[0].handicapIndex == 8.4)
+        // A new sheet over the same setup (closed and reopened) still shows the override.
+        #expect(OverrideStrokesViewModel(setup: f.model).rows[0].strokes == calculated - 1)
+    }
+
+    @Test(arguments: [(54, 1, false, true), (-10, -1, true, false)])
+    func stepsStopAtTheBounds(start: Int, delta: Int, canIncrement: Bool, canDecrement: Bool) async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        #expect(f.model.setOverride(.strokes(start), for: id))
+        delta > 0 ? sheet.increment(id) : sheet.decrement(id)
+        #expect(f.model.overrides[id] == .strokes(start))
+        #expect(sheet.rows[0].canIncrement == canIncrement && sheet.rows[0].canDecrement == canDecrement)
+    }
+
+    @Test func aMissingPlayerOrCourseDoesNothing() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        sheet.increment(UUID())
+        #expect(sheet.rows.count == 1 && f.model.overrides[f.players[0].id] == nil)
+        // Before the course is read there's no calculation, so no rows and nothing to step.
+        let unloaded = NewRoundViewModel(players: f.store.players, rounds: f.store.rounds, courses: BundleCourseProvider(),
+                                         settings: .inMemory(), weather: MockWeatherService(behavior: .failure), handicaps: f.manager)
+        let empty = OverrideStrokesViewModel(setup: unloaded)
+        empty.increment(f.players[0].id)
+        #expect(empty.rows.isEmpty && unloaded.overrides[f.players[0].id] == nil)
+    }
+
+    @Test func indexModeTypesAnIndexThroughPlayingHandicaps() async throws {
+        let f = try await HandicapSetupFixture(count: 2, format: .match)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        #expect(f.model.setOverride(.strokes(20), for: id))
+        sheet.toggleMode()
+        #expect(sheet.mode == .index && sheet.modeToggleTitle == "Change by strokes")
+        #expect(sheet[indexTextFor: id] == "8.4")
+        #expect(f.model.overrides[id] == .strokes(20)) // switching modes changes nothing
+        sheet[indexTextFor: id] = "8.4"
+        #expect(f.model.overrides[id] == .strokes(20)) // an unchanged field isn't an edit
+        sheet[indexTextFor: id] = "20,5"
+        #expect(f.model.overrides[id] == .index(20.5)) // the Index override replaces the Strokes one
+        let typed = PlayingHandicaps(players: [.init(id: id, handicap: f.model.handicap(for: id),
+                                                     tee: try #require(BundleCourseProvider().course(id: AppDependencies.courseID).tee(.blue)))],
+                                     course: try BundleCourseProvider().course(id: AppDependencies.courseID), holeCount: .eighteen,
+                                     overrides: f.model.overrides)
+        #expect(sheet.rows[0].strokes == typed.players[0].strokes)
+        #expect(sheet.rows[0].handicapCaption == "HCP 20.5")
+        #expect(f.players[0].handicapIndex == 8.4)
+    }
+
+    @Test(arguments: ["60", "1.25", "abc", "+11"])
+    func anInvalidIndexKeepsTheLastValidOverride(text: String) async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        sheet.toggleMode()
+        sheet.setIndexText("12.0", for: id)
+        sheet.endEditing(id)
+        sheet.setIndexText(text, for: id)
+        #expect(f.model.overrides[id] == .index(12))
+        #expect(sheet[indexTextFor: id] == text)
+        #expect(sheet.rows[0].indexError == "Enter a number from +10.0 to 54.0")
+    }
+
+    /// The field applies per keystroke, so clearing it and typing "60" passes "" and "6" first (#353 review).
+    @Test func aValidPrefixOfAnInvalidEntryNeverSticks() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        #expect(f.model.setOverride(.index(12), for: id))
+        sheet.toggleMode()
+        for text in ["", "6"] { sheet.setIndexText(text, for: id) }
+        #expect(f.model.overrides[id] == .index(6)) // live while it's valid
+        sheet.setIndexText("60", for: id)
+        #expect(f.model.overrides[id] == .index(12)) // back to before the edit, not 6.0
+        #expect(sheet.rows[0].indexError != nil && sheet[indexTextFor: id] == "60")
+        // Fixing the entry applies again; ended there, the next edit starts from it.
+        sheet.setIndexText("6", for: id)
+        sheet.endEditing(id)
+        sheet.setIndexText("66", for: id)
+        #expect(f.model.overrides[id] == .index(6))
+    }
+
+    @Test func anInvalidEntryWithNoOverrideBeforeLeavesNone() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        sheet.toggleMode()
+        for text in ["8.", "8.4", "8.45"] { sheet.setIndexText(text, for: id) }
+        #expect(f.model.overrides[id] == nil)
+        // Reset and mode switches end every edit too.
+        sheet.setIndexText("7", for: id)
+        sheet.reset()
+        #expect(f.model.setOverride(.index(5), for: id))
+        sheet.setIndexText("99", for: id)
+        #expect(f.model.overrides[id] == .index(5))
+    }
+
+    @Test func blankClearsTheOverrideAndPlusTogglesTheSign() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        sheet.toggleMode()
+        sheet.togglePlus(for: id)
+        #expect(sheet[indexTextFor: id] == "+8.4" && f.model.overrides[id] == .index(-8.4))
+        sheet.togglePlus(for: id)
+        #expect(sheet[indexTextFor: id] == "8.4" && f.model.overrides[id] == .index(8.4))
+        sheet.setIndexText(" ", for: id)
+        #expect(f.model.overrides[id] == nil && sheet.rows[0].indexError == nil)
+    }
+
+    @Test func aPlayerWithoutAnIndexStartsBlank() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        try f.players[0].setHandicapIndex(nil)
+        await f.source.set(f.players.map(PlayerSnapshot.init))
+        await f.manager.refresh()
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        sheet.toggleMode()
+        #expect(sheet[indexTextFor: f.players[0].id] == "" && sheet.rows[0].handicapCaption == "HCP —")
+        #expect(sheet.rows[0].strokes == 0 && sheet.rows[0].indexError == nil)
+    }
+
+    @Test func resetRestoresTheCalculation() async throws {
+        let f = try await HandicapSetupFixture(count: 2, format: .match)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let calculated = sheet.rows.map(\.strokes)
+        sheet.increment(f.players[0].id)
+        sheet.toggleMode()
+        sheet.setIndexText("99", for: f.players[1].id)
+        sheet.setIndexText("30", for: f.players[1].id)
+        sheet.reset()
+        #expect(f.model.overrides[f.players[0].id] == nil && f.model.overrides[f.players[1].id] == nil)
+        #expect(sheet.rows.map(\.strokes) == calculated)
+        #expect(sheet[indexTextFor: f.players[1].id] == "6.1")
+    }
+
+    @Test func steppingAfterTypingDropsTheTypedText() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        let id = f.players[0].id
+        sheet.toggleMode()
+        sheet.setIndexText("20.0", for: id)
+        sheet.toggleMode()
+        sheet.increment(id)
+        sheet.toggleMode()
+        #expect(sheet[indexTextFor: id] == "8.4") // the Strokes override replaced the index one
+    }
+
+    @Test func savedRoundFlagsStrokesOverridden() async throws {
+        let f = try await HandicapSetupFixture(count: 2, format: .match)
+        let sheet = OverrideStrokesViewModel(setup: f.model)
+        sheet.increment(f.players[0].id)
+        let expected = f.model.handicapSection?.rows.map(\.handicapStrokes)
+        let id = try #require(await f.model.teeOff())
+        let round = try #require(try f.store.rounds.round(id: id))
+        #expect(round.sortedEntries.map(\.strokesOverridden) == [true, false])
+        #expect(round.sortedEntries.map(\.handicapStrokes) == expected)
+        #expect(f.players[0].handicapIndex == 8.4)
+    }
+}

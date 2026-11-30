@@ -1751,6 +1751,30 @@
         }
       }
     },
+    "Change by Index" : {
+      "comment" : "Override strokes sheet: switches every row to typing the player's handicap index."
+    },
+    "Change by strokes" : {
+      "comment" : "Override strokes sheet: switches every row back to the strokes stepper."
+    },
+    "Decrease strokes" : {
+      "comment" : "Override strokes sheet, VoiceOver: one fewer stroke for the player."
+    },
+    "Handicap index" : {
+      "comment" : "Override strokes sheet, VoiceOver: the field for a player's index this round."
+    },
+    "Increase strokes" : {
+      "comment" : "Override strokes sheet, VoiceOver: one more stroke for the player."
+    },
+    "Override strokes" : {
+      "comment" : "Override strokes sheet: its title."
+    },
+    "Reset to calculated" : {
+      "comment" : "Override strokes sheet: clears every override."
+    },
+    "Set the strokes each player gets, instead of the handicap calculation." : {
+      "comment" : "Override strokes sheet: the message under the title."
+    },
     "Full handicap" : {
       "comment" : "New round handicap section (#329).",
       "extractionState" : "manual",

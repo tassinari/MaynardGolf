@@ -185,6 +185,7 @@
         "MaynardGolf/NewRound/NewRoundViewModel.swift",
         "MaynardGolf/NewRound/PlayerSlots.swift",
         "MaynardGolf/NewRound/NewRoundHandicapSection.swift",
+        "MaynardGolf/NewRound/OverrideStrokesViewModel.swift",
         "MaynardGolf/NewRound/PickPlayerViewModel.swift",
         "MaynardGolf/Players/AvatarCache.swift"
       ]

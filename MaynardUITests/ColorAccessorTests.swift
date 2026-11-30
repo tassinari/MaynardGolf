@@ -24,6 +24,7 @@ struct ColorAccessorTests {
         (Color.ds.textOnTotals, .textOnTotals),
         (Color.ds.link, .link),
         (Color.ds.emphasis, .emphasis),
+        (Color.ds.matchBehind, .matchBehind),
         (Color.ds.tintedFill, .tintedFill),
         (Color.ds.tintedText, .tintedText),
         (Color.ds.divider, .divider),

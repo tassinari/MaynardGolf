@@ -34,6 +34,8 @@ struct ScorecardModel: Equatable, Sendable {
         let holeStrokes: [Int]
         let netScores: [Int?]
         let netTotals: ScoreFormatter.Totals
+        /// Stable UI suffix distinguishes authoritative side cells from individual player cells (SC-PT-MP-02).
+        var displayID: String { isTeam ? "side.\(side == 1 ? "b" : "a")" : playerID.uuidString }
     }
 
     /// One real score cell, shared by the table and print builder (SC-PT-HC-02).

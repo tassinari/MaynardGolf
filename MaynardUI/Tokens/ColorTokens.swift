@@ -41,6 +41,8 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case link
     /// Blue as text, values, chart lines and selection outlines (the HCP index, Latest Scores); brighter than `primaryAction` in Dark.
     case emphasis
+    /// Reference side is behind in the scorecard match margin (#338).
+    case matchBehind
     /// Home's compact title over the system material (HOME-HDR-05): black in Light, white in Dark.
     case compactTitle
     // MARK: Actions and fills
@@ -334,6 +336,7 @@ public struct DSColors: Sendable {
     public var textTertiary: Color { Color(DSColorToken.textTertiary) }
     public var link: Color { Color(DSColorToken.link) }
     public var emphasis: Color { Color(DSColorToken.emphasis) }
+    public var matchBehind: Color { Color(DSColorToken.matchBehind) }
     public var compactTitle: Color { Color(DSColorToken.compactTitle) }
     // MARK: Actions and fills
     public var primaryAction: Color { Color(DSColorToken.primaryAction) }

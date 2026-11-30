@@ -1,24 +1,22 @@
-//
-//  ScorecardTable.swift
-//  MaynardGolf
-//
-
 import MaynardUI
 import SwiftUI
+import SwiftData
 
-/// The scorecard grid (SC-BH-04), reused by Round detail: holes as rows with players across in portrait
-/// (08-scorecard §3), holes as columns with players down in landscape, like a paper card (§4). Read-only:
-/// cells are static text with no tap or edit (SC-BH-07).
+/// Shared read-only table: authoritative score owners, merged side spans and frozen net/match metadata
+/// (SC-PT/LS-HC/MP, RD-SC, #338). Geometry is identical in headers, rows and divider overlays.
 struct ScorecardTable: View {
     enum Layout { case portrait, landscape }
-
     let card: ScorecardModel
     let layout: Layout
-    /// A player's avatar photo.
     var photo: (ScorecardModel.Column) -> UIImage? = { _ in nil }
-    /// Round detail's portrait card (RD-SC-01, 02): a Gray 100 header with first names only, 38 pt hole
-    /// rows, 40 pt totals and 28 pt marks.
     var compact = false
+    @State private var avatars = AvatarCache()
+
+    private static let inset: CGFloat = 8
+    private static let holeWidth: CGFloat = 40
+    private static let parWidth: CGFloat = 34
+    private static let hcpWidth: CGFloat = 28
+    private static let matchWidth: CGFloat = 34
 
     var body: some View {
         switch layout {
@@ -27,271 +25,228 @@ struct ScorecardTable: View {
         }
     }
 
-    // MARK: Portrait (§3)
-
-    // Keep every portrait row and its divider overlay on the same inset/column geometry (SC-PT-01).
-    private static let portraitInset = DSSpacing.s
-    private static let holeWidth: CGFloat = 40
-    private static let parWidth: CGFloat = 34
-    private static let fixedColumnsWidth = holeWidth + parWidth
-
     private var portrait: some View {
         LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
             Section {
-                ForEach(Array(card.rows.enumerated()), id: \.element.id) { index, row in
+                ForEach(Array(card.displayRows.enumerated()), id: \.element.id) { index, row in
                     portraitRow(row, stripe: index.isMultiple(of: 2))
                 }
-            } header: {
-                if compact { compactHeader } else { fullHeader }
-            }
+            } header: { portraitHeader }
         }
-        .overlay { portraitDividers }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("scorecard.table")
-    }
-
-    /// The same centered labels on both table surfaces, with room before the card's rounded edge (#207).
-    private var portraitColumnHeaders: some View {
-        Group {
-            Text("Hole", comment: "Scorecard column title, shown in caps.")
-                .dsFont(.labelSmall).frame(width: Self.holeWidth, alignment: .center)
-                .accessibilityIdentifier("scorecard.header.hole")
-            Text("Par", comment: "Scorecard column title, shown in caps.")
-                .dsFont(.labelSmall).frame(width: Self.parWidth, alignment: .center)
-                .accessibilityIdentifier("scorecard.header.par")
-        }
-        .foregroundStyle(Color.ds.textSecondary)
-    }
-
-    /// Names only, on Gray 100 (RD-SC-01).
-    private var compactHeader: some View {
-        HStack(spacing: 0) {
-            portraitColumnHeaders
-            ForEach(0..<ScorecardModel.playerSlotCount, id: \.self) { position in
-                if let column = card.playerSlots[position] {
-                    Text(verbatim: column.firstName).dsFont(.caption).fontWeight(.semibold)
-                        .foregroundStyle(Color.ds.textPrimary).lineLimit(1)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("scorecard.player.\(column.playerID)")
-                } else { emptySlot }
-            }
-        }
-        .padding(.horizontal, Self.portraitInset)
-        .frame(height: 34)
-        .background(Color.ds.surfaceRaised)
-    }
-
-    /// The live Scorecard's pinned header: avatar, name and running to-par (SC-PT-02).
-    private var fullHeader: some View {
-        HStack(spacing: 0) {
-            portraitColumnHeaders
-            ForEach(0..<ScorecardModel.playerSlotCount, id: \.self) { position in
-                if let column = card.playerSlots[position] {
-                    VStack(spacing: 2) {
-                        PlayerAvatar(name: column.firstName, color: column.color.palette, photo: photo(column), size: .xs)
-                        Text(verbatim: column.firstName).dsFont(.caption).fontWeight(.semibold)
-                            .foregroundStyle(Color.ds.textPrimary).lineLimit(1)
-                        ToParText(value: column.toPar, style: .caption)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("scorecard.player.\(column.playerID)")
-                } else { emptySlot }
-            }
-        }
-        .padding(.horizontal, Self.portraitInset)
-        .padding(.vertical, DSSpacing.s)
-        .background(Color.ds.surfaceCard)
-    }
-
-    @ViewBuilder private func portraitRow(_ row: ScorecardModel.Row, stripe: Bool) -> some View {
-        switch row {
-        case .hole(let number, let par, let scores, let isCurrent):
-            HStack(spacing: 0) {
-                Text(verbatim: "\(number)").dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary).frame(width: Self.holeWidth)
-                    .accessibilityIdentifier("scorecard.hole.\(number)")
-                Text(verbatim: "\(par)").dsFont(.caption).foregroundStyle(Color.ds.textSecondary).frame(width: Self.parWidth)
-                    .accessibilityIdentifier("scorecard.par.\(number)")
-                ForEach(0..<ScorecardModel.playerSlotCount, id: \.self) { position in
-                    if let column = card.playerSlots[position] {
-                        scoreCell(column: column, hole: number, par: par, score: scores[position], size: compact ? 28 : 30)
-                            .frame(maxWidth: .infinity)
-                    } else { emptySlot }
+        .overlay {
+            GeometryReader { proxy in
+                ForEach(Self.dividerPositions(tableWidth: proxy.size.width, card: card).indices, id: \.self) { index in
+                    let x = Self.dividerPositions(tableWidth: proxy.size.width, card: card)[index]
+                    Rectangle().fill(Color.ds.tableHeaderBorder).frame(width: 1, height: proxy.size.height)
+                        .position(x: x, y: proxy.size.height / 2)
                 }
-            }
-            .padding(.horizontal, Self.portraitInset)
-            .frame(minHeight: compact ? 38 : 40)
-            .background(isCurrent ? Color.ds.currentHoleHighlight : (stripe ? Color.ds.surfaceCard : Color.ds.tableStripe))
-            .overlay(alignment: .top) { DSDivider() }
-        case .total(let segment, let par, let sums):
-            HStack(spacing: 0) {
-                Text(verbatim: Self.title(segment)).dsFont(.labelSmall).foregroundStyle(Color.ds.textOnTotals).frame(width: Self.holeWidth)
-                Text(verbatim: "\(par)").dsFont(.caption).foregroundStyle(Color.ds.textOnTotals).frame(width: Self.parWidth)
-                ForEach(0..<ScorecardModel.playerSlotCount, id: \.self) { position in
-                    if let column = card.playerSlots[position] {
-                        totalCell(column: column, segment: segment, sum: sums[position]).frame(maxWidth: .infinity)
-                    } else { emptySlot }
-                }
-            }
-            .padding(.horizontal, Self.portraitInset)
-            .frame(minHeight: compact ? 40 : 42)
-            .background(Color.ds.surfaceTotals)
+            }.allowsHitTesting(false).accessibilityHidden(true)
         }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("scorecard.table")
     }
 
-    /// Blank display position: no avatar, dot, dash or fabricated player/score (#204).
-    private var emptySlot: some View {
-        Color.clear.frame(maxWidth: .infinity).accessibilityHidden(true)
-    }
-
-    /// One continuous `tableHeaderBorder` line (a shade darker than the row hairlines) at every column boundary: HOLE | PAR, PAR | first slot (#283) and
-    /// between the player slots, including empty ones. This overlay measures the actual table, so the lines
-    /// stay aligned in both live and compact cards (#204, SC-PT-04).
-    private var portraitDividers: some View {
+    private var portraitHeader: some View {
         GeometryReader { proxy in
-            let positions = Self.portraitDividerPositions(tableWidth: proxy.size.width)
-            ForEach(positions.indices, id: \.self) { index in
-                let x = positions[index]
-                Rectangle().fill(Color.ds.tableHeaderBorder)
-                    .frame(width: 1, height: proxy.size.height)
-                    .position(x: x, y: proxy.size.height / 2)
-            }
+            HStack(spacing: 0) {
+                Text("Hole").dsFont(.labelSmall).frame(width: Self.holeWidth).accessibilityIdentifier("scorecard.header.hole")
+                Text("Par").dsFont(.labelSmall).frame(width: Self.parWidth).accessibilityIdentifier("scorecard.header.par")
+                if card.usesHandicaps { Text("HCP").dsFont(.labelSmall).frame(width: Self.hcpWidth) }
+                ForEach(card.portraitSlots) { slot in
+                    Group {
+                        switch slot {
+                        case .match: Text("+/−").dsFont(.labelSmall)
+                        case .blank: Color.clear.accessibilityHidden(true)
+                        case .score(let id, _):
+                            if let column = card.scoreColumns.first(where: { $0.id == id }) { columnHeader(column) }
+                        }
+                    }.frame(width: width(of: slot, tableWidth: proxy.size.width))
+                }
+            }.padding(.horizontal, Self.inset).frame(maxHeight: .infinity)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        .frame(height: compact ? (card.usesTeamCards ? 44 : 34) : (card.usesTeamCards ? 88 : 76))
+        .foregroundStyle(Color.ds.textSecondary).background(compact ? Color.ds.surfaceRaised : Color.ds.surfaceCard)
     }
 
-    /// The x of each portrait column line, left to right, for a table `tableWidth` wide: after HOLE, after
-    /// PAR, then between the four player slots (SC-PT-04).
+    private func columnHeader(_ column: ScorecardModel.Column) -> some View {
+        VStack(spacing: 2) {
+            if !compact { columnAvatars(column, size: .xs) }
+            Text(verbatim: column.firstName).dsFont(.caption).fontWeight(.semibold)
+                .foregroundStyle(Color.ds.textPrimary).lineLimit(column.isTeam ? 2 : 1)
+            if !compact { ToParText(value: column.toPar, style: .caption) }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(column.isTeam ? "scorecard.side.\(column.side == 1 ? "b" : "a")" : "scorecard.player.\(column.playerID)")
+    }
+
+    private func columnAvatars(_ column: ScorecardModel.Column, size: AvatarSize) -> some View {
+        HStack(spacing: column.isTeam ? -8 : 0) {
+            if column.isTeam {
+                ForEach(column.members) { member in
+                    PlayerAvatar(name: member.firstName, color: member.color.palette,
+                                 photo: avatars.image(for: member.id, photo: member.photoData), size: size)
+                }
+            } else { PlayerAvatar(name: column.firstName, color: column.color.palette, photo: photo(column), size: size) }
+        }
+    }
+
+    private func portraitRow(_ row: ScorecardModel.Row, stripe: Bool) -> some View {
+        GeometryReader { proxy in
+            HStack(spacing: 0) {
+                Text(verbatim: rowTitle(row)).dsFont(.labelSmall).frame(width: Self.holeWidth)
+                    .accessibilityIdentifier(holeNumber(row).map { "scorecard.hole.\($0)" } ?? "")
+                Text(verbatim: rowPar(row)).dsFont(.caption).frame(width: Self.parWidth)
+                    .accessibilityIdentifier(holeNumber(row).map { "scorecard.par.\($0)" } ?? "")
+                if card.usesHandicaps {
+                    Text(verbatim: holeNumber(row).flatMap(card.handicap).map(String.init) ?? "").dsFont(.caption)
+                        .frame(width: Self.hcpWidth)
+                        .accessibilityIdentifier(holeNumber(row).map { "scorecard.hcp.\($0)" } ?? "")
+                }
+                ForEach(card.portraitSlots) { slot in
+                    Group {
+                        switch slot {
+                        case .blank: Color.clear.accessibilityHidden(true)
+                        case .match: matchCell(row)
+                        case .score(let id, _):
+                            if let column = card.scoreColumns.first(where: { $0.id == id }), let index = card.scoreColumns.firstIndex(where: { $0.id == id }) {
+                                dataCell(row, column: column, index: index, markSize: compact ? 26 : 28)
+                            }
+                        }
+                    }.frame(width: width(of: slot, tableWidth: proxy.size.width), height: proxy.size.height)
+                }
+            }.padding(.horizontal, Self.inset)
+        }
+        .frame(height: isTotal(row) ? (compact ? 40 : 42) : (compact ? 38 : 40))
+        .foregroundStyle(isTotal(row) ? Color.ds.textOnTotals : Color.ds.textPrimary)
+        .background(isTotal(row) ? Color.ds.surfaceTotals : isCurrent(row) ? Color.ds.currentHoleHighlight : stripe ? Color.ds.surfaceCard : Color.ds.tableStripe)
+        .overlay(alignment: .top) { DSDivider() }
+    }
+
+    private func width(of slot: ScorecardModel.PortraitSlot, tableWidth: CGFloat) -> CGFloat {
+        if slot == .match { return Self.matchWidth }
+        let fixed = Self.holeWidth + Self.parWidth + (card.usesHandicaps ? Self.hcpWidth : 0) + (card.match != nil ? Self.matchWidth : 0)
+        return max(tableWidth - 2 * Self.inset - fixed, 0) * CGFloat(slot.span) / 4
+    }
+
+    /// Legacy geometry remains available to existing callers; new geometry adds actual HCP/match/merged boundaries.
     static func portraitDividerPositions(tableWidth: CGFloat) -> [CGFloat] {
-        let slotsStart = portraitInset + fixedColumnsWidth
-        let slotsWidth = max(tableWidth - 2 * portraitInset - fixedColumnsWidth, 0)
-        let slotCount = ScorecardModel.playerSlotCount
-        let slotBoundaries = (1..<slotCount).map { slotsStart + slotsWidth * CGFloat($0) / CGFloat(slotCount) }
-        return [portraitInset + holeWidth, slotsStart] + slotBoundaries
+        let start = inset + holeWidth + parWidth
+        return [inset + holeWidth, start] + (1..<4).map { start + max(tableWidth - 2 * inset - holeWidth - parWidth, 0) * CGFloat($0) / 4 }
     }
 
-    // MARK: Landscape (§4)
+    static func dividerPositions(tableWidth: CGFloat, card: ScorecardModel) -> [CGFloat] {
+        var x = inset + holeWidth
+        var positions = [x]
+        x += parWidth; positions.append(x)
+        if card.usesHandicaps { x += hcpWidth; positions.append(x) }
+        let fixed = holeWidth + parWidth + (card.usesHandicaps ? hcpWidth : 0) + (card.match != nil ? matchWidth : 0)
+        let slotWidth = max(tableWidth - 2 * inset - fixed, 0) / 4
+        for slot in card.portraitSlots.dropLast() {
+            x += slot == .match ? matchWidth : slotWidth * CGFloat(slot.span)
+            positions.append(x)
+        }
+        return positions
+    }
 
-    /// Fills the width on a phone; scrolls sideways only where 18 holes don't fit (SC-LS-05).
     private var landscape: some View {
         GeometryReader { proxy in
-            ScrollView(.horizontal) {
-                landscapeGrid.frame(minWidth: proxy.size.width)
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            ScrollView(.horizontal) { landscapeGrid.frame(minWidth: proxy.size.width) }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
     }
 
     private var landscapeGrid: some View {
         Grid(horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
-                landscapeLabel(Text("Hole", comment: "Scorecard column title, shown in caps."))
-                ForEach(card.rows) { row in
-                    landscapeHeader(row) { number in
-                        Text(verbatim: "\(number)").dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
-                    }
+                landscapeLabel(Text("Hole"))
+                ForEach(card.displayRows) { row in
+                    Text(verbatim: rowTitle(row)).dsFont(.labelSmall).frame(minWidth: 32, maxWidth: .infinity, minHeight: 34)
+                        .background(isTotal(row) ? Color.ds.totalsBorder : Color.ds.surfaceRaised)
                 }
             }
-            .frame(height: 34)
-            .background(Color.ds.surfaceRaised)
             GridRow {
-                landscapeLabel(Text("Par", comment: "Scorecard column title, shown in caps."))
-                ForEach(card.rows) { row in
-                    Text(verbatim: "\(Self.par(row))").dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Self.isTotal(row) ? Color.ds.surfaceTotals : Color.clear)
+                landscapeLabel(Text("Par"))
+                ForEach(card.displayRows) { row in
+                    Text(verbatim: rowPar(row)).dsFont(.caption).frame(maxWidth: .infinity, minHeight: 30)
+                        .background(isTotal(row) ? Color.ds.surfaceTotals : Color.ds.tableStripe)
                 }
             }
-            .frame(height: 30)
-            .background(Color.ds.tableStripe)
-            ForEach(Array(card.columns.enumerated()), id: \.element.id) { playerIndex, column in
+            if card.usesHandicaps {
+                GridRow {
+                    landscapeLabel(Text("HCP"))
+                    ForEach(card.displayRows) { row in
+                        Text(verbatim: holeNumber(row).flatMap(card.handicap).map(String.init) ?? "").dsFont(.caption)
+                            .frame(maxWidth: .infinity, minHeight: 30)
+                            .accessibilityIdentifier(holeNumber(row).map { "scorecard.hcp.\($0)" } ?? "")
+                    }
+                }.background(Color.ds.tableStripe)
+            }
+            ForEach(Array(card.scoreColumns.enumerated()), id: \.element.id) { index, column in
+                if card.match != nil, column.side == 1, (index == 0 || card.scoreColumns[index - 1].side != 1) {
+                    GridRow {
+                        landscapeLabel(Text("+/−"))
+                        ForEach(card.displayRows) { row in matchCell(row).frame(maxWidth: .infinity, minHeight: 30) }
+                    }.accessibilityIdentifier("scorecard.match.row").background(Color.ds.surfaceRaised)
+                }
                 GridRow {
                     HStack(spacing: DSSpacing.xs) {
-                        PlayerAvatar(name: column.firstName, color: column.color.palette, photo: photo(column), size: .xxs)
-                        Text(verbatim: column.firstName).dsFont(.caption).fontWeight(.semibold)
-                            .foregroundStyle(Color.ds.textPrimary).lineLimit(1)
+                        columnAvatars(column, size: .xxs)
+                        Text(verbatim: column.firstName).dsFont(.caption).lineLimit(2)
+                    }.frame(width: 112, alignment: .leading).padding(.leading, DSSpacing.s)
+                        .accessibilityIdentifier(column.isTeam ? "scorecard.side.\(column.side == 1 ? "b" : "a")" : "scorecard.player.\(column.playerID)")
+                    ForEach(card.displayRows) { row in
+                        dataCell(row, column: column, index: index, markSize: 26)
+                            .frame(minWidth: 32, maxWidth: .infinity, maxHeight: .infinity)
+                            .background(isTotal(row) ? Color.ds.surfaceTotals : isCurrent(row) ? Color.ds.currentHoleHighlight : Color.clear)
                     }
-                    .frame(width: 112, alignment: .leading)
-                    .padding(.leading, DSSpacing.s)
-                    .accessibilityElement(children: .combine)
-                    ForEach(card.rows) { row in
-                        landscapeCell(row, column: column, playerIndex: playerIndex)
-                    }
-                }
-                .frame(height: 46)
-                .overlay(alignment: .top) { DSDivider() }
+                }.frame(height: column.isTeam ? 56 : 46).overlay(alignment: .top) { DSDivider() }
             }
-        }
+        }.foregroundStyle(Color.ds.textPrimary)
     }
 
     private func landscapeLabel(_ text: Text) -> some View {
-        text.dsFont(.labelSmall).foregroundStyle(Color.ds.textSecondary)
-            .frame(width: 112, alignment: .leading).padding(.leading, DSSpacing.s)
+        text.dsFont(.labelSmall).foregroundStyle(Color.ds.textSecondary).frame(width: 112, alignment: .leading).padding(.leading, DSSpacing.s)
     }
 
-    @ViewBuilder private func landscapeHeader(_ row: ScorecardModel.Row, hole: (Int) -> some View) -> some View {
+    @ViewBuilder private func dataCell(_ row: ScorecardModel.Row, column: ScorecardModel.Column, index: Int, markSize: CGFloat) -> some View {
         switch row {
-        case .hole(let number, _, _, let isCurrent):
-            hole(number).frame(minWidth: 30, maxWidth: .infinity, maxHeight: .infinity)
-                .background(isCurrent ? Color.ds.currentHoleHighlight : Color.clear)
-        case .total(let segment, _, _):
-            Text(verbatim: Self.title(segment)).dsFont(.labelSmall).foregroundStyle(Color.ds.textOnTotals)
-                .frame(minWidth: segment == .tot ? 46 : 42, maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.ds.totalsBorder)
-        }
-    }
-
-    @ViewBuilder private func landscapeCell(_ row: ScorecardModel.Row, column: ScorecardModel.Column, playerIndex: Int) -> some View {
-        switch row {
-        case .hole(let number, let par, let scores, let isCurrent):
-            scoreCell(column: column, hole: number, par: par, score: scores[playerIndex], size: 26)
-                .frame(minWidth: 30, maxWidth: .infinity, maxHeight: .infinity)
-                .background(isCurrent ? Color.ds.currentHoleHighlight : Color.clear)
+        case .hole(let number, let par, _, _):
+            if let cell = card.cell(column: column.id, hole: number) {
+                ScorecardScoreCell(column: column, hole: number, par: par, cell: cell, markSize: markSize)
+            }
         case .total(let segment, _, let sums):
-            totalCell(column: column, segment: segment, sum: sums[playerIndex])
-                .frame(minWidth: segment == .tot ? 46 : 42, maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.ds.surfaceTotals)
+            Text(verbatim: sums[index].map(String.init) ?? "–").dsFont(.bodyEmphasized).dsNumeric()
+                .accessibilityIdentifier(segment == .net ? "scorecard.net.\(column.displayID)" : "scorecard.total.\(segment.rawValue).\(column.displayID)")
         }
     }
 
-    // MARK: Cells
-
-    private func scoreCell(column: ScorecardModel.Column, hole: Int, par: Int, score: Int?, size: CGFloat) -> some View {
-        ScoreMark(score: score, par: par, size: size)
-            .accessibilityElement()
-            .accessibilityLabel(Text(verbatim: ScorecardViewModel.cellLabel(player: column.firstName, hole: hole, score: score, par: par)))
-            .accessibilityIdentifier("scorecard.cell.\(hole).\(column.playerID)")
+    private func matchCell(_ row: ScorecardModel.Row) -> some View {
+        let value = card.matchText(for: row) ?? ""
+        let margin = card.matchMargin(for: row) ?? 0
+        return Text(verbatim: value).dsFont(.caption).monospacedDigit().minimumScaleFactor(0.45).lineLimit(1)
+            .foregroundStyle(margin > 0 ? Color.ds.emphasis : margin < 0 ? Color.ds.matchBehind : Color.ds.textPrimary)
+            .accessibilityLabel(Text(verbatim: holeNumber(row).map { ScorecardViewModel.matchLabel(hole: $0, reference: card.referenceName, state: value) } ?? value))
+            .accessibilityIdentifier(value.isEmpty ? "" : holeNumber(row).map { "scorecard.match.\($0)" } ?? "scorecard.match.\(row.id)")
+            .accessibilityHidden(value.isEmpty)
     }
 
-    /// A sum, or "–" for a segment with no scores yet (SC-PT-06).
-    private func totalCell(column: ScorecardModel.Column, segment: ScorecardModel.Segment, sum: Int?) -> some View {
-        Text(verbatim: sum.map(String.init) ?? "–").dsFont(.bodyEmphasized).dsNumeric().foregroundStyle(Color.ds.textOnTotals)
-            .accessibilityIdentifier("scorecard.total.\(segment.rawValue).\(column.playerID)")
-    }
-
-    /// "Out", "In", "Tot" (shown in caps).
     static func title(_ segment: ScorecardModel.Segment) -> String {
         switch segment {
-        case .out: String(localized: "Out", comment: "Scorecard: the front nine's total, shown in caps.")
-        case .in: String(localized: "In", comment: "Scorecard: the back nine's total, shown in caps.")
-        case .tot: String(localized: "Tot", comment: "Scorecard: the round's total, shown in caps.")
-        case .net: String(localized: "NET", comment: "Scorecard net total row.")
+        case .out: String(localized: "Out")
+        case .in: String(localized: "In")
+        case .tot: String(localized: "Tot")
+        case .net: String(localized: "NET")
         }
     }
-
-    private static func par(_ row: ScorecardModel.Row) -> Int {
-        switch row {
-        case .hole(_, let par, _, _), .total(_, let par, _): par
-        }
+    private func holeNumber(_ row: ScorecardModel.Row) -> Int? { if case .hole(let n, _, _, _) = row { n } else { nil } }
+    private func isTotal(_ row: ScorecardModel.Row) -> Bool { if case .total = row { true } else { false } }
+    private func isCurrent(_ row: ScorecardModel.Row) -> Bool { if case .hole(_, _, _, let value) = row { value } else { false } }
+    private func rowTitle(_ row: ScorecardModel.Row) -> String {
+        switch row { case .hole(let n, _, _, _): String(n); case .total(let segment, _, _): Self.title(segment) }
     }
-
-    private static func isTotal(_ row: ScorecardModel.Row) -> Bool {
-        if case .total = row { return true }
-        return false
+    private func rowPar(_ row: ScorecardModel.Row) -> String {
+        switch row { case .hole(_, let par, _, _): String(par); case .total(let segment, let par, _): segment == .net ? "" : String(par) }
     }
 }
-
 #if DEBUG
 /// Fixed snapshot fixtures for the portrait table's occupied and empty positions (#204, TS-VS-05).
 @MainActor
@@ -320,4 +275,19 @@ private func portraitTablePreview(players count: Int, compact: Bool = false, hol
 #Preview("Round detail, four players, 18 holes") { portraitTablePreview(players: 4, compact: true, holes: .eighteen) }
 #Preview("One player, Dark") { portraitTablePreview(players: 1).preferredColorScheme(.dark) }
 #Preview("Round detail, Dark") { portraitTablePreview(players: 1, compact: true).preferredColorScheme(.dark) }
+/// Net and merged-side previews share the same frozen fixture data as the screen harness (SC-PT/LS-MP).
+@MainActor
+private func matchTablePreview(_ seed: Fixture, layout: ScorecardTable.Layout, compact: Bool = false) -> some View {
+    do {
+        let container = try PersistenceController.makeContainer(.preview(seed))
+        let rounds = try container.mainContext.fetch(FetchDescriptor<Round>())
+        let round = rounds[0]
+        let card = ScorecardModel(round: RoundSnapshot(round), players: round.sortedEntries.compactMap(\.player).map(PlayerSnapshot.init), course: try BundleCourseProvider().course(id: AppDependencies.courseID), highlightsCurrentHole: !compact)
+        return ScrollView([.vertical, .horizontal]) { ScorecardTable(card: card, layout: layout, compact: compact).frame(width: layout == .portrait ? 390 : 1000) }.background(Color.ds.background)
+    } catch { preconditionFailure("Match preview failed: \(error)") }
+}
+#Preview("Best ball portrait") { matchTablePreview(.matchBestBall, layout: .portrait) }
+#Preview("Scramble 3v1 portrait, Dark") { matchTablePreview(.matchScrambleThreeVsOne, layout: .portrait).preferredColorScheme(.dark) }
+#Preview("Best ball landscape", traits: .fixedLayout(width: 900, height: 390)) { matchTablePreview(.matchBestBall, layout: .landscape) }
+#Preview("Scramble Round detail") { matchTablePreview(.matchScramble, layout: .portrait, compact: true) }
 #endif

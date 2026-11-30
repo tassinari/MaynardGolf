@@ -62,8 +62,8 @@ struct RoundDetailContent: Equatable, Sendable {
             round.sharedTee == nil ? nil : String(localized: "\(yards.formatted(.number.grouping(.automatic).locale(locale))) yds",
                    comment: "Tee card: total yardage for the round, e.g. '3,013 yds'."),
         ].compactMap { $0 }.joined(separator: " · ")
-        let scorecard = ScorecardModel(round: round, players: players, course: course)
-        let hasEagle = scorecard.rows.contains { row in
+        let scorecard = ScorecardModel(round: round, players: players, course: course, highlightsCurrentHole: false)
+        let hasEagle = scorecard.displayRows.contains { row in
             guard case .hole(_, let par, let scores, _) = row else { return false }
             return scores.contains { $0.map { $0 <= par - 2 } ?? false }
         }

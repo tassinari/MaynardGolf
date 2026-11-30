@@ -46,7 +46,7 @@ Artboards: "iPhone — Hole 1" (3–4 players), "Hole 1 — two players", "Hole 
 
 | ID | Requirement |
 |----|-------------|
-| HP-LB-01 | A glass bottom card (radius 26, 12 pt inset from the sides, 30 pt from the bottom, 10 pt padding). Its layout depends only on the number of players in the round (HP-LB-02…04); players are in round order. |
+| HP-LB-01 | A glass bottom card (radius 26, 12 pt inset from the sides, 30 pt from the bottom, 10 pt padding). Stroke layout depends on player count (HP-LB-02…04). Match uses HP-LB-MP layouts, preserving side then card order. |
 | HP-LB-02 | **1 player:** one inner card (radius 18, white @ 8 %, 12 pt padding): a 52 pt `PlayerAvatar` (photo or initial) with a 2 pt ring in the player's color, the running total (SF Pro 700 24) over the **full name** (SF Pro 600 17, white), and the hole-score chip (HP-LB-05, 36 pt) at the trailing edge. |
 | HP-LB-03 | **2 players:** two inner cards side by side (2-column grid, 8 pt gap), each radius 18, white @ 8 %, 10 pt padding, 10 pt between its parts: a 44 pt `PlayerAvatar` (photo or initial) with a 2 pt ring in the player's color over the **first name** (SF Pro 600 13, white, 4 pt below; no wider than the ringed avatar, a longer name truncates with "…"), then the running total (SF Pro 700 24, filling the middle) and the hole-score chip (36 pt) at the trailing edge. |
 | HP-LB-04 | **3–4 players:** a 4-column grid (6 pt gap, padding 10 / 8), one column per player: the first name (SF Pro 600 13, white) over the running total (SF Pro 700 16), centered, with the hole-score chip (30 pt) 5 pt to their right. A name too long for the column truncates with "…"; the total never does. No avatar. With 3 players the columns keep the 4-column width and center. |
@@ -132,3 +132,14 @@ Reached from Round detail › Edit (10-round-detail §6). Same screen and sheets
 
 ## 6. Accessibility identifiers
 `hole.exit`, `hole.done`, `hole.card`, `hole.infoCard`, `hole.map` (the paging photos), `hole.error.retry`, `hole.courseMap`, `hole.map.location`, `hole.myLocation`, `hole.locationAlert.settings`, `hole.locationAlert.cancel`, `hole.outOfOrder` (HP-OO-07), `hole.leaderboard`, `hole.leaderboard.{entryId}` (each player's card or column; the tap target with 1–2 players; its accessibility value is the total and the hole score, e.g. "Even par, No score yet"), `hole.openPlayers` (the 3–4 player grid's button), `hole.panel` (the expanded board), `players.sheet` and `score.sheet` (only while that page shows; the board keeps its pages in the view), `players.close`, `players.enterScore.{entryId}`, `score.back` (3–4 players), `score.close` (1–2 players), `score.decrease`, `score.increase`, `score.value`, `score.name`, `score.quick.{n}`, `score.save`.
+
+
+## 8. Match leaderboards and Players (#333)
+| ID | Requirement |
+|----|-------------|
+| HP-LB-MP-01 | Singles use two side-by-side player cards. The live leader has n UP; all square has AS on both, with no losing-side live tag. |
+| HP-LB-MP-02 | Best ball 2v1, 2v2 and 3v1 show one row per player, side A then B and card order within sides. Every member carries its side's UP/DN/AS tag and gross running/hole score. A tap opens Players. |
+| HP-LB-MP-03 | Original scramble rounds use authoritative scoreRows: one row per surviving side, with first names stacked and the team's gross scores. Store both original team cards; hide an emptied side. Missing-side fallback shows the surviving row as stroke without match tags. Team saving is delivered by #335. |
+| HP-LB-MP-04 | Players groups rows by side with a VS divider, each avatar/name/running total, match tag and score/+ entry button. Stroke Players remains unchanged. |
+| HP-LB-MP-05 | MatchLeaderboard derives MatchScoring from frozen reference side and stored effective handicap strokes, never current marquee/index values. Live UP/DN is side-relative through the reference margin. After close-out/last-hole victory only the winner has the final MatchFormatter result; later scores cannot change it. Halved shows Half on both sides. |
+| HP-LB-MP-06 | Match rows include the running score and match state in spoken values. Match layouts draw their own avatars, with no floating stroke-layout avatar. Identifiers: leaderboard.matchTag.{0|1}, leaderboard.side.{a|b}, players.vs; hidden pages remove these identifiers. |

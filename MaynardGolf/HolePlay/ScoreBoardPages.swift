@@ -135,7 +135,13 @@ struct PlayersPage: View {
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(Array(model.cards.enumerated()), id: \.element.id) { offset, card in
-                if offset > 0 { Rectangle().fill(Color.ds.onImagery.opacity(0.18)).frame(height: 1) }
+                if offset > 0, model.cards[offset - 1].side != card.side, model.effectiveFormat == .match {
+                    HStack {
+                        Rectangle().fill(Color.ds.onImagery.opacity(0.18)).frame(height: 1)
+                        Text("VS").dsFont(.label).foregroundStyle(Color.ds.onImagerySecondary)
+                        Rectangle().fill(Color.ds.onImagery.opacity(0.18)).frame(height: 1)
+                    }.accessibilityIdentifier(isShown ? "players.vs" : "")
+                } else if offset > 0 { Rectangle().fill(Color.ds.onImagery.opacity(0.18)).frame(height: 1) }
                 row(card)
             }
         }
@@ -156,6 +162,7 @@ struct PlayersPage: View {
                     }
                 }
                 Spacer(minLength: DSSpacing.s)
+                if let tag = model.matchTag(for: card) { MatchTag(text: tag, side: card.side, isShown: isShown) }
                 // The bottom card's chip at 44 pt: the score, or a dashed "+" (HP-PS-03, 04), on the panel's glass.
                 HoleScoreChip(score: model.score(card), size: .players)
             }
@@ -164,6 +171,7 @@ struct PlayersPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: Self.buttonLabel(name: card.firstName, score: model.score(card))))
+        .accessibilityValue(Text(verbatim: model.matchAccessibilityValue(for: card)))
         .accessibilityIdentifier("players.enterScore.\(card.id)")
     }
 

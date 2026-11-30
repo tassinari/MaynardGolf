@@ -1022,3 +1022,43 @@ extension HolePlayViewModelTests {
         #expect(gross.leaderboardTotal(gross.cards[0]) == .gross(model.hole!.par + 1))
     }
 }
+
+extension HolePlayViewModelTests {
+    @Test(arguments: [Fixture.matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved])
+    func matchCardsReadAuthoritativeScores(fixture: Fixture) throws {
+        try fixture.populate(context)
+        let round = try #require(try store.allRounds(offset: 0, limit: 10).first)
+        let value = model(round)
+        value.load()
+        #expect(value.matchLeaderboard != nil && value.leaderboardLayout.isMatch)
+        #expect(!value.boardState.usesFloatingAvatars)
+        #expect(value.cards.map(\.id) == RoundSnapshot(round).scoreRows.map(\.id))
+        #expect(value.cards.map(\.strokes) == RoundSnapshot(round).scoreRows.map(\.strokes))
+        #expect(value.cards.allSatisfy { !$0.members.isEmpty })
+        for card in value.cards {
+            #expect(value.matchTag(for: card) == value.matchLeaderboard?.tag(for: card.side!))
+            _ = value.matchAccessibilityValue(for: card)
+        }
+        if value.usesTeamCards {
+            #expect(value.cards.count == 2 && !value.leaderboardLayout.hasPlayersPage)
+            #expect(value.cards.map { $0.members.count } == (fixture == .matchScrambleThreeVsOne ? [3, 1] : [2, 2]))
+            value.tap(card: value.cards[0].id)
+            #expect(value.scoringCard?.id == value.cards[0].id)
+        } else if value.cards.count > 2 {
+            #expect(value.leaderboardLayout.hasPlayersPage)
+            value.tap(card: value.cards[0].id)
+            #expect(value.board == .players)
+        }
+    }
+}
+
+
+extension HolePlayViewModelTests {
+    @Test func strokeCardsKeepTheirOriginalPresentation() throws {
+        let value = model(try round(["Mark", "Phil"]))
+        let card = try #require(value.cards.first)
+        #expect(value.matchLeaderboard == nil && value.matchTag(for: card) == nil)
+        #expect(value.matchAccessibilityValue(for: card) == "Even par, No score yet")
+        #expect(value.leaderboardLayout == .two && value.boardState.usesFloatingAvatars)
+    }
+}

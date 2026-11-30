@@ -232,3 +232,72 @@ private struct ScoreBoardPreview: View {
     scoreBoard(.twoInProgress, players: 2) { $0.tap(card: $0.cards[0].id) }.preferredColorScheme(.dark)
 }
 #endif
+
+#if DEBUG
+/// Deterministic match boards: tags/results from stored fixtures, never from a live manager (HP-LB-MP).
+@MainActor
+private func matchBoardPreview(_ fixture: Fixture, players: Bool = false, scored: Bool = false) -> some View {
+    let d = AppDependencies.preview(fixture)
+    let round = try? d.rounds.allRounds(offset: 0, limit: 1).first
+    let model = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
+    model.load()
+    if scored { model.show(hole: 1) }
+    if players { model.openPlayers() }
+    return ScoreBoardPreview(model: model)
+}
+#Preview("Match singles, up") { matchBoardPreview(.matchSingles) }
+#Preview("Best ball 2v1") { matchBoardPreview(.matchTwoVsOne) }
+#Preview("Best ball 2v2, scored hole") { matchBoardPreview(.matchBestBall, scored: true) }
+#Preview("Best ball Players VS") { matchBoardPreview(.matchBestBall, players: true) }
+#Preview("Scramble 2v2") { matchBoardPreview(.matchScramble) }
+#Preview("Scramble 3v1") { matchBoardPreview(.matchScrambleThreeVsOne) }
+#Preview("Match closed") { matchBoardPreview(.matchClosedEarly) }
+#Preview("Match halved") { matchBoardPreview(.matchHalved) }
+#Preview("Match Dark") { matchBoardPreview(.matchBestBall).preferredColorScheme(.dark) }
+#endif
+
+#if DEBUG
+/// Every match layout in AS/up/closed/halved states, using the same gross-score fixtures and shared rules.
+@MainActor
+private func matchStateGallery(_ fixture: Fixture) -> some View {
+    ScrollView {
+        VStack(spacing: DSSpacing.l) {
+            ForEach(0..<4) { state in
+                matchVariant(fixture, state: state, scored: false).frame(height: 340)
+                if state > 0 { matchVariant(fixture, state: state, scored: true).frame(height: 340) }
+            }
+        }
+    }
+}
+
+@MainActor
+private func matchVariant(_ fixture: Fixture, state: Int, scored: Bool) -> some View {
+    let d = AppDependencies.preview(fixture)
+    let original = try? d.rounds.allRounds(offset: 0, limit: 1).first
+    let course = try? d.course()
+    var round: Round?
+    if let course, let original,
+       let setup = try? RoundSetup(players: original.sortedEntries.compactMap { entry in
+           entry.player.map { RoundSetup.Player(id: $0.id, tee: entry.tee, side: entry.side) }
+       }, course: course, format: .match, teamFormat: original.teamFormat) {
+        round = try? d.rounds.create(setup: setup, weather: nil)
+    }
+    let winners: [Int?] = state == 0 ? [] : state == 1 ? [0] : state == 2 ? [0, 1, 0, 1, 0, 0, 0] : Array(repeating: nil, count: 9)
+    for (index, winner) in winners.enumerated() {
+        if round?.usesTeamCards == true {
+            for team in round?.sortedTeams ?? [] { try? d.rounds.saveScore(winner == nil || team.side == winner ? 4 : 5, hole: index + 1, for: team) }
+        } else {
+            for entry in round?.sortedEntries ?? [] { try? d.rounds.saveScore(winner == nil || entry.side == winner ? 4 : 5, hole: index + 1, for: entry) }
+        }
+    }
+    let model = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
+    model.load()
+    model.show(hole: scored ? 1 : 9)
+    return ScoreBoardPreview(model: model)
+}
+#Preview("Singles — every match state") { matchStateGallery(.matchSingles) }
+#Preview("2v1 — every match state") { matchStateGallery(.matchTwoVsOne) }
+#Preview("Best ball — every match state") { matchStateGallery(.matchBestBall) }
+#Preview("Scramble — every match state") { matchStateGallery(.matchScramble) }
+#Preview("Scramble 3v1 — every match state") { matchStateGallery(.matchScrambleThreeVsOne) }
+#endif

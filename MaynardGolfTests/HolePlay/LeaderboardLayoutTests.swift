@@ -201,3 +201,16 @@ struct MissedHolesTests {
         #expect(MissedHoles.advanceTarget(after: hole, holeCount: holeCount, isComplete: complete.contains) == expected)
     }
 }
+
+extension LeaderboardLayoutTests {
+    @Test(arguments: [LeaderboardLayout.matchSingles, .matchPlayers, .scramble])
+    func matchLayouts(layout: LeaderboardLayout) {
+        #expect(layout.isMatch)
+        #expect(layout.hasPlayersPage == (layout == .matchPlayers))
+        #expect(layout.tapTarget(card: mark) == (layout == .matchPlayers ? .players : .enterScore(mark)))
+        #expect(layout.pageAfterSave(nextUnscored: phil) == (layout == .matchPlayers ? .players : .collapsed))
+        let state = ScoreBoardState(layout: layout, phase: .collapsed)
+        #expect(!state.usesFloatingAvatars)
+        #expect(state.avatar(for: mark).spot == (layout == .matchSingles ? .twoCard : .row))
+    }
+}

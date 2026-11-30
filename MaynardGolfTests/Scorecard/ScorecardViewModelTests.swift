@@ -111,6 +111,13 @@ struct ScorecardViewModelTests {
         #expect(ScorecardViewModel.cellLabel(player: "Mark", hole: 3, score: nil, par: 4) == "Mark, hole 3, not played")
     }
 
+    @Test func handicapCellAndMatchLabels() {
+        #expect(ScorecardViewModel.cellLabel(player: "Mark", hole: 1, cell: .init(gross: 5, net: 4, strokes: 1, isWinning: true), par: 4) == "Mark, hole 1, 5, Bogey, net 4, 1 handicap stroke")
+        #expect(ScorecardViewModel.cellLabel(player: "Mark", hole: 1, cell: .init(gross: nil, net: nil, strokes: 0, isWinning: false), par: 4) == "Mark, hole 1, not played")
+        #expect(ScorecardViewModel.matchLabel(hole: 1, reference: "Mark", state: "+1") == "after hole 1, Mark +1")
+        #expect(ScorecardViewModel.matchLabel(hole: 1, reference: "", state: "·") == "after hole 1, ·")
+    }
+
     /// SC-HDR-05: every weather kind has its icon.
     @Test(arguments: [(WeatherKind.sunny, WeatherIcon.Kind.sunny), (.partlyCloudy, .partlyCloudy), (.cloudy, .cloudy),
                       (.rain, .rain), (.windy, .windy)])

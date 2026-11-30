@@ -75,6 +75,19 @@ final class ScorecardViewModel {
         return String(localized: "\(day) · \(time)", comment: "Scorecard: the round's start, e.g. 'Wed, Nov 11 · 9:42 AM'.")
     }
 
+    /// Shared spoken metadata for the live and compact score cells (SC-PT-HC-02, SC-PT-MP-01).
+    static func cellLabel(player: String, hole: Int, cell: ScorecardModel.Cell, par: Int) -> String {
+        var parts = [cellLabel(player: player, hole: hole, score: cell.gross, par: par)]
+        if let net = cell.net { parts.append(String(localized: "net \(net)", comment: "Scorecard cell: net strokes.")) }
+        if cell.strokes != 0 { parts.append(String(localized: "\(cell.strokes) handicap strokes", comment: "Scorecard cell: signed handicap allocation.")) }
+        return parts.joined(separator: ", ")
+    }
+
+    static func matchLabel(hole: Int, reference: String, state: String) -> String {
+        let status = reference.isEmpty ? state : "\(reference) \(state)"
+        return String(localized: "after hole \(hole), \(status)", comment: "Scorecard match cell: reference side and match state after this hole.")
+    }
+
     /// What VoiceOver reads for a score cell: "Mark, hole 3, 4, Par", or "Mark, hole 3, not played".
     static func cellLabel(player: String, hole: Int, score: Int?, par: Int) -> String {
         guard let score else {

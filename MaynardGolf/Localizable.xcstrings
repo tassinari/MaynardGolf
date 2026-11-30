@@ -1939,6 +1939,54 @@
           }
         }
       }
+    },
+    "net %lld" : {
+      "comment" : "New round handicap setup (#328).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "net %lld"
+          }
+        }
+      }
+    },
+    "after hole %lld, %@" : {
+      "comment" : "New round handicap setup (#328).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "after hole %lld, %@"
+          }
+        }
+      }
+    },
+    "%lld handicap strokes" : {
+      "comment" : "Scorecard signed handicap allocation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld handicap stroke"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld handicap strokes"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

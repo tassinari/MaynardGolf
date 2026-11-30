@@ -55,6 +55,7 @@ struct ScorecardMatchModelTests {
                 #expect(card.cell(column: column.id, hole: 99) == nil)
             }
             #expect(card.cell(column: UUID(), hole: 1) == nil)
+            #expect(card.scoreColumns.allSatisfy { $0.displayID == ($0.isTeam ? "side.\($0.side == 1 ? "b" : "a")" : $0.playerID.uuidString) })
             _ = card.referenceName
             for row in card.displayRows { _ = card.matchText(for: row); _ = card.matchMargin(for: row) }
         }

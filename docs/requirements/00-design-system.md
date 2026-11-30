@@ -378,3 +378,5 @@ Overlay components place themselves by **map coordinate → screen point** proje
 | DS-QA-04 | UI tests check the catalog renders and that each interactive component is reachable by VoiceOver identifier, in **both** Light and Dark appearance. |
 | DS-QA-05 | The catalog has an appearance switch (preview only) so you can review Light and Dark side by side. |
 
+
+`matchBehind` is the semantic negative match-margin color (light/dark red), paired with `emphasis` for ahead and `textPrimary` for even. It is independent of score-relative-to-par colors.

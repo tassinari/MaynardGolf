@@ -207,23 +207,8 @@ struct EnterScorePage: View {
 
     private var content: some View {
         VStack(spacing: DSSpacing.xl) {
-            PageHeader(subtitle: model.holeSubtitle,
-                       buttonLabel: hasPlayersPage
-                           ? Text("Back to players", comment: "Enter score: returns to the Players sheet without saving.")
-                           : Text("Close", comment: "Closes a sheet."),
-                       buttonImage: hasPlayersPage ? "chevron.left" : "chevron.down",
-                       buttonID: hasPlayersPage ? "score.back" : "score.close",
-                       action: hasPlayersPage ? model.backToPlayers : model.closeBoard) {
-                if floatsAvatars {
-                    AvatarSpotView(model: model, card: card, spot: .header, namespace: namespace, drawsAvatar: false)
-                } else {
-                    BoardAvatar(model: model, card: card, spot: .header)
-                        .accessibilityIdentifier(isShown ? "score.playerAvatar" : "")
-                }
-            } title: {
-                BoardName(name: card.firstName, spot: .header)
-                    .accessibilityIdentifier(isShown ? "score.playerName" : "")
-            }
+            EntryScoreHeader(model: model, card: card, handicap: model.entryHandicap(for: card, gross: entry.value),
+                             namespace: namespace, floatsAvatars: floatsAvatars, isShown: isShown)
             HStack {
                 stepButton(Text("Decrease score", comment: "Enter score: the minus button."), image: "minus",
                            id: "score.decrease", enabled: entry.canDecrease, action: model.decrease)
@@ -242,6 +227,10 @@ struct EnterScorePage: View {
                         }
                         .accessibilityIdentifier("score.value")
                     ScoreNameBadge(entry.name).accessibilityIdentifier("score.name")
+                    if let handicap = model.entryHandicap(for: card, gross: entry.value) {
+                        Text(verbatim: handicap.netLabel).dsFont(.label).foregroundStyle(Color.ds.onImagerySecondary)
+                            .accessibilityIdentifier(isShown ? "enterScore.netLabel" : "")
+                    }
                 }
                 Spacer()
                 stepButton(Text("Increase score", comment: "Enter score: the plus button."), image: "plus",
@@ -262,10 +251,6 @@ struct EnterScorePage: View {
         .accessibilityIdentifier(isShown ? "score.sheet" : "")
         .accessibilityHidden(!isShown)
     }
-
-    /// With 3–4 players Enter score goes back to Players; with 1–2 there's no Players page, so it closes the
-    /// panel (HP-ES-02).
-    private var hasPlayersPage: Bool { model.leaderboardLayout.hasPlayersPage }
 
     /// A 68 pt round − or + (HP-ES-03).
     private func stepButton(_ label: Text, image: String, id: String, enabled: Bool, action: @escaping () -> Void) -> some View {

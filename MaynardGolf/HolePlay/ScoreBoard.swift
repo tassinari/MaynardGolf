@@ -301,3 +301,30 @@ private func matchVariant(_ fixture: Fixture, state: Int, scored: Bool) -> some 
 #Preview("Scramble — every match state") { matchStateGallery(.matchScramble) }
 #Preview("Scramble 3v1 — every match state") { matchStateGallery(.matchScrambleThreeVsOne) }
 #endif
+
+#if DEBUG
+/// Fixed entry cards exercise signed allocations and the complete net-name vocabulary (HP-ES-HC).
+@MainActor
+private func netEntryPreview(strokes: Int, difference: Int = 0) -> some View {
+    let d = AppDependencies.preview(.strokeNet)
+    let round = try? d.rounds.inProgress().first
+    round?.sortedEntries.first?.handicapStrokes = strokes
+    let model = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
+    model.load()
+    model.show(hole: 1)
+    if let card = model.cards.first, let hole = model.hole {
+        model.openScore(for: card.id)
+        let allocation = StrokeAllocation.strokes(onHoleRanked: hole.handicap, handicapStrokes: strokes, holes: model.holes.count)
+        model.set(hole.par + allocation + difference)
+    }
+    return ScoreBoardPreview(model: model)
+}
+#Preview("Entry — no strokes") { netEntryPreview(strokes: 0) }
+#Preview("Entry — one stroke") { netEntryPreview(strokes: 9) }
+#Preview("Entry — two strokes") { netEntryPreview(strokes: 18) }
+#Preview("Entry — plus handicap gives back") { netEntryPreview(strokes: -9) }
+#Preview("Entry — net names") {
+    ScrollView { VStack { ForEach(-4...4, id: \.self) { netEntryPreview(strokes: 18, difference: $0).frame(height: 520) } } }
+}
+#Preview("Entry — net Dark") { netEntryPreview(strokes: 9).preferredColorScheme(.dark) }
+#endif

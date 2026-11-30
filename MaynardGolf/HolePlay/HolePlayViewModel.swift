@@ -535,6 +535,11 @@ final class HolePlayViewModel {
         return cards.first { $0.id == id }
     }
 
+    /// Frozen playing/team strokes, never a current index or newly applied allowance (HP-ES-HC-02).
+    func entryHandicap(for card: Card, gross: Int) -> ScoreEntryHandicap? {
+        ScoreEntryHandicap(gross: gross, hole: currentHole, holes: holes, handicapStrokes: card.handicapStrokes)
+    }
+
     /// A player's photo for an avatar, decoded once.
     func avatar(_ card: Card) -> UIImage? { avatars.image(for: card.id, photo: card.photoData) }
 

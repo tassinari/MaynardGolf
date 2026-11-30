@@ -143,3 +143,13 @@ Reached from Round detail › Edit (10-round-detail §6). Same screen and sheets
 | HP-LB-MP-04 | Players groups rows by side with a VS divider, each avatar/name/running total, match tag and score/+ entry button. Stroke Players remains unchanged. |
 | HP-LB-MP-05 | MatchLeaderboard derives MatchScoring from frozen reference side and stored effective handicap strokes, never current marquee/index values. Live UP/DN is side-relative through the reference margin. After close-out/last-hole victory only the winner has the final MatchFormatter result; later scores cannot change it. Halved shows Half on both sides. |
 | HP-LB-MP-06 | Match rows include the running score and match state in spoken values. Match layouts draw their own avatars, with no floating stroke-layout avatar. Identifiers: leaderboard.matchTag.{0|1}, leaderboard.side.{a|b}, players.vs; hidden pages remove these identifiers. |
+
+
+## 9. Handicap entry presentation (#334)
+| ID | Requirement |
+|----|-------------|
+| HP-ES-HC-01 | Positive allocated strokes appear as one dot per stroke beside HOLE n in the entry header, with a pluralized n handicap strokes on this hole spoken label. The rest of the line shows par and the selected card's own tee yardage. |
+| HP-ES-HC-02 | ScoreEntryHandicap uses StrokeAllocation with the frozen card/team effective strokes and current gross entry. If this hole receives/gives back zero strokes, show neither dots nor NET. Handicaps off likewise shows neither. |
+| HP-ES-HC-03 | For a nonzero signed allocation show NET {score name} beneath the gross score name. The virtual net name is relative to par, never Ace for a net 1. Plus handicaps' given-back holes have no dots and use gross + the given-back strokes for NET. |
+| HP-ES-HC-04 | The stepper/quick picks and save remain gross and retain 1…12 limits. Net display changes immediately with the entry value; neither net nor dots is persisted. Later player index/allowance changes do not affect frozen allocations. |
+| HP-ES-HC-05 | Identifiers enterScore.strokeDots and enterScore.netLabel exist only when those controls are shown on the active entry page. Previews cover 0/1/2 strokes, plus, all net names and Dark. |

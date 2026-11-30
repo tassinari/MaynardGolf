@@ -1867,6 +1867,54 @@
           }
         }
       }
+    },
+    "NET %@" : {
+      "comment" : "New round handicap setup (#328).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NET %@"
+          }
+        }
+      }
+    },
+    "· Par %lld · %lld yds" : {
+      "comment" : "New round handicap setup (#328).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· Par %lld · %lld yds"
+          }
+        }
+      }
+    },
+    "%lld handicap strokes on this hole" : {
+      "comment" : "Entry: handicap strokes received on this hole.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld handicap stroke on this hole"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld handicap strokes on this hole"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -1062,3 +1062,22 @@ extension HolePlayViewModelTests {
         #expect(value.leaderboardLayout == .two && value.boardState.usesFloatingAvatars)
     }
 }
+
+
+extension HolePlayViewModelTests {
+    @Test func entryUsesFrozenHandicapAndSavesGross() throws {
+        try Fixture.strokeNet.populate(context)
+        let round = try #require(try store.inProgress().first)
+        let value = model(round)
+        value.show(hole: 1)
+        let card = try #require(value.cards.first)
+        let handicap = try #require(value.entryHandicap(for: card, gross: 7))
+        #expect(handicap.netScore < 7)
+        value.openScore(for: card.id)
+        value.set(7)
+        _ = value.save()
+        #expect(round.sortedEntries[0].strokes(forHole: 1) == 7)
+        try round.sortedEntries[0].player?.setHandicapIndex(40)
+        #expect(value.entryHandicap(for: card, gross: 7) == handicap)
+    }
+}

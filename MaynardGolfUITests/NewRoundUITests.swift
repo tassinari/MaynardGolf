@@ -87,3 +87,82 @@ final class NewRoundUITests: MaynardUITestCase {
         assertExists("newRound.slot.0.tee")
     }
 }
+
+/// The Handicap section and Override strokes sheet's wiring (NR-HC, NR-OV, #330, #331). The numbers are
+/// unit-tested in NewRoundHandicapTests and OverrideStrokesTests.
+final class NewRoundHandicapUITests: MaynardUITestCase {
+    /// New round with the marquee and one more player, opened directly.
+    private func openWithTwoPlayers() {
+        launch(Options(seed: .twoPlayersMarquee, route: "newRound"))
+        assertExists("newRound.slot.0.tee")
+        tap("newRound.slot.1")
+        let choice = elements(prefix: "pickPlayer.row.").matching(NSPredicate(format: "enabled == YES")).firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: timeout))
+        choice.tap()
+        assertExists("newRound.slot.1.tee")
+    }
+
+    private func setHandicaps(on: Bool) {
+        let toggle = reveal("newRound.handicap.toggle")
+        guard (toggle.value as? String == "1") != on else { return }
+        // Clear the sticky Tee off button, which can cover a switch that's only just on screen.
+        app.swipeUp(velocity: .slow)
+        toggle.tap()
+        XCTAssertEqual(toggle.value as? String, on ? "1" : "0", "the Handicap switch didn't change")
+    }
+
+    private var firstStrokes: XCUIElement {
+        elements(prefix: "newRound.handicap.row.").matching(NSPredicate(format: "identifier ENDSWITH %@", ".strokes")).firstMatch
+    }
+
+    func testTheSwitchShowsAndHidesTheTable() {
+        openWithTwoPlayers()
+        setHandicaps(on: true)
+        assertExists("newRound.handicap.allowance")
+        XCTAssertTrue(firstStrokes.waitForExistence(timeout: timeout))
+        setHandicaps(on: false)
+        assertMissing("newRound.handicap.allowance")
+        assertMissing("newRound.handicap.override")
+        XCTAssertFalse(firstStrokes.exists)
+    }
+
+    func testScrambleSwapsTheSliderForSideTables() {
+        launch(Options(seed: .fullHistory, route: "newRound"))
+        for slot in 0..<4 {
+            tap("newRound.slot.\(slot)")
+            let choice = elements(prefix: "pickPlayer.row.").matching(NSPredicate(format: "enabled == YES")).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: timeout))
+            choice.tap()
+            assertExists("newRound.slot.\(slot).tee")
+        }
+        tap("newRound.format.match")
+        tap("newRound.teamFormat.bestBall")
+        setHandicaps(on: true)
+        reveal("newRound.handicap.allowance")
+        tap("newRound.teamFormat.scramble")
+        reveal("newRound.handicap.side.b.team")
+        assertExists("newRound.handicap.side.a.team")
+        assertMissing("newRound.handicap.allowance")
+    }
+
+    func testOverridePlusOneThenReset() {
+        openWithTwoPlayers()
+        setHandicaps(on: true)
+        XCTAssertTrue(reveal("newRound.handicap.override").exists)
+        let strokes = firstStrokes
+        XCTAssertTrue(strokes.waitForExistence(timeout: timeout))
+        let identifier = strokes.identifier
+        let before = Int(strokes.label) ?? .min
+        tap("newRound.handicap.override")
+        assertExists("overrideStrokes.done")
+        let playerID = identifier.dropFirst("newRound.handicap.row.".count).dropLast(".strokes".count)
+        tap("overrideStrokes.row.\(playerID).increment")
+        tap("overrideStrokes.done")
+        assertMissing("overrideStrokes.done")
+        waitForText(identifier, "\(before + 1)")
+        tap("newRound.handicap.override")
+        tap("overrideStrokes.reset")
+        tap("overrideStrokes.done")
+        waitForText(identifier, "\(before)")
+    }
+}

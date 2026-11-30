@@ -25,8 +25,11 @@ struct NewRoundHandicapSection: Equatable, Sendable {
     let rows: [PlayingHandicaps.PlayerResult]
     let sides: [Side]
     var showsAllowance: Bool { mode == .stroke || mode == .match }
+    /// The tables and Override need a player: with none picked yet they'd be an empty header and an empty sheet.
+    var showsPlayers: Bool { !rows.isEmpty }
+    /// Only players still getting no strokes: a Strokes override gives a player without an index strokes (NR-HC-06).
     var noIndexCaption: String? {
-        rows.contains(where: \.hasNoIndex)
+        rows.contains { $0.hasNoIndex && $0.override == nil }
             ? String(localized: "Players without an index get no strokes. Use Override to set them.", comment: "New round: explains missing handicap indexes.") : nil
     }
 

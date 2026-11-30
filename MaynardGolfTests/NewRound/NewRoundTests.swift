@@ -553,7 +553,7 @@ struct NewRoundHandicapTests {
         let f = try await HandicapSetupFixture(format: format)
         let section = try #require(f.model.handicapSection)
         #expect(section.mode == (format == .stroke ? .stroke : .match))
-        #expect(section.showsAllowance && section.sides.isEmpty && section.noIndexCaption == nil)
+        #expect(section.showsAllowance && section.showsPlayers && section.sides.isEmpty && section.noIndexCaption == nil)
         #expect(section.rows.map(\.strokes) == [6, 4, 0, 8])
         #expect(section.rows.map(\.zeroed) == (format == .stroke ? [nil, nil, nil, nil] : [6, 4, 0, 8]))
         let id = try #require(await f.model.teeOff())
@@ -602,6 +602,14 @@ struct NewRoundHandicapTests {
         #expect(f.model.overrides[f.players[0].id] == nil)
     }
 
+    /// With nobody picked the section keeps its switch and allowance but shows no empty table or Override (#354 review).
+    @Test func noPlayersShowsNoTables() async throws {
+        let f = try await HandicapSetupFixture(count: 1)
+        f.model.remove(f.players[0].id)
+        let section = try #require(f.model.handicapSection)
+        #expect(section.mode == .stroke && section.showsAllowance && !section.showsPlayers && section.noIndexCaption == nil)
+    }
+
     @Test func noIndexOverridesResetAndOffSnapshot() async throws {
         let f = try await HandicapSetupFixture(count: 2, format: .match)
         try f.players[0].setHandicapIndex(nil)
@@ -611,6 +619,7 @@ struct NewRoundHandicapTests {
         #expect(f.model.handicapSection?.noIndexCaption == "Players without an index get no strokes. Use Override to set them.")
         #expect(f.model.setOverride(.strokes(5), for: f.players[0].id))
         #expect(f.model.handicapSection?.rows[0].strokes == 5)
+        #expect(f.model.handicapSection?.noIndexCaption == nil) // they get strokes now (#354 review)
         #expect(f.model.setOverride(.index(8.4), for: f.players[0].id))
         #expect(f.model.indexText(for: f.players[0].id) == "8.4" && f.model.handicapCaption(for: f.players[0].id) == "HCP 8.4")
         #expect(f.model.handicapSection?.noIndexCaption == nil)
@@ -639,7 +648,7 @@ struct NewRoundHandicapTests {
                                  weather: MockWeatherService(behavior: .failure), handicaps: manager, haptics: haptics)
         m.load()
         m.toggle(p.id)
-        #expect(m.usesHandicaps && m.allowance == 80)
+        #expect(m.usesHandicaps && m.allowance == 80 && m.allowanceText == "80%")
         m.allowance = 84
         #expect(m.allowance == 85 && haptics.events == [.selection])
         m.allowance = 88
@@ -733,6 +742,7 @@ struct OverrideStrokesTests {
         let sheet = OverrideStrokesViewModel(setup: f.model)
         #expect(sheet.rows.map(\.id) == f.players.map(\.id))
         #expect(sheet.rows.map(\.firstName) == ["Mark", "Scottie", "Phil", "Tiger"])
+        #expect(f.model.firstName(for: f.players[1].id) == "Scottie" && f.model.firstName(for: UUID()) == "")
         #expect(sheet.rows.map(\.strokes) == f.model.handicapSection?.rows.map(\.strokes))
         #expect(sheet.rows[0].handicapCaption == "HCP 8.4")
         #expect(sheet.rows.allSatisfy { $0.indexError == nil && $0.canIncrement && $0.canDecrement })

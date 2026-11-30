@@ -630,7 +630,7 @@
       "comment" : "Home hero photo's accessibility description."
     },
     "Handicap" : {
-      "comment" : "Handicap screen title."
+      "comment" : "Handicap screen title.\nNew round: the handicap section's title."
     },
     "Handicap History" : {
       "comment" : "Player card: the title of the chart of the player's handicap index over the last 12 months."
@@ -704,7 +704,7 @@
       "comment" : "Player card: shown instead of the Handicap History chart until there's a calculated index to plot."
     },
     "HCP" : {
-      "comment" : "All players: the handicap column's header, shown in caps."
+      "comment" : "All players: the handicap column's header, shown in caps.\nNew round handicap table: the index column, shown in caps."
     },
     "HCP %@" : {
       "comment" : "New round player row: the handicap index, e.g. 'HCP 8.4'."
@@ -1774,6 +1774,39 @@
     },
     "Set the strokes each player gets, instead of the handicap calculation." : {
       "comment" : "Override strokes sheet: the message under the title."
+    },
+    "%lld%%" : {
+      "comment" : "New round: the handicap allowance, e.g. '85%'."
+    },
+    "0%" : {
+      "comment" : "New round: the allowance slider's lower end."
+    },
+    "100%" : {
+      "comment" : "New round: the allowance slider's upper end."
+    },
+    "Handicap allowance" : {
+      "comment" : "New round: the label over the allowance slider."
+    },
+    "Handicap allowance percent" : {
+      "comment" : "New round, VoiceOver: the allowance slider."
+    },
+    "Name" : {
+      "comment" : "New round handicap table: the name column, shown in caps."
+    },
+    "Override" : {
+      "comment" : "New round: opens the Override strokes sheet."
+    },
+    "Strokes" : {
+      "comment" : "New round handicap table: the strokes column, shown in caps."
+    },
+    "Team" : {
+      "comment" : "New round scramble table: the side's handicap column, shown in caps."
+    },
+    "Use handicaps" : {
+      "comment" : "New round, VoiceOver: the switch that turns handicaps on for the round."
+    },
+    "Zeroed" : {
+      "comment" : "New round handicap table: strokes off the low player or side, shown in caps."
     },
     "Full handicap" : {
       "comment" : "New round handicap section (#329).",

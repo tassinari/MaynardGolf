@@ -22,28 +22,33 @@ struct NewRoundHandicapView: View {
             // Off hides everything below the switch (NR-HC-01; the owner's notes win over the boards' 40 % dim).
             if let section = model.handicapSection, section.mode != .off {
                 if section.showsAllowance { allowance }
-                switch section.mode {
-                case .scramble:
-                    ForEach(section.sides) { side in
-                        Text(verbatim: side.shareCaption)
-                            .dsFont(.body).foregroundStyle(Color.ds.textSecondary)
-                            .padding(.horizontal, DSSpacing.xxs)
-                            .padding(.top, side.id == section.sides.first?.id ? 0 : DSSpacing.s)
-                        HandicapSideTable(model: model, side: side)
-                    }
-                default:
-                    HandicapPlayersTable(model: model, rows: section.rows, showsZeroed: section.mode == .match)
-                }
-                if let caption = section.noIndexCaption {
-                    Text(verbatim: caption).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
-                        .padding(.horizontal, DSSpacing.xxs)
-                        .accessibilityIdentifier("newRound.handicap.noIndex")
-                }
-                Button(action: onOverride) { Text("Override", comment: "New round: opens the Override strokes sheet.") }
-                    .buttonStyle(.dsTextLink)
-                    .accessibilityIdentifier("newRound.handicap.override")
+                if section.showsPlayers { players(section) }
             }
         }
+    }
+
+    /// The tables, the no-index caption and Override, once a player is picked (NR-HC-02…06, NR-OV-03).
+    @ViewBuilder private func players(_ section: NewRoundHandicapSection) -> some View {
+        switch section.mode {
+        case .scramble:
+            ForEach(section.sides) { side in
+                Text(verbatim: side.shareCaption)
+                    .dsFont(.body).foregroundStyle(Color.ds.textSecondary)
+                    .padding(.horizontal, DSSpacing.xxs)
+                    .padding(.top, side.id == section.sides.first?.id ? 0 : DSSpacing.s)
+                HandicapSideTable(model: model, side: side)
+            }
+        default:
+            HandicapPlayersTable(model: model, rows: section.rows, showsZeroed: section.mode == .match)
+        }
+        if let caption = section.noIndexCaption {
+            Text(verbatim: caption).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                .padding(.horizontal, DSSpacing.xxs)
+                .accessibilityIdentifier("newRound.handicap.noIndex")
+        }
+        Button(action: onOverride) { Text("Override", comment: "New round: opens the Override strokes sheet.") }
+            .buttonStyle(.dsTextLink)
+            .accessibilityIdentifier("newRound.handicap.override")
     }
 
     /// "Handicap allowance" with its value, a 0–100 slider and the end labels (NR-HC-03). The view model snaps it to 85.

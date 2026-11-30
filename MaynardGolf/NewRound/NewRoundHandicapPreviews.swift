@@ -14,7 +14,8 @@ private func handicapPreview(_ count: Int, format: RoundFormat = .stroke, team: 
     let model = NewRoundViewModel(dependencies: d)
     model.load()
     if noIndex, let sam = model.players.first(where: { $0.firstName == "Sam" }) { model.toggle(sam.id) }
-    model.players.filter { !model.isSelected($0.id) }.prefix(count - model.selection.count).forEach { model.toggle($0.id) }
+    if count == 0 { model.selection.forEach { model.toggle($0) } }
+    model.players.filter { !model.isSelected($0.id) }.prefix(max(0, count - model.selection.count)).forEach { model.toggle($0.id) }
     model.format = format
     model.teamFormat = team
     if threeOnOne, let last = model.slots.players.last { model.move(last.id, to: 2, side: 0) }
@@ -30,6 +31,7 @@ private func handicapPreview(_ count: Int, format: RoundFormat = .stroke, team: 
 }
 
 #Preview("Off") { handicapPreview(4, enabled: false) }
+#Preview("No players yet") { handicapPreview(0) }
 #Preview("Stroke, 1 player") { handicapPreview(1) }
 #Preview("Stroke, 4 players") { handicapPreview(4) }
 #Preview("Match 1v1") { handicapPreview(2, format: .match) }
@@ -41,6 +43,7 @@ private func handicapPreview(_ count: Int, format: RoundFormat = .stroke, team: 
 #Preview("Scramble 2v1") { handicapPreview(3, format: .match, team: .scramble) }
 #Preview("A player with no index") { handicapPreview(2, format: .match, noIndex: true) }
 #Preview("Overridden") { handicapPreview(2, format: .match, overridden: true) }
+#Preview("No index, overridden") { handicapPreview(2, format: .match, noIndex: true, overridden: true) }
 #Preview("Dark, stroke") { handicapPreview(4, dark: true) }
 #Preview("Dark, scramble") { handicapPreview(4, format: .match, team: .scramble, dark: true) }
 #endif

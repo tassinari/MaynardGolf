@@ -29,6 +29,11 @@ final class HolePlayViewModel {
         /// Strokes per hole, nil where there's no score yet.
         let strokes: [Int?]
 
+        let side: Int?
+        let members: [PlayerSnapshot]
+        let handicapStrokes: Int?
+        let tee: Tee
+
         func score(onHole hole: Int) -> Int? { strokes.indices.contains(hole - 1) ? strokes[hole - 1] : nil }
     }
 
@@ -85,6 +90,9 @@ final class HolePlayViewModel {
     private(set) var isLeavingOverview = false
     private(set) var holes: [RoundHole] = []
     private(set) var cards: [Card] = []
+    private(set) var usesTeamCards = false
+    private(set) var effectiveFormat = RoundFormat.stroke
+    private(set) var matchLeaderboard: MatchLeaderboard?
     private(set) var holeCount = HoleCount.nine
     private(set) var tee = Tee.white
     /// The score board's page and, on Enter score, the value being entered (HP-LB-08, #209).
@@ -175,11 +183,23 @@ final class HolePlayViewModel {
     var showToPar: Bool { settings.showToPar }
 
     /// The bottom card's layout and score-entry rules for this round's player count (HP-LB-01…04, 07).
-    var leaderboardLayout: LeaderboardLayout { LeaderboardLayout(playerCount: cards.count) }
+    var leaderboardLayout: LeaderboardLayout { LeaderboardLayout(playerCount: cards.count, format: effectiveFormat, usesTeamCards: usesTeamCards) }
 
     /// A card's total on the bottom card: "E" before any score, then to-par or gross (HP-LB-06).
     func leaderboardTotal(_ card: Card) -> LeaderboardTotal {
         LeaderboardTotal(strokes: card.strokes, pars: holes.map(\.par), showToPar: showToPar)
+    }
+
+    /// A side's derived live/final tag, absent for stroke/fallen-back rounds (HP-LB-MP-05).
+    func matchTag(for card: Card) -> String? {
+        card.side.flatMap { matchLeaderboard?.tag(for: $0) }
+    }
+
+    /// A row's spoken running score and match state (HP-LB-MP-06).
+    func matchAccessibilityValue(for card: Card) -> String {
+        let total = LeaderboardTotalText.accessibilityValue(leaderboardTotal(card), hole: score(card))
+        guard let tag = matchTag(for: card) else { return total }
+        return String(localized: "\(total), match \(tag)", comment: "Hole play row: gross total, hole score and derived match state.")
     }
 
     /// Settings › "Shot line on map": off hides the line, targets and panel; the pin stays (SL-DR-06).
@@ -543,10 +563,29 @@ final class HolePlayViewModel {
             holeCount = round.holeCount
             tee = round.sortedEntries.first?.tee ?? .white
             holes = RoundHoleBuilder.holes(course: course, holeCount: round.holeCount)
-            cards = round.sortedEntries.map { entry in
-                Card(id: entry.id, firstName: entry.player?.firstName ?? "",
-                     fullName: entry.player.map { PlayerSnapshot($0).fullName } ?? "", color: entry.player?.color ?? .lake,
-                     photoData: entry.player?.photoData, playerID: entry.player?.id, strokes: entry.strokes)
+            let snapshot = RoundSnapshot(round)
+            usesTeamCards = snapshot.usesTeamCards
+            effectiveFormat = snapshot.effectiveFormat
+            matchLeaderboard = MatchLeaderboard(round: snapshot, holes: holes)
+            if usesTeamCards {
+                let players = round.sortedEntries.compactMap { $0.player.map(PlayerSnapshot.init) }
+                cards = snapshot.scoreRows.compactMap { row -> Card? in
+                    let members = row.playerIDs.compactMap { id in players.first { $0.id == id } }
+                    guard let first = members.first, let entry = snapshot.entries.first(where: { $0.side == row.side }) else { return nil }
+                    let name = MatchFormatter.sideName(members.map(\.firstName))
+                    return Card(id: row.id, firstName: name, fullName: name, color: first.color,
+                                photoData: first.photoData, playerID: nil, strokes: row.strokes, side: row.side,
+                                members: members, handicapStrokes: row.handicapStrokes,
+                                tee: entry.tee)
+                }
+            } else {
+                cards = round.sortedEntries.sorted { ($0.side ?? 0, $0.cardPosition) < ($1.side ?? 0, $1.cardPosition) }.map { entry in
+                    Card(id: entry.id, firstName: entry.player?.firstName ?? "",
+                         fullName: entry.player.map { PlayerSnapshot($0).fullName } ?? "", color: entry.player?.color ?? .lake,
+                         photoData: entry.player?.photoData, playerID: entry.player?.id, strokes: entry.strokes,
+                         side: entry.side, members: entry.player.map { [PlayerSnapshot($0)] } ?? [],
+                         handicapStrokes: entry.handicapStrokes, tee: entry.tee)
+                }
             }
             if !hasLoaded { // resume where the round was left (HP-NAV-04), or hole 1 to edit (HP-ED-01)
                 currentHole = mode == .edit ? 1 : min(max(round.currentHole, 1), round.holeCount.rawValue)

@@ -14,6 +14,16 @@ enum LeaderboardLayout: Equatable, Sendable {
     case two
     /// Three or four players: a 4-column grid that opens the Players page (HP-LB-04).
     case grid
+    /// Match rows: singles use two cards, teams use side-grouped rows; scramble has one row per side.
+    case matchSingles, matchPlayers, scramble
+
+    init(playerCount: Int, format: RoundFormat, usesTeamCards: Bool) {
+        if usesTeamCards && format == .match { self = .scramble }
+        else if format == .match { self = playerCount <= 2 ? .matchSingles : .matchPlayers }
+        else { self.init(playerCount: playerCount) }
+    }
+
+    var isMatch: Bool { self == .matchSingles || self == .matchPlayers || self == .scramble }
 
     init(playerCount: Int) {
         switch playerCount {
@@ -25,7 +35,7 @@ enum LeaderboardLayout: Equatable, Sendable {
 
     /// Whether the panel has a Players page: only with 3–4 players. Without one, Enter score closes the panel
     /// instead of going back to it (HP-ES-02).
-    var hasPlayersPage: Bool { self == .grid }
+    var hasPlayersPage: Bool { self == .grid || self == .matchPlayers }
 
     /// What a tap on a player's card opens (HP-LB-07): that player's Enter score with 1–2 players, the Players
     /// page with 3–4.

@@ -10,6 +10,7 @@
 		CC97D9CDD96243F98D2CB2F8 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9B7FB71990B24B7192551C0E /* LaunchScreen.storyboard */; };
 		A23800000000000000000002 /* FlippingHoleInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23800000000000000000001 /* FlippingHoleInfoCard.swift */; };
 		2F2E0EE8247B55BD05513B93 /* LeaderboardLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85FCD0790522ED9576631B2F /* LeaderboardLayoutTests.swift */; };
+		CB2FCAD72079CCF3BCACE4BD /* MatchLeaderboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D84F14BF721B43FD895048D /* MatchLeaderboardTests.swift */; };
 		A33FE57C49F262C5465AAD2C /* ScoreBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F08B06EF0D7F5C43BCB4633 /* ScoreBoard.swift */; };
 		AF8EACAFC81C094F2ACBB2BE /* Leaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B5D47C1120B61E3DE64808 /* Leaderboard.swift */; };
 		A1B2C3D4E5F60718293A4B5C /* ScoreBoardState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5A60718293A4B5D /* ScoreBoardState.swift */; };
@@ -228,10 +229,14 @@
 		9709740A7122B2D853314DD0 /* PickPlayerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */; };
 		B57763BBA7C82EEA5FE25CAA /* ScoreEntryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C24E622CDEFE31FAECDC665 /* ScoreEntryModel.swift */; };
 		8985E9D6C3468791AC107DF9 /* HolePlayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */; };
+		D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */; };
+		52B4620350FE6F9974762A91 /* MatchTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1960888BE684705D7CB328 /* MatchTag.swift */; };
+		C378A13C751F31FB4EF8D97D /* MatchLeaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17FAD6E91717EB82BAE699D /* MatchLeaderboard.swift */; };
 		B6948670452DA72DDF504CBF /* HolePlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6531BB682B4CB53F6F83904 /* HolePlayView.swift */; };
 		6D6307ECC96DC23F2AED2CA7 /* ScoreBoardPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739D210154BD09AD42CAA795 /* ScoreBoardPages.swift */; };
 		73EA69018CC02F512FA62B5D /* HolePlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E925CCA782A64F10B25E332F /* HolePlayTests.swift */; };
 		5C051DB230504CA45A78ECE4 /* HolePlayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B559FE2893875D40AD08835F /* HolePlayUITests.swift */; };
+		FC21569FD079478A8861AFFF /* MatchHolePlayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */; };
 		AFE62AFCA423B96615562873 /* hole1.heic in Resources */ = {isa = PBXBuildFile; fileRef = CC294A71FF1394C18E94E38E /* hole1.heic */; };
 		5417F504D412A3F3D03A3534 /* hole2.heic in Resources */ = {isa = PBXBuildFile; fileRef = 13381D4E45AEC8B15F471F36 /* hole2.heic */; };
 		1AFE14C3B0C31BB25C762022 /* hole3.heic in Resources */ = {isa = PBXBuildFile; fileRef = 5757D61B4C06955A30253A32 /* hole3.heic */; };
@@ -414,6 +419,7 @@
 		A24500000000000000000029 /* Hole 9 Walk.gpx */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "Hole 9 Walk.gpx"; sourceTree = "<group>"; };
 		A23800000000000000000001 /* FlippingHoleInfoCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlippingHoleInfoCard.swift; sourceTree = "<group>"; };
 		85FCD0790522ED9576631B2F /* LeaderboardLayoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LeaderboardLayoutTests.swift; sourceTree = "<group>"; };
+		4D84F14BF721B43FD895048D /* MatchLeaderboardTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchLeaderboardTests.swift; sourceTree = "<group>"; };
 		2F08B06EF0D7F5C43BCB4633 /* ScoreBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreBoard.swift; sourceTree = "<group>"; };
 		A2B5D47C1120B61E3DE64808 /* Leaderboard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Leaderboard.swift; sourceTree = "<group>"; };
 		B1C2D3E4F5A60718293A4B5D /* ScoreBoardState.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreBoardState.swift; sourceTree = "<group>"; };
@@ -636,10 +642,14 @@
 		0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PickPlayerUITests.swift; sourceTree = "<group>"; };
 		4C24E622CDEFE31FAECDC665 /* ScoreEntryModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreEntryModel.swift; sourceTree = "<group>"; };
 		980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayViewModel.swift; sourceTree = "<group>"; };
+		23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchLeaderboardPage.swift; sourceTree = "<group>"; };
+		AD1960888BE684705D7CB328 /* MatchTag.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchTag.swift; sourceTree = "<group>"; };
+		D17FAD6E91717EB82BAE699D /* MatchLeaderboard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchLeaderboard.swift; sourceTree = "<group>"; };
 		B6531BB682B4CB53F6F83904 /* HolePlayView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayView.swift; sourceTree = "<group>"; };
 		739D210154BD09AD42CAA795 /* ScoreBoardPages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreBoardPages.swift; sourceTree = "<group>"; };
 		E925CCA782A64F10B25E332F /* HolePlayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayTests.swift; sourceTree = "<group>"; };
 		B559FE2893875D40AD08835F /* HolePlayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayUITests.swift; sourceTree = "<group>"; };
+		D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchHolePlayUITests.swift; sourceTree = "<group>"; };
 		CC294A71FF1394C18E94E38E /* hole1.heic */ = {isa = PBXFileReference; lastKnownFileType = file; path = hole1.heic; sourceTree = "<group>"; };
 		13381D4E45AEC8B15F471F36 /* hole2.heic */ = {isa = PBXFileReference; lastKnownFileType = file; path = hole2.heic; sourceTree = "<group>"; };
 		5757D61B4C06955A30253A32 /* hole3.heic */ = {isa = PBXFileReference; lastKnownFileType = file; path = hole3.heic; sourceTree = "<group>"; };
@@ -1167,6 +1177,7 @@
 				DB44CF64B2AF41744F5B7F41 /* NewRoundUITests.swift */,
 				0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */,
 				B559FE2893875D40AD08835F /* HolePlayUITests.swift */,
+				D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */,
 				83B27FEA1155BBE25741FDEB /* RoundDetailUITests.swift */,
 				7C51DD8D2C0CD554F3DEFD19 /* AllPlayersUITests.swift */,
 				1A8E594C0579C81ACFF7C14F /* HandicapUITests.swift */,
@@ -1358,6 +1369,9 @@
 				A23800000000000000000001 /* FlippingHoleInfoCard.swift */,
 				D01F2C5D74894D2FCE22D667 /* HoleMapView.swift */,
 				980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */,
+				23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */,
+				AD1960888BE684705D7CB328 /* MatchTag.swift */,
+				D17FAD6E91717EB82BAE699D /* MatchLeaderboard.swift */,
 				4C24E622CDEFE31FAECDC665 /* ScoreEntryModel.swift */,
 				10CE6DB3631E79A6D3B8C0BD /* CourseOverviewBadges.swift */,
 			);
@@ -1694,6 +1708,7 @@
 			isa = PBXGroup;
 			children = (
 				85FCD0790522ED9576631B2F /* LeaderboardLayoutTests.swift */,
+				4D84F14BF721B43FD895048D /* MatchLeaderboardTests.swift */,
 				E925CCA782A64F10B25E332F /* HolePlayTests.swift */,
 			);
 			path = HolePlay;
@@ -2228,6 +2243,9 @@
 				EDBE5098153342E425264149 /* HoleMapView.swift in Sources */,
 				56B72B0A3BE8C304489D6338 /* CourseOverviewBadges.swift in Sources */,
 				8985E9D6C3468791AC107DF9 /* HolePlayViewModel.swift in Sources */,
+				D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */,
+				52B4620350FE6F9974762A91 /* MatchTag.swift in Sources */,
+				C378A13C751F31FB4EF8D97D /* MatchLeaderboard.swift in Sources */,
 				B57763BBA7C82EEA5FE25CAA /* ScoreEntryModel.swift in Sources */,
 				834DD188E4292BB4ACAE40DE /* NewRoundView.swift in Sources */,
 				7B10011690A3F9843D3DEA65 /* NewRoundViewModel.swift in Sources */,
@@ -2259,6 +2277,7 @@
 				E8E03679485CF96CE55CA166 /* MarqueeTests.swift in Sources */,
 				8E5C1FF1A009DEA5A82ED09B /* AllRoundsTests.swift in Sources */,
 				2F2E0EE8247B55BD05513B93 /* LeaderboardLayoutTests.swift in Sources */,
+				CB2FCAD72079CCF3BCACE4BD /* MatchLeaderboardTests.swift in Sources */,
 				A50157FE6EDD530955AE43E2 /* ShotTargetsTests.swift in Sources */,
 				2603FB77D4773889C3190D53 /* ShotLineProjectionTests.swift in Sources */,
 				52CDC43E467F272FC8A6F1C1 /* CourseDataTests.swift in Sources */,
@@ -2328,6 +2347,7 @@
 				7C750732BF383BA0BEF5E69E /* NewRoundUITests.swift in Sources */,
 				9709740A7122B2D853314DD0 /* PickPlayerUITests.swift in Sources */,
 				5C051DB230504CA45A78ECE4 /* HolePlayUITests.swift in Sources */,
+				FC21569FD079478A8861AFFF /* MatchHolePlayUITests.swift in Sources */,
 				9AFCA7569CB6A17C91210AC9 /* RoundDetailUITests.swift in Sources */,
 				DD805DFBC8333D12DA8C83A2 /* AllPlayersUITests.swift in Sources */,
 				FCE14745602960615D407CA4 /* HandicapUITests.swift in Sources */,

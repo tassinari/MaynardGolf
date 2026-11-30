@@ -126,7 +126,7 @@ struct ScoreBoardState: Equatable, Sendable {
 
     /// Only 1–2 player cards share an avatar with score entry. Expanded 3–4 player pages draw their own
     /// avatars so selecting a row cannot move or scale its identity into the header (HP-PS-05).
-    var usesFloatingAvatars: Bool { !layout.hasPlayersPage }
+    var usesFloatingAvatars: Bool { !layout.isMatch && !layout.hasPlayersPage }
 
     /// Grown into the panel (Players or Enter score) over the dimmed hole view.
     var isExpanded: Bool { page != .collapsed }
@@ -146,7 +146,8 @@ struct ScoreBoardState: Equatable, Sendable {
         let home: AvatarSpot = switch layout {
         case .one: .oneCard
         case .two: .twoCard
-        case .grid: .row
+        case .grid, .matchPlayers, .scramble: .row
+        case .matchSingles: .twoCard
         }
         switch page {
         case .collapsed: return AvatarPlacement(spot: home, isVisible: layout != .grid)

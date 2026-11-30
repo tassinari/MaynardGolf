@@ -22,6 +22,8 @@ struct LeaderboardPage: View {
     var body: some View {
         Group {
             switch model.leaderboardLayout {
+            case .matchSingles, .matchPlayers, .scramble:
+                MatchLeaderboardPage(model: model, isShown: isShown)
             case .one:
                 ForEach(model.cards) { card in
                     playerButton(card) { OnePlayerCard(model: model, card: card, avatar: avatar(card, .oneCard)) }

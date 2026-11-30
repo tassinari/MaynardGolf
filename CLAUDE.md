@@ -251,7 +251,7 @@ This is the required architecture for all v2 code.
   (#238); its face switches only while edge-on, including during release/cancel animations. Never restore the old
   halfway `.id` / slide transition. Keep its perspective at zero so the turn cannot distort horizontal positions.
   The bottom card (`Leaderboard.swift`) has a layout per player count from the pure
-  `LeaderboardLayout` (100 %), which also decides what a tap opens and what follows a save. Match layouts (#333) use side rows and `MatchLeaderboard` for frozen-data tags; scramble cards project stored team scoreRows, never individual entries. Players groups match sides around VS. Score entry is no system sheet: the
+  `LeaderboardLayout` (100 %), which also decides what a tap opens and what follows a save. Match layouts (#333) use side rows and `MatchLeaderboard` for frozen-data tags; scramble cards project stored team scoreRows, never individual entries. Players groups match sides around VS. Entry handicap presentation (#334) uses pure `ScoreEntryHandicap` over frozen StrokeAllocation: positive dots, signed NET names, no physical-ace exception for net 1. Entry headers use the card's own tee; saving always writes gross. Score entry is no system sheet: the
   card and the panel it grows into are one `ScoreBoard` (#184, #209): five states from the pure `ScoreBoardState` (100 %, the phase is
   `HolePlayViewModel.board`), all pages kept in the view (`LeaderboardPage`, and `ScoreBoardPages.swift`'s Players and Enter score) and sized by
   the page shown, with only 1–2 player avatars drawn over them and moved to their spots (`AvatarSpotView`). With 3–4 players,

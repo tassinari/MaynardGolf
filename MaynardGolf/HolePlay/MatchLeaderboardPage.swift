@@ -12,46 +12,30 @@ struct MatchLeaderboardPage: View {
                 BestBallLeaderboard(model: model, isShown: isShown)
             } else if model.leaderboardLayout == .matchSingles {
                 HStack(spacing: DSSpacing.s) {
-                    ForEach(model.cards) { card in row(card, compact: true) }
+                    ForEach(model.cards) { card in
+                        SinglesMatchCard(model: model, card: card, isShown: isShown)
+                    }
                 }
             } else {
                 VStack(spacing: DSSpacing.s) {
-                    ForEach(model.cards) { card in row(card, compact: false) }
+                    ForEach(model.cards) { card in row(card) }
                 }
             }
         }
     }
 
-    private func row(_ card: HolePlayViewModel.Card, compact: Bool) -> some View {
+    private func row(_ card: HolePlayViewModel.Card) -> some View {
         Button { model.tap(card: card.id) } label: {
-            Group {
-                if compact {
-                    VStack(alignment: .leading, spacing: DSSpacing.s) {
-                        HStack {
-                            BoardAvatar(model: model, card: card, spot: .twoCard)
-                            Spacer(minLength: 0)
-                            if let tag = model.matchTag(for: card) { MatchTag(text: tag, side: card.side, isShown: isShown) }
-                        }
-                        Text(verbatim: card.firstName).dsFont(.bodyEmphasized).lineLimit(1)
-                        HStack {
-                            LeaderboardTotalText(total: model.leaderboardTotal(card), style: .bodyEmphasized)
-                            Spacer(minLength: DSSpacing.s)
-                            HoleScoreChip(score: model.score(card))
-                        }
+            HStack(spacing: DSSpacing.m) {
+                VStack(alignment: .leading, spacing: DSSpacing.xxs) {
+                    ForEach(card.members) { member in
+                        Text(verbatim: member.firstName).dsFont(.bodyEmphasized).lineLimit(1)
                     }
-                } else {
-                    HStack(spacing: DSSpacing.m) {
-                        VStack(alignment: .leading, spacing: DSSpacing.xxs) {
-                            ForEach(card.members) { member in
-                                Text(verbatim: member.firstName).dsFont(.bodyEmphasized).lineLimit(1)
-                            }
-                            LeaderboardTotalText(total: model.leaderboardTotal(card), style: .bodyEmphasized)
-                        }
-                        Spacer(minLength: DSSpacing.s)
-                        if let tag = model.matchTag(for: card) { MatchTag(text: tag, side: card.side, isShown: isShown) }
-                        HoleScoreChip(score: model.score(card))
-                    }
+                    LeaderboardTotalText(total: model.leaderboardTotal(card), style: .bodyEmphasized)
                 }
+                Spacer(minLength: DSSpacing.s)
+                if let tag = model.matchTag(for: card) { MatchTag(text: tag, side: card.side, isShown: isShown) }
+                HoleScoreChip(score: model.score(card))
             }
             .foregroundStyle(Color.ds.onImagery).padding(DSSpacing.sm).frame(maxWidth: .infinity, minHeight: 56)
             .background(RoundedRectangle(cornerRadius: DSRadius.card).fill(Color.ds.onImagery.opacity(0.08)))
@@ -59,7 +43,7 @@ struct MatchLeaderboardPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Enter score for \(card.firstName)"))
         .accessibilityValue(Text(verbatim: model.matchAccessibilityValue(for: card)))
-        .accessibilityIdentifier(isShown ? (compact ? "hole.leaderboard.\(card.id)" : "leaderboard.side.\(card.side == 1 ? "b" : "a")") : "")
+        .accessibilityIdentifier(isShown ? "leaderboard.side.\(card.side == 1 ? "b" : "a")" : "")
         .accessibilityHidden(!isShown)
     }
 }

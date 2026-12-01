@@ -9,8 +9,8 @@ import Observation
 import OSLog
 import UIKit
 
-/// What Round detail shows (10-round-detail §3–5): the header lines, the players strip in round order (no
-/// badges, no winner) and the scorecard with its legend. Pure, from value snapshots (RD-DT-03).
+/// Round detail’s header, ordered stroke players or match sides, and scorecard with legend.
+/// Pure, from value snapshots (RD-DT-03, RD-PL-01…08).
 struct RoundDetailContent: Equatable, Sendable {
     /// One player's result in the strip (RD-PL-02).
     struct PlayerResult: Identifiable, Equatable, Sendable {
@@ -24,6 +24,16 @@ struct RoundDetailContent: Equatable, Sendable {
         let toPar: Int
     }
 
+    /// A side's members in card order, with one authoritative total for scramble (RD-PL-05…08).
+    struct TeamResult: Identifiable, Equatable, Sendable {
+        let id: Int
+        let players: [PlayerResult]
+        /// Nil for best ball; scramble never reads individual entry totals.
+        let sharedGross: Int?
+        /// Only the leader/winner receives a result; ties are shared above both sides.
+        let tag: String?
+    }
+
     /// "Maynard Golf Club" (RD-HDR-01).
     let courseName: String
     /// "Sat, Nov 8 · Tee time 8:40 AM · 4h 12m"; no duration when it isn't known (RD-HDR-02).
@@ -33,6 +43,11 @@ struct RoundDetailContent: Equatable, Sendable {
     /// Nil hides the weather pill (RD-HDR-04).
     let weather: WeatherSnapshot?
     let players: [PlayerResult]
+    /// Empty for individual stroke play; surviving scramble cards stay grouped after side deletion.
+    let teams: [TeamResult]
+    let sharedMatchTag: String?
+    /// Only two-member sides place totals inline; solo or three-member sides stack both totals (RD-PL-07).
+    var stacksTeamTotals: Bool { teams.contains { $0.players.count != 2 } }
     let scorecard: ScorecardModel
     /// Birdie, Bogey, Double+, with Eagle first only if the round has one (RD-SC-04).
     let legend: [ScoreLegend.Item]
@@ -67,15 +82,27 @@ struct RoundDetailContent: Equatable, Sendable {
             guard case .hole(_, let par, let scores, _) = row else { return false }
             return scores.contains { $0.map { $0 <= par - 2 } ?? false }
         }
+        let results = summary.players.map {
+            PlayerResult(id: $0.id, playerID: $0.playerID, firstName: $0.firstName, color: $0.color, photoData: $0.photoData,
+                         gross: $0.gross, toPar: $0.toPar)
+        }
+        let teams: [TeamResult] = scorecard.match != nil || round.usesTeamCards ? [0, 1].compactMap { side in
+            let ids = Set(scorecard.columns.filter { $0.side == side }.map(\.playerID))
+            let members = results.filter { ids.contains($0.playerID) }
+            guard !members.isEmpty else { return nil }
+            let tag = scorecard.match.flatMap { MatchFormatter.sideTag($0.state, for: side == 0 ? .a : .b) }
+            let sharedGross = round.usesTeamCards ? scorecard.scoreColumns.first { $0.side == side }?.totals.total ?? 0 : nil
+            return TeamResult(id: side, players: members, sharedGross: sharedGross, tag: tag)
+        } : []
+        let sharedTag = scorecard.match.flatMap { MatchFormatter.sharedTag($0.state) }
         return RoundDetailContent(
             courseName: course.name,
             metaLine: meta.joined(separator: " · "),
             teeLine: teeLine,
             weather: round.weather,
-            players: summary.players.map {
-                PlayerResult(id: $0.id, playerID: $0.playerID, firstName: $0.firstName, color: $0.color, photoData: $0.photoData,
-                             gross: $0.gross, toPar: $0.toPar)
-            },
+            players: results,
+            teams: teams,
+            sharedMatchTag: sharedTag,
             scorecard: scorecard,
             legend: (hasEagle ? [.eagle] : []) + [.birdie, .bogey, .doublePlus])
     }

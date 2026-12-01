@@ -1,6 +1,6 @@
 # 10 — Round Detail (+ Share)
 
-**Artboards:** Round detail · Round detail — share sheet (the PDF itself: Round PDF — landscape, Round PDF — 9 holes, see 15-round-pdf)
+**Artboards:** Round detail · Round detail Match · Round detail Match scramble · Round detail Match scramble three · Round detail — share sheet (the PDF itself: Round PDF — landscape, Round PDF — 9 holes, see 15-round-pdf)
 **Entry:** Home › Recent rounds row, All rounds › completed round, Player card › round row, after Round complete.
 **Exit:** "‹ Rounds" (accessibility "Back to previous rounds") → previous screen.
 
@@ -31,10 +31,14 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 ## 4. Player results strip
 | ID | Requirement |
 |----|-------------|
-| RD-PL-01 | Inside the header card, under a hairline (12 pt top padding): a 4-column grid (gap 6), one column per player in round order. 1–3 players keep the same column width, centered. |
-| RD-PL-02 | Each column: 40 pt `PlayerAvatar`, first name (SF Pro 600 13), gross total (SF Pro 700 26) and `ToParText` (SF Pro 600 14; under par `underPar`, else `textSecondary`). |
+| RD-PL-01 | For individual stroke play, inside the header card under a hairline (12 pt top padding): a 4-column grid (gap 6), one column per player in round order. 1–3 players keep the same column width, centered. |
+| RD-PL-02 | Each individual stroke column: 40 pt `PlayerAvatar`, first name (SF Pro 600 13), gross total (SF Pro 700 26) and `ToParText` (SF Pro 600 14; under par `underPar`, else `textSecondary`). |
 | RD-PL-03 | There are **no** badges on the avatars (no WIN, no GHIN). |
-| RD-PL-04 | Tapping a player opens their Player card (*inferred*). |
+| RD-PL-04 | Tapping any player, including each member of a match/scramble group, opens their Player card. |
+| RD-PL-05 | Match headers group side A then side B in outlined rounded rectangles (radius 18, 1.5 pt `tableHeaderBorder`, gap 10). Members remain in card order within each side; results never reorder players. Singles use one member per group. |
+| RD-PL-06 | Best-ball groups show each member’s 40 pt avatar, first name and individual gross total. No individual to-par label or winner badge. |
+| RD-PL-07 | Scramble groups show member avatars/names and **one shared gross total per side**, from its authoritative team scorecard; individual entry scores are never displayed. Only when every surviving side has exactly two members does the total sit between them. If either side has one or three members, both sides center their totals below the avatars; a solo member stays centered above its total. This includes 2v1 and player deletions leaving 1v1 or a lone solo side. A three-member group gets three fifths of the available width. The reverse orientation works identically. A surviving scramble side after deletion keeps its shared total without a match result. |
+| RD-PL-08 | A green (`matchStatusBackground` / `matchStatusText`) chip straddles the leading/winning side’s top border. Its text uses shared frozen-net `MatchScoring` / `MatchFormatter` (MP-SC, MP-TX): live n UP, final n & left or n UP, independent of reference side. Later holes do not change a closed result; editing earlier scores recomputes it. Tied matches have one shared All square / Half chip above both groups. Individual stroke play has no groups or result chip. |
 
 ## 5. Scorecard
 | ID | Requirement |
@@ -65,9 +69,9 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 ## 8. Data
 | ID | Requirement |
 |----|-------------|
-| RD-DT-01 | `RoundDetailViewModel` is injected with `RoundRepository` and `CourseProvider` (the `RoundPDFExporter` joins with Share, #79). `RoundDetailContent.make(round:players:course:)` builds `courseName`, `metaLine`, `teeLine`, `weather`, `players: [PlayerResult]`, `scorecard: ScorecardModel` and the `legend`; the model rebuilds it on every store change, a round that can't be read shows "This round couldn't be loaded." with Try again, and a round moved to Trash or permanently deleted (on another device, or from All rounds) closes the screen. |
+| RD-DT-01 | `RoundDetailViewModel` is injected with `RoundRepository` and `CourseProvider` (the `RoundPDFExporter` joins with Share, #79). `RoundDetailContent.make(round:players:course:)` builds `courseName`, `metaLine`, `teeLine`, `weather`, `players: [PlayerResult]`, `teams: [TeamResult]`, `sharedMatchTag`, `scorecard: ScorecardModel` and the `legend`; the model rebuilds it on every store change, a round that can't be read shows "This round couldn't be loaded." with Try again, and a round moved to Trash or permanently deleted (on another device, or from All rounds) closes the screen. |
 | RD-DT-02 | `Round` has `startedAt` and `finishedAt` (12-data-model DM-RD-05, 06). |
 | RD-DT-03 | Player results, to-par and duration formatting have 100 % unit coverage. |
 
 ## 9. Accessibility identifiers
-`roundDetail.back`, `roundDetail.edit`, `roundDetail.share`, `roundDetail.player.{playerId}`, `roundDetail.scorecard`, `roundDetail.error.retry`.
+`roundDetail.back`, `roundDetail.edit`, `roundDetail.share`, `roundDetail.player.{playerId}`, `roundDetail.scorecard`, `roundDetail.error.retry`, `roundDetail.team.{0|1}`, `roundDetail.teamTotal.{0|1}`, `roundDetail.matchTag.{0|1|shared}`.

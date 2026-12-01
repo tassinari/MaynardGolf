@@ -154,18 +154,18 @@ enum Fixture: String, CaseIterable, Sendable {
     /// played between his Maynard rounds (#252, the Handicap screen's UI tests).
     case outsideScores
     case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne
-    case matchClosedEarly, matchHalved, matchBestBallClosedEarly, matchBestBallAllSquare
+    case matchClosedEarly, matchHalved, matchBestBallClosedEarly, matchBestBallAllSquare, matchScrambleTwoVsOne
 
     /// Inserts the data set into `context` and saves.
     @MainActor
     func populate(_ context: ModelContext) throws {
         typealias F = ModelFixtures
         switch self {
-        case .strokeNet, .matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved, .matchBestBallClosedEarly, .matchBestBallAllSquare:
+        case .strokeNet, .matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved, .matchBestBallClosedEarly, .matchBestBallAllSquare, .matchScrambleTwoVsOne:
             let closed = self == .matchClosedEarly || self == .matchBestBallClosedEarly
             let stroke = self == .strokeNet
-            let scramble = self == .matchScramble || self == .matchScrambleThreeVsOne
-            let count = self == .matchTwoVsOne ? 3 : (self == .matchBestBall || self == .matchBestBallClosedEarly || self == .matchBestBallAllSquare || scramble ? 4 : 2)
+            let scramble = self == .matchScramble || self == .matchScrambleThreeVsOne || self == .matchScrambleTwoVsOne
+            let count = self == .matchTwoVsOne || self == .matchScrambleTwoVsOne ? 3 : (self == .matchBestBall || self == .matchBestBallClosedEarly || self == .matchBestBallAllSquare || scramble ? 4 : 2)
             let course = try BundleCourseProvider().course(id: "MaynardGC")
             let names = ["Mark", "Scottie", "Phil", "Tiger"], indexes = [8.4, 6.1, 1.2, 10.3]
             let players = (0..<count).map { F.player(names[$0], startingIndex: indexes[$0], in: context, isMarquee: $0 == 0) }

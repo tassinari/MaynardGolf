@@ -18,23 +18,12 @@ struct MatchLeaderboard: Equatable, Sendable {
 
     /// Grouped best-ball cards show a chip only for the leading/winning side (#364).
     func teamTag(for side: Int) -> String? {
-        switch match.state {
-        case .up(let leader, let lead):
-            return side == leader.rawValue ? MatchFormatter.tag(margin: lead) : nil
-        case .closed(let winner, _, _), .wonOnLast(let winner, _):
-            return side == winner.rawValue ? MatchFormatter.result(match.state) : nil
-        case .allSquare, .halved: return nil
-        }
+        guard let side = MatchScoring.Side(rawValue: side) else { return nil }
+        return MatchFormatter.sideTag(match.state, for: side)
     }
 
     /// Ties belong above both teams rather than implying that either side is ahead (#364).
-    var sharedTeamTag: String? {
-        switch match.state {
-        case .allSquare: String(localized: "All square", comment: "Best-ball match chip when neither team leads.")
-        case .halved: MatchFormatter.result(match.state)
-        case .up, .closed, .wonOnLast: nil
-        }
-    }
+    var sharedTeamTag: String? { MatchFormatter.sharedTag(match.state) }
 
     /// Singles show only the leader's live tag; larger matches show UP/DN on every side member.
     func tag(for side: Int) -> String? {

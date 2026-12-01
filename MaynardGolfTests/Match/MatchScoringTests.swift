@@ -127,6 +127,21 @@ struct MatchScoringTests {
         #expect(MatchFormatter.result(state, locale: en) == text)
     }
 
+    @Test(arguments: [
+        (MatchScoring.State.allSquare, nil, nil, "All square"),
+        (.up(.a, 2), "2 UP", nil, nil), (.up(.b, 1), nil, "1 UP", nil),
+        (.closed(winner: .a, lead: 3, left: 2), "3 & 2", nil, nil),
+        (.closed(winner: .b, lead: 5, left: 4), nil, "5 & 4", nil),
+        (.wonOnLast(winner: .a, 2), "2 UP", nil, nil),
+        (.wonOnLast(winner: .b, 1), nil, "1 UP", nil),
+        (.halved, nil, nil, "Half"),
+    ] as [(MatchScoring.State, String?, String?, String?)])
+    func sharedChipRules(state: MatchScoring.State, sideA: String?, sideB: String?, shared: String?) {
+        #expect(MatchFormatter.sideTag(state, for: .a, locale: en) == sideA)
+        #expect(MatchFormatter.sideTag(state, for: .b, locale: en) == sideB)
+        #expect(MatchFormatter.sharedTag(state, locale: en) == shared)
+    }
+
     @Test func openResultsAndSideNames() {
         #expect(MatchFormatter.result(.allSquare, locale: en) == nil)
         #expect(MatchFormatter.result(.up(.a, 1), locale: en) == nil)

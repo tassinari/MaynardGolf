@@ -67,6 +67,7 @@ struct RoundDetailTests {
         #expect(detail.players.map(\.firstName) == names)
         #expect(detail.players.map(\.gross) == round.sortedEntries.map(\.grossTotal))
         #expect(detail.scorecard.currentHole == nil)
+        #expect(detail.teams.isEmpty && detail.sharedMatchTag == nil && !detail.stacksTeamTotals)
     }
 
     /// RD-SC-04: Birdie, Bogey, Double+, with Eagle first only when the round has one.
@@ -76,6 +77,132 @@ struct RoundDetailTests {
         #expect(content(plain).legend == [.birdie, .bogey, .doublePlus])
         let eagle = try ModelFixtures.round(players: [mark], startedAt: saturday, scores: [[2, 5, 3, 4, 4, 3, 4, 4, 4]], in: context)
         #expect(content(eagle).legend == [.eagle, .birdie, .bogey, .doublePlus])
+    }
+
+    /// RD-PL-05…08: side membership and shared totals come from frozen score owners, in card order.
+    @Test(arguments: [(TeamFormat.bestBall, 1), (.bestBall, 2), (.bestBall, 3), (.scramble, 1), (.scramble, 2), (.scramble, 3)], [false, true])
+    func groupedMatchResults(formation: (TeamFormat, Int), referenceB: Bool) throws {
+        let (format, sideACount) = formation
+        let players = (0..<4).map { ModelFixtures.player("P\($0)", in: context) }
+        let setup = try RoundSetup(players: players.enumerated().map { index, player in
+            .init(id: player.id, tee: .white, side: index < sideACount ? 0 : 1)
+        }, course: course, format: .match, teamFormat: format,
+           marqueePlayerID: referenceB ? players.last?.id : players.first?.id)
+        let round = try Round.start(in: context, setup: setup)
+        func score(_ hole: Int, winner: Int?) throws {
+            if format == .scramble {
+                for team in round.sortedTeams { try team.setStrokes(winner == nil || team.side == winner ? 4 : 5, forHole: hole) }
+            } else {
+                for entry in round.sortedEntries { try entry.setStrokes(winner == nil || entry.side == winner ? 4 : 5, forHole: hole) }
+            }
+        }
+        var detail = content(round)
+        #expect(detail.teams.map(\.id) == [0, 1])
+        #expect(detail.teams.map { $0.players.map(\.firstName) } == [Array(players.prefix(sideACount)).map(\.firstName), Array(players.dropFirst(sideACount)).map(\.firstName)])
+        #expect(detail.stacksTeamTotals == (sideACount != 2))
+        #expect(detail.sharedMatchTag == "All square")
+        #expect(detail.teams.allSatisfy { $0.tag == nil })
+        try score(1, winner: 1)
+        detail = content(round)
+        #expect(detail.teams.map(\.tag) == [nil, "1 UP"])
+        #expect(detail.sharedMatchTag == nil)
+        #expect(detail.teams.map(\.sharedGross) == (format == .scramble ? [5, 4] : [nil, nil]))
+        // Individual entries remain empty in scramble; their totals must never reach the displayed total.
+        if format == .scramble { #expect(round.sortedEntries.allSatisfy { $0.grossTotal == 0 }) }
+        for hole in 2...5 { try score(hole, winner: 1) }
+        #expect(content(round).teams.map(\.tag) == [nil, "5 & 4"])
+        for hole in 6...9 { try score(hole, winner: 0) }
+        #expect(content(round).teams.map(\.tag) == [nil, "5 & 4"])
+        // Editing the closing holes can change the winner; later scores cannot change close-out.
+        for hole in 1...8 { try score(hole, winner: nil) }
+        #expect(content(round).teams.map(\.tag) == ["1 UP", nil])
+        try score(9, winner: nil)
+        #expect(content(round).teams.allSatisfy { $0.tag == nil })
+        #expect(content(round).sharedMatchTag == "Half")
+        // A surviving scramble card still has its own shared score after the other side disappears.
+        for entry in Array(round.sortedEntries.filter { $0.side == 1 }) {
+            try ModelDeletion.apply(try #require(entry.player), in: context, at: TestDates.teeOff)
+        }
+        detail = content(round)
+        #expect(detail.sharedMatchTag == nil)
+        if format == .scramble {
+            #expect(detail.teams.count == 1 && detail.teams.first?.sharedGross == 36)
+            #expect(detail.teams.first?.tag == nil)
+        } else { #expect(detail.teams.isEmpty) }
+    }
+
+    /// RD-PL-07: a solo scramble side and its opponent both center totals below their members.
+    @Test(arguments: [1, 2])
+    func soloScrambleTotals(sideACount: Int) throws {
+        let players = (0..<3).map { ModelFixtures.player("P\($0)", in: context) }
+        let setup = try RoundSetup(players: players.enumerated().map { index, player in
+            .init(id: player.id, tee: .white, side: index < sideACount ? 0 : 1)
+        }, course: course, format: .match, teamFormat: .scramble)
+        let round = try Round.start(in: context, setup: setup)
+        for team in round.sortedTeams { try team.setStrokes(team.side == 0 ? 4 : 5, forHole: 1) }
+        let detail = content(round)
+        #expect(detail.teams.map { $0.players.count } == [sideACount, 3 - sideACount])
+        #expect(detail.stacksTeamTotals)
+        #expect(detail.teams.map(\.sharedGross) == [4, 5])
+    }
+
+    /// Frozen team scores survive 2v2 → 1v2 → 1v1 → a lone solo side.
+    @Test func deletedScrambleMembersKeepCenteredTeamTotals() throws {
+        let players = (0..<4).map { ModelFixtures.player("P\($0)", in: context) }
+        let setup = try RoundSetup(players: players.enumerated().map { index, player in
+            .init(id: player.id, tee: .white, side: index < 2 ? 0 : 1)
+        }, course: course, format: .match, teamFormat: .scramble)
+        let round = try Round.start(in: context, setup: setup)
+        for hole in 1...9 {
+            for team in round.sortedTeams { try team.setStrokes(team.side == 0 ? 4 : 5, forHole: hole) }
+        }
+        #expect(!content(round).stacksTeamTotals)
+        for (player, counts) in [(players[1], [1, 2]), (players[3], [1, 1]), (players[2], [1])] {
+            try ModelDeletion.apply(player, in: context, at: TestDates.teeOff)
+            let detail = content(round)
+            #expect(detail.teams.map { $0.players.count } == counts)
+            #expect(detail.stacksTeamTotals)
+            #expect(detail.teams.map(\.sharedGross) == (counts.count == 2 ? [36, 45] : [36]))
+        }
+        #expect(content(round).teams.map(\.tag) == [nil])
+        #expect(content(round).sharedMatchTag == nil)
+    }
+
+    /// RD-PL-08: gross favors side A, but two frozen strokes make side B the net winner.
+    @Test(arguments: [false, true])
+    func headerWinnerUsesFrozenNetScores(referenceB: Bool) throws {
+        let players = [ModelFixtures.player("Mark", in: context), ModelFixtures.player("Scottie", in: context)]
+        var overrides = PlayingHandicaps.Overrides()
+        overrides.set(.strokes(0), for: players[0].id)
+        overrides.set(.strokes(18), for: players[1].id)
+        let setup = try RoundSetup(players: players.enumerated().map { index, player in
+            .init(id: player.id, tee: .white, side: index)
+        }, course: course, format: .match, usesHandicaps: true, overrides: overrides,
+           marqueePlayerID: players[referenceB ? 1 : 0].id)
+        let round = try Round.start(in: context, setup: setup)
+        let entries = round.sortedEntries
+        #expect(entries.map(\.handicapStrokes) == [0, 18])
+        try entries[0].setStrokes(4, forHole: 1)
+        try entries[1].setStrokes(5, forHole: 1)
+        #expect(content(round).teams.map(\.tag) == [nil, "1 UP"])
+        // Current player handicap changes must not replace the frozen entry strokes.
+        try players[1].setHandicapIndex(0)
+        #expect(content(round).teams.map(\.tag) == [nil, "1 UP"])
+        #expect(content(round).sharedMatchTag == nil)
+    }
+
+    /// Singles use the same side projection and frozen net result as larger matches (RD-PL-05/08).
+    @Test(arguments: [Fixture.matchSingles, .matchClosedEarly, .matchHalved, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchScrambleTwoVsOne])
+    func matchFixtureProjection(fixture: Fixture) throws {
+        let dependencies = AppDependencies.preview(fixture)
+        let round = try #require(try dependencies.rounds.inProgress().first ?? dependencies.rounds.recentCompleted(limit: 1).first)
+        let detail = content(round)
+        #expect(detail.teams.count == 2)
+        #expect(detail.teams.flatMap(\.players).map(\.playerID) == round.sortedEntries.compactMap { $0.player?.id })
+        let match = try #require(detail.scorecard.match)
+        if match.isFinal {
+            #expect((detail.sharedMatchTag ?? detail.teams.compactMap(\.tag).first) == MatchFormatter.result(match.state))
+        }
     }
 
     /// Waits until `condition` holds, yielding, for up to 2 s.

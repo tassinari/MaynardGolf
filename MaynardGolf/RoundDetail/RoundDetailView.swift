@@ -223,26 +223,17 @@ struct RoundHeaderCard: View {
                 }
             }
             DSDivider()
-            // 1–3 players keep the same column width, centred (RD-PL-01).
-            LazyVGrid(columns: Array(columns.prefix(max(content.players.count, 1))), alignment: .center, spacing: DSSpacing.xs) {
-                ForEach(content.players) { player in
-                    Button { openPlayer(player.playerID) } label: {
-                        VStack(spacing: 2) {
-                            PlayerAvatar(name: player.firstName, color: player.color.palette, photo: photo(player), size: .s)
-                            Text(verbatim: player.firstName).dsFont(.caption).fontWeight(.semibold)
-                                .foregroundStyle(Color.ds.textPrimary).lineLimit(1)
-                            Text(verbatim: "\(player.gross)").dsFont(.holeStat).foregroundStyle(Color.ds.textPrimary)
-                            ToParText(value: player.toPar, style: .caption)
-                        }
-                        .frame(maxWidth: .infinity)
+            if content.teams.isEmpty {
+                LazyVGrid(columns: Array(columns.prefix(max(content.players.count, 1))), alignment: .center, spacing: DSSpacing.xs) {
+                    ForEach(content.players) { player in
+                        RoundResultPlayer(player: player, photo: photo(player), showsScore: true, showsToPar: true, openPlayer: openPlayer)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("roundDetail.player.\(player.playerID)")
                 }
+                .frame(maxWidth: .infinity)
+                .padding(.top, DSSpacing.xs)
+            } else {
+                RoundMatchResultsStrip(content: content, photo: photo, openPlayer: openPlayer)
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, DSSpacing.xs)
         }
         .padding(DSSpacing.l)
         .background(RoundedRectangle(cornerRadius: DSRadius.summaryCard, style: .continuous).fill(Color.ds.surfaceCard))
@@ -251,11 +242,13 @@ struct RoundHeaderCard: View {
 }
 
 #if DEBUG
+/// Shared deterministic screen preview, including match fixtures that are still in progress.
 @MainActor
-private func roundDetail(_ fixture: Fixture, offset: Int = 0) -> some View {
+func roundDetail(_ fixture: Fixture, offset: Int = 0) -> some View {
     let dependencies = AppDependencies.preview(fixture)
     let rounds = (try? dependencies.rounds.recentCompleted(limit: offset + 1)) ?? []
-    let id = rounds.count > offset ? rounds[offset].id : UUID()
+    let playing = (try? dependencies.rounds.inProgress()) ?? []
+    let id = rounds.count > offset ? rounds[offset].id : playing.first?.id ?? UUID()
     return NavigationStack { RoundDetailView(model: RoundDetailViewModel(roundID: id, dependencies: dependencies)) }
         .environment(dependencies.router)
         .environment(\.dependencies, dependencies) // keeps the store alive

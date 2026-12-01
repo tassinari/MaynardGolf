@@ -61,6 +61,7 @@ struct ColorAccessorTests {
         (Color.ds.onImagerySecondary, .onImagerySecondary),
         (Color.ds.onImageryTertiary, .onImageryTertiary),
         (Color.ds.onImageryUnderPar, .onImageryUnderPar),
+        (Color.ds.onImageryMatchStatus, .onImageryMatchStatus),
         (Color.ds.onImageryAccent, .onImageryAccent),
         (Color.ds.onImageryInverse, .onImageryInverse),
         (Color.ds.imageryBackdrop, .imageryBackdrop),

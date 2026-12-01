@@ -245,6 +245,8 @@
 		D5886035ED6AACDA932D4449 /* EntryScoreHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */; };
 		E369E8D2A68E0D7505C12185 /* ScoreEntryHandicap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */; };
 		D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */; };
+		A37100000000000000000001 /* SinglesMatchCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37100000000000000000002 /* SinglesMatchCard.swift */; };
+		A37300000000000000000001 /* SinglesMatchPairLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = A37300000000000000000002 /* SinglesMatchPairLayout.swift */; };
 		E02C9AEF573B7A6E5FDF265B /* BestBallLeaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BEF70D3CDC47DFAA48DB0C8F /* BestBallLeaderboard.swift */; };
 		52B4620350FE6F9974762A91 /* MatchTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD1960888BE684705D7CB328 /* MatchTag.swift */; };
 		C378A13C751F31FB4EF8D97D /* MatchLeaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D17FAD6E91717EB82BAE699D /* MatchLeaderboard.swift */; };
@@ -685,6 +687,8 @@
 		FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = EntryScoreHeader.swift; sourceTree = "<group>"; };
 		74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreEntryHandicap.swift; sourceTree = "<group>"; };
 		23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchLeaderboardPage.swift; sourceTree = "<group>"; };
+		A37100000000000000000002 /* SinglesMatchCard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SinglesMatchCard.swift; sourceTree = "<group>"; };
+		A37300000000000000000002 /* SinglesMatchPairLayout.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SinglesMatchPairLayout.swift; sourceTree = "<group>"; };
 		BEF70D3CDC47DFAA48DB0C8F /* BestBallLeaderboard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BestBallLeaderboard.swift; sourceTree = "<group>"; };
 		AD1960888BE684705D7CB328 /* MatchTag.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchTag.swift; sourceTree = "<group>"; };
 		D17FAD6E91717EB82BAE699D /* MatchLeaderboard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchLeaderboard.swift; sourceTree = "<group>"; };
@@ -1440,6 +1444,8 @@
 				FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */,
 				74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */,
 				23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */,
+				A37100000000000000000002 /* SinglesMatchCard.swift */,
+				A37300000000000000000002 /* SinglesMatchPairLayout.swift */,
 				BEF70D3CDC47DFAA48DB0C8F /* BestBallLeaderboard.swift */,
 				DEDD689C13F54669869423F4 /* MatchTeamGroup.swift */,
 				AD1960888BE684705D7CB328 /* MatchTag.swift */,
@@ -2337,6 +2343,8 @@
 				D5886035ED6AACDA932D4449 /* EntryScoreHeader.swift in Sources */,
 				E369E8D2A68E0D7505C12185 /* ScoreEntryHandicap.swift in Sources */,
 				D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */,
+				A37100000000000000000001 /* SinglesMatchCard.swift in Sources */,
+				A37300000000000000000001 /* SinglesMatchPairLayout.swift in Sources */,
 				E02C9AEF573B7A6E5FDF265B /* BestBallLeaderboard.swift in Sources */,
 				E52910D2DEB440089605E623 /* MatchTeamGroup.swift in Sources */,
 				52B4620350FE6F9974762A91 /* MatchTag.swift in Sources */,

@@ -53,7 +53,7 @@ struct ColorTokenTests {
         (.scrimStroke, "#FFFFFF", "#FFFFFF"), (.glassTint, "#1D1D1F", "#000000"), (.glassTintStrong, "#1D1D1F", "#000000"),
         (.scrim, "#1D1D1F", "#1D1D1F"), (.scrimOpaque, "#1D1D1F", "#1D1D1F"), (.onImagery, "#FFFFFF", "#FFFFFF"),
         (.onImagerySecondary, "#B8D8FA", "#B8D8FA"), (.onImageryTertiary, "#AEAEB2", "#AEAEB2"), (.onImageryUnderPar, "#34C759", "#34C759"),
-        (.onImageryAccent, "#8DBFF5", "#8DBFF5"), (.onImageryInverse, "#1D1D1F", "#1D1D1F"), (.imageryBackdrop, "#1D1D1F", "#1D1D1F"),
+        (.onImageryMatchStatus, "#34C759", "#34C759"), (.onImageryAccent, "#8DBFF5", "#8DBFF5"), (.onImageryInverse, "#1D1D1F", "#1D1D1F"), (.imageryBackdrop, "#1D1D1F", "#1D1D1F"),
         (.imageryShadow, "#000000", "#000000"), (.markerAccent, "#FF9F0A", "#FF9F0A"), (.locationDot, "#0071E3", "#0071E3"),
         (.onAccent, "#FFFFFF", "#FFFFFF"), (.statusFill, "#FF9F0A", "#FF9F0A"), (.onStatus, "#1D1D1F", "#1D1D1F"),
         (.hazardChipFill, "#FFCF85", "#FFCF85"), (.onHazardChip, "#1D1D1F", "#1D1D1F"), (.warningBadge, "#FFD60A", "#FFD60A"),

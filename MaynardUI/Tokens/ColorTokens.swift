@@ -149,6 +149,8 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case onImageryTertiary
     /// Under-par numbers on glass.
     case onImageryUnderPar
+    /// Inline singles match status over the hole map (#371).
+    case onImageryMatchStatus
     /// `HoleScoreChip`'s tinted fill and borders (at reduced opacity).
     case onImageryAccent
     /// Text on a white fill over imagery (selected quick pick, badges).
@@ -395,6 +397,7 @@ public struct DSColors: Sendable {
     public var onImagery: Color { Color(DSColorToken.onImagery) }
     public var onImagerySecondary: Color { Color(DSColorToken.onImagerySecondary) }
     public var onImageryTertiary: Color { Color(DSColorToken.onImageryTertiary) }
+    public var onImageryMatchStatus: Color { Color(DSColorToken.onImageryMatchStatus) }
     public var onImageryUnderPar: Color { Color(DSColorToken.onImageryUnderPar) }
     public var onImageryAccent: Color { Color(DSColorToken.onImageryAccent) }
     public var onImageryInverse: Color { Color(DSColorToken.onImageryInverse) }

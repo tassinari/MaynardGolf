@@ -236,9 +236,21 @@ private struct ScoreBoardPreview: View {
 #if DEBUG
 /// Deterministic match boards: tags/results from stored fixtures, never from a live manager (HP-LB-MP).
 @MainActor
-private func matchBoardPreview(_ fixture: Fixture, players: Bool = false, scored: Bool = false) -> some View {
+private func matchBoardPreview(_ fixture: Fixture, players: Bool = false, scored: Bool = false,
+                               maximumResult: Bool = false) -> some View {
     let d = AppDependencies.preview(fixture)
-    let round = try? d.rounds.allRounds(offset: 0, limit: 1).first
+    var round = try? d.rounds.allRounds(offset: 0, limit: 1).first
+    if maximumResult, let original = round, let course = try? d.course(),
+       let setup = try? RoundSetup(players: original.sortedEntries.compactMap { entry in
+           entry.player.map { RoundSetup.Player(id: $0.id, tee: entry.tee, side: entry.side) }
+       }, course: course, holeCount: .eighteen, format: .match) {
+        round = try? d.rounds.create(setup: setup, weather: nil)
+        for hole in 1...10 {
+            for entry in round?.sortedEntries ?? [] {
+                try? d.rounds.saveScore(entry.side == 0 ? 4 : 5, hole: hole, for: entry)
+            }
+        }
+    }
     let model = HolePlayViewModel(roundID: round?.id ?? UUID(), dependencies: d)
     model.load()
     if scored { model.show(hole: 1) }
@@ -246,6 +258,12 @@ private func matchBoardPreview(_ fixture: Fixture, players: Bool = false, scored
     return ScoreBoardPreview(model: model)
 }
 #Preview("Match singles, up") { matchBoardPreview(.matchSingles) }
+#Preview("Match singles, 10 & 8 at 320 pt") {
+    matchBoardPreview(.matchSingles, maximumResult: true).frame(width: 320)
+}
+#Preview("Match singles, 10 & 8 at 375 pt") {
+    matchBoardPreview(.matchSingles, maximumResult: true).frame(width: 375)
+}
 #Preview("Best ball 2v1") { matchBoardPreview(.matchTwoVsOne) }
 #Preview("Best ball, closed match") { matchBoardPreview(.matchBestBallClosedEarly) }
 #Preview("Best ball 2v2, scored hole") { matchBoardPreview(.matchBestBall, scored: true) }

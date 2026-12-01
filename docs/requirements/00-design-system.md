@@ -201,6 +201,7 @@ Every component **must** use these tokens.
 | `onImagerySecondary` | Blue 200 `#B8D8FA` | HCP, PAR, TO PIN labels |
 | `onImageryTertiary` | Gray 400 | Units on scrims ("YDS") |
 | `onImageryUnderPar` | Green 400 | Under-par numbers |
+| `onImageryMatchStatus` | Green 400 | Inline singles match status (#371) |
 | `onImageryAccent` | Blue 300 (used at 16–50 %) | `HoleScoreChip` fill and borders |
 | `onImageryInverse` | Ink | Text on a white fill over imagery |
 | `imageryBackdrop` | Ink | Behind photos while they load, dark chips over imagery |

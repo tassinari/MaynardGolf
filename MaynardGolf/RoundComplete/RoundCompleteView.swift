@@ -8,7 +8,7 @@ import SwiftUI
 
 /// Round complete (17-round-complete): a full-screen cover over Hole play once the last score is in. A
 /// check badge, "Round complete", the date and round facts, every player's final score in round order
-/// (no winner), and View scorecard or Done. Swipe-down doesn't dismiss it (RC-BH-05).
+/// or side result, and View scorecard or Done. Swipe-down doesn't dismiss it (RC-BH-05).
 struct RoundCompleteView: View {
     @State private var model: RoundCompleteViewModel
     @Environment(Router.self) private var router
@@ -23,9 +23,16 @@ struct RoundCompleteView: View {
                 header
                 if let content = model.content {
                     CardContainer(radius: DSRadius.summaryCard) {
-                        ForEach(Array(content.rows.enumerated()), id: \.element.id) { offset, row in
-                            if offset > 0 { DSDivider() }
-                            PlayerResultRow(row: row, photo: model.avatar(row))
+                        if content.sides.isEmpty {
+                            ForEach(Array(content.rows.enumerated()), id: \.element.id) { offset, row in
+                                if offset > 0 { DSDivider() }
+                                PlayerResultRow(row: row, photo: model.avatar(row))
+                            }
+                        } else {
+                            ForEach(Array(content.sides.enumerated()), id: \.element.id) { offset, side in
+                                if offset > 0 { DSDivider() }
+                                MatchResultRow(side: side, avatar: model.avatar(for:photo:))
+                            }
                         }
                     }
                 } else if let error = model.loadError {
@@ -99,32 +106,33 @@ struct RoundCompleteView: View {
     }
 }
 
-/// One player's final line: avatar, first name, to-par and the gross total (RC-CT-02).
-struct PlayerResultRow: View {
-    let row: RoundCompleteContent.Row
-    let photo: UIImage?
-
-    var body: some View {
-        HStack(spacing: DSSpacing.m) {
-            PlayerAvatar(name: row.firstName, color: row.color.palette, photo: photo, size: .l)
-            Text(verbatim: row.firstName).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
-            Spacer(minLength: DSSpacing.s)
-            ToParText(value: row.toPar, style: .bodyEmphasized)
-            Text(verbatim: "\(row.gross)").dsFont(.title).dsNumeric().foregroundStyle(Color.ds.textPrimary)
-        }
-        .frame(minHeight: 72)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("roundComplete.player.\(row.playerID)")
-    }
-}
 
 #if DEBUG
 @MainActor
-private func roundComplete(_ fixture: Fixture) -> some View {
+private func roundComplete(_ fixture: Fixture, lastHoleWin: Bool = false) -> some View {
     let dependencies = AppDependencies.preview(fixture)
-    let roundID = (try? dependencies.rounds.recentCompleted(limit: 1).first?.id) ?? UUID()
+    var round = try? dependencies.rounds.allRounds(offset: 0, limit: 1).first
+    if lastHoleWin, let original = round, let course = try? dependencies.course(),
+       let setup = try? RoundSetup(players: original.sortedEntries.compactMap { entry in
+           entry.player.map { RoundSetup.Player(id: $0.id, tee: entry.tee, side: entry.side) }
+       }, course: course, format: .match, teamFormat: original.teamFormat) {
+        round = try? dependencies.rounds.create(setup: setup, weather: nil)
+        for hole in 1...9 {
+            if round?.usesTeamCards == true {
+                for team in round?.sortedTeams ?? [] {
+                    try? dependencies.rounds.saveScore(hole == 9 && team.side == 1 ? 5 : 4, hole: hole, for: team)
+                }
+            } else {
+                for entry in round?.sortedEntries ?? [] {
+                    try? dependencies.rounds.saveScore(hole == 9 && entry.side == 1 ? 5 : 4, hole: hole, for: entry)
+                }
+            }
+        }
+    }
+    let roundID = round?.id ?? UUID()
     return RoundCompleteView(model: RoundCompleteViewModel(roundID: roundID, dependencies: dependencies))
         .environment(dependencies.router)
+        .environment(\.dependencies, dependencies)
 }
 
 /// The full screen with content built directly, for player counts and lengths the fixtures don't have.
@@ -137,10 +145,17 @@ private func roundComplete(players: Int, holes: HoleCount = .eighteen, duration:
         dateLine: "Sat, Nov 8 · Maynard Golf Club",
         factsLine: "Blue tees · \(holes.rawValue) holes" + (duration ? " · 4h 12m" : ""),
         rows: names.prefix(players).map { .init(id: UUID(), playerID: UUID(), firstName: $0.0, color: $0.1, photoData: nil,
-                                                 gross: holes == .nine ? $0.2 / 2 : $0.2, toPar: $0.3) })
+                                                 gross: holes == .nine ? $0.2 / 2 : $0.2, toPar: $0.3, net: nil) })
     return RoundCompleteView(model: .preview(content: content)).environment(dependencies.router)
 }
 
+#Preview("Singles won on last hole") { roundComplete(.matchSingles, lastHoleWin: true) }
+#Preview("Three versus one won on last hole") { roundComplete(.matchScrambleThreeVsOne, lastHoleWin: true) }
+#Preview("Stroke net and mixed tees") { roundComplete(.strokeNetFinished) }
+#Preview("Best ball 3 & 2") { roundComplete(.matchBestBallFinished) }
+#Preview("Scramble 3 & 2") { roundComplete(.matchScrambleFinished) }
+#Preview("Halved singles") { roundComplete(.matchHalved) }
+#Preview("Match Dark") { roundComplete(.matchBestBallFinished).preferredColorScheme(.dark) }
 #Preview("From the fixtures: one player") { roundComplete(.onePlayer) }
 #Preview("From the fixtures: two players") { roundComplete(.twoPlayers) }
 #Preview("Full history, Dark") { roundComplete(.fullHistory).preferredColorScheme(.dark) }

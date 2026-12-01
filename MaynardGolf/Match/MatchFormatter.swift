@@ -67,6 +67,23 @@ enum MatchFormatter {
         }
     }
 
+    /// Round rows state the match result without ranking or highlighting score chips (DS-CN-04).
+    static func rowLine(_ match: MatchScoring, sideA: [String], sideB: [String], locale: Locale = .current) -> String {
+        let text: String
+        switch match.state {
+        case .halved: return String(localized: "Match: Half", locale: locale, comment: "Round row: a final tied match.")
+        case .closed(let winner, let lead, let left):
+            let name = sideName(winner == .a ? sideA : sideB, locale: locale)
+            text = "\(name) \(closed(lead, left: left, locale: locale))"
+        case .wonOnLast(let winner, let lead):
+            let name = sideName(winner == .a ? sideA : sideB, locale: locale)
+            text = "\(name) \(up(lead, locale: locale))"
+        case .allSquare, .up:
+            text = liveLine(match, sideA: sideA, sideB: sideB, locale: locale)
+        }
+        return String(localized: "Match: \(text)", locale: locale, comment: "Round row: the winning side/result or live match state.")
+    }
+
     private static func up(_ lead: Int, locale: Locale) -> String {
         String(localized: "\(lead) UP", locale: locale, comment: "Match tag or result: a lead of this many holes.")
     }

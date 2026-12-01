@@ -27,13 +27,14 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 | RD-HDR-02 | Meta line "{Sat, Nov 8} · Tee time {8:40 AM} · {4h 12m}" (SF Pro 13, `textSecondary`). The duration runs from round start to the last score saved. Leave out "· duration" if it's unknown. |
 | RD-HDR-03 | Caps line "{BLUE} TEES · PAR {72} · {6,412} YDS" (SF Pro 600 13, tracking 0.04 em, `textSecondary`). Par and yards are for the round's hole count (9 or 18) and tee. |
 | RD-HDR-04 | Trailing weather pill: a `surfaceRaised` capsule with the `WeatherIcon` and the temperature ("62°"). Accessibility "Sunny, 62 degrees". Hidden if the round has no weather. |
+| RD-HDR-MP | Under the tee line, show "Match · {Best ball / Scramble} · {side} won {result}" (omit the team-format segment for singles), or "Match · {format} · Match halved"; while unfinished show the shared live state. Stroke with handicaps shows "Stroke · Net · {allowance} %"; gross-only stroke keeps its existing header. A surviving original scramble side reads "Scramble", without a match result or an unused stroke allowance. Mixed-tee rounds read "MIXED TEES" without a misleading shared yardage. `roundDetail.match` identifies this line (#342). |
 
 ## 4. Player results strip
 | ID | Requirement |
 |----|-------------|
 | RD-PL-01 | For individual stroke play, inside the header card under a hairline (12 pt top padding): a 4-column grid (gap 6), one column per player in round order. 1–3 players keep the same column width, centered. |
 | RD-PL-02 | Each individual stroke column: 40 pt `PlayerAvatar`, first name (SF Pro 600 13), gross total (SF Pro 700 26) and `ToParText` (SF Pro 600 14; under par `underPar`, else `textSecondary`). |
-| RD-PL-03 | There are **no** badges on the avatars (no WIN, no GHIN). |
+| RD-PL-03 | There are **no** badges on the avatars (no WIN, no GHIN). *Per owner direction, header results show gross only; net totals stay in the scorecard and Round complete.* |
 | RD-PL-04 | Tapping any player, including each member of a match/scramble group, opens their Player card. |
 | RD-PL-05 | Match headers group side A then side B in outlined rounded rectangles (radius 18, 1.5 pt `tableHeaderBorder`, gap 10). Members remain in card order within each side; results never reorder players. Singles use one member per group. |
 | RD-PL-06 | Best-ball groups show each member’s 40 pt avatar, first name and individual gross total. No individual to-par label or winner badge. |

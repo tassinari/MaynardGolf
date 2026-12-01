@@ -193,6 +193,7 @@ This is the required architecture for all v2 code.
   Calculation inputs are pure values, independent of the persisted setup types and future UI adapters.
   Transient oversized scramble sides preview with zero calculated shares and no team result; inputs/overrides
   survive editing. Never trap while players move across sides; RoundSetup validates before tee off (#345).
+- Match result summaries (#340): `RoundSummaryBuilder` projects frozen net totals, ordered `RoundSideSummary` values, format lines and live/final text for Home, Round complete, Round detail and history. Scramble rows/progress use authoritative team scorecards; `PlayerAvatarStack` supplies ordered portraits, never fabricated individual scramble scores. `MatchFormatter.rowLine` owns history wording.
 - `MaynardGolf/Home/`: `HomeViewModel` (round state, players layout, recent rounds) and the pure
   `RoundSummaryBuilder` / `PlayerSummaryBuilder` shared with All rounds and the Player card (#28).
   `HomeNavigationBar` (#212) pins Settings and New round over the hero photo; scroll geometry switches the

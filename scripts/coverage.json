@@ -171,6 +171,7 @@
       "minimum": 100,
       "include": [
         "MaynardGolf/Home/RoundSummaryBuilder.swift",
+        "MaynardGolf/Home/RoundSideSummary.swift",
         "MaynardGolf/Home/PlayerSummaryBuilder.swift",
         "MaynardGolf/Home/HomeViewModel.swift",
         "MaynardGolf/Home/RoundMonthSection.swift",

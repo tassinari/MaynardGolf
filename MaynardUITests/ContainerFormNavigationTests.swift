@@ -182,6 +182,17 @@ struct InteractivePopTests {
 /// Smoke tests: the new samples render in both appearances and at AX3.
 @MainActor
 struct ContainerFormNavigationSmokeTests {
+    @Test(arguments: [1, 2, 3])
+    func sideAvatarChipsRender(count: Int) {
+        let members = (0..<count).map { PlayerAvatarStack.Member(id: UUID(), name: "P\($0)", color: .lake) }
+        let side = RoundRow.Score(id: UUID(), name: "Mark & Scottie", score: 38, avatars: members)
+        let view = VStack {
+            PlayerAvatarStack(members: members, size: .l)
+            RoundRow(date: .now, meta: "9 holes · Mixed tees", scores: [side], matchLine: "Match: Mark & Scottie 3 & 2")
+        }.frame(width: 320)
+        #expect(ImageRenderer(content: view).uiImage != nil)
+    }
+
     @Test(arguments: [ColorScheme.light, .dark])
     func samplesRender(scheme: ColorScheme) {
         let view = VStack { ContainerSamples(); FormSamples(); NavigationSamples() }

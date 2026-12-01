@@ -142,6 +142,16 @@ struct MatchScoringTests {
         #expect(MatchFormatter.sharedTag(state, locale: en) == shared)
     }
 
+    @Test(arguments: [
+        ("W", "Match: Mark & Scottie 1 UP thru 1"), ("L", "Match: Phil 1 UP thru 1"),
+        ("WHL", "Match: All square thru 3"), ("WLWLWWW", "Match: Mark & Scottie 3 & 2"),
+        ("LWLWLLL", "Match: Phil 3 & 2"), ("WLWLWLWHH", "Match: Mark & Scottie 1 UP"),
+        ("LHHHHHHHH", "Match: Phil 1 UP"), ("HHHHHHHHH", "Match: Half"),
+    ])
+    func rowLines(sequence: String, expected: String) {
+        #expect(MatchFormatter.rowLine(match(sequence), sideA: ["Mark", "Scottie"], sideB: ["Phil"], locale: en) == expected)
+    }
+
     @Test func openResultsAndSideNames() {
         #expect(MatchFormatter.result(.allSquare, locale: en) == nil)
         #expect(MatchFormatter.result(.up(.a, 1), locale: en) == nil)

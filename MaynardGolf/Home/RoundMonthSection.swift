@@ -50,6 +50,16 @@ extension RoundSummary {
     /// from its owner's `AvatarCache`; it's asked only when the row draws avatars (one or two players), so a three- or
     /// four-player row decodes nothing.
     func rowScores(avatar: (UUID, Data?) -> UIImage?) -> [RoundRow.Score] {
+        if usesTeamCards {
+            return sides.compactMap { side in
+                guard let first = side.members.first, let gross = side.gross, let cardID = side.cardID else { return nil }
+                return RoundRow.Score(id: cardID, name: side.name, score: gross, color: first.color.palette,
+                                      avatars: side.members.map {
+                                          .init(id: $0.playerID, name: $0.firstName, color: $0.color.palette,
+                                                photo: avatar($0.playerID, $0.photoData))
+                                      })
+            }
+        }
         let showsAvatars = RoundRow.ChipLayout.forPlayers(players.count) != .tiles
         return players.map {
             RoundRow.Score(id: $0.playerID, name: $0.firstName, score: $0.gross, color: $0.color.palette,

@@ -136,7 +136,8 @@ struct AllRoundsView: View {
     private func roundLabel(_ round: RoundSummary) -> some View {
         RoundRow(date: round.startedAt, meta: round.meta,
                  scores: round.rowScores(avatar: model.avatar(for:photo:)),
-                 isInProgress: !round.isComplete, showsChevron: !model.isTrash)
+                 isInProgress: !round.isComplete, showsChevron: !model.isTrash,
+                 matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)")
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(verbatim: round.accessibilityLabel(courseName: model.courseName(for: round.id))))
     }

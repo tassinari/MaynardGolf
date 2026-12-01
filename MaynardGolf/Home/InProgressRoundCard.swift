@@ -7,7 +7,7 @@ import MaynardUI
 import SwiftUI
 
 /// The card that resumes a round in progress (HOME-IPR-01…05): the "In progress" pill, one column per player
-/// with their to-par (or gross, per Settings) so far, and "HOLE 3 OF 9" at the bottom. The whole card is the
+/// with their to-par (or gross, per Settings), authoritative scramble sides, the live match line and hole progress. The whole card is the
 /// button; `InProgressCardRow` handles the tap, lays the ✕ over the top right (the pill's row leaves room for
 /// it) and adds the swipe and long-press menu.
 struct InProgressRoundCard: View {
@@ -24,18 +24,40 @@ struct InProgressRoundCard: View {
             StatusPill(.inProgress)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                 .padding(.trailing, Self.discardButtonRoom)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: DSSpacing.m) {
-                ForEach(round.players) { player in
-                    VStack(spacing: DSSpacing.xs) {
-                        PlayerAvatar(name: player.firstName, color: player.color.palette, photo: avatar(player.playerID, player.photoData), size: .l)
-                        Text(verbatim: player.firstName)
-                            .dsFont(.caption).fontWeight(.semibold)
-                            .foregroundStyle(Color.ds.textPrimary)
-                            .lineLimit(1)
-                        score(player)
+            if round.usesTeamCards {
+                HStack(alignment: .top, spacing: DSSpacing.m) {
+                    ForEach(round.sides) { side in
+                        VStack(spacing: DSSpacing.xs) {
+                            PlayerAvatarStack(members: side.members.map {
+                                .init(id: $0.playerID, name: $0.firstName, color: $0.color.palette,
+                                      photo: avatar($0.playerID, $0.photoData))
+                            }, size: .l)
+                            Text(verbatim: side.name).dsFont(.caption).fontWeight(.semibold)
+                                .foregroundStyle(Color.ds.textPrimary).multilineTextAlignment(.center)
+                            Text(verbatim: "\(side.gross ?? 0)").dsFont(.cardName).dsNumeric()
+                                .foregroundStyle(Color.ds.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
                 }
+            } else {
+                LazyVGrid(columns: columns, alignment: .leading, spacing: DSSpacing.m) {
+                    ForEach(round.players) { player in
+                        VStack(spacing: DSSpacing.xs) {
+                            PlayerAvatar(name: player.firstName, color: player.color.palette, photo: avatar(player.playerID, player.photoData), size: .l)
+                            Text(verbatim: player.firstName)
+                                .dsFont(.caption).fontWeight(.semibold)
+                                .foregroundStyle(Color.ds.textPrimary)
+                                .lineLimit(1)
+                            score(player)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            if let line = round.liveMatchLine {
+                Text(verbatim: line).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
+                    .accessibilityIdentifier("home.inProgress.match")
             }
             progress
         }
@@ -45,7 +67,7 @@ struct InProgressRoundCard: View {
         .contentShape(RoundedRectangle(cornerRadius: DSRadius.roundCard, style: .continuous))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Resume round in progress", comment: "In-progress card's accessibility label."))
-        .accessibilityValue(Text(verbatim: round.holeProgress ?? ""))
+        .accessibilityValue(Text(verbatim: [round.holeProgress, round.liveMatchLine].compactMap { $0 }.joined(separator: ", ")))
         .accessibilityAddTraits(.isButton)
     }
 

@@ -22,6 +22,7 @@ struct RoundDetailContent: Equatable, Sendable {
         let photoData: Data?
         let gross: Int
         let toPar: Int
+        let net: Int?
     }
 
     /// A side's members in card order, with one authoritative total for scramble (RD-PL-05…08).
@@ -32,6 +33,7 @@ struct RoundDetailContent: Equatable, Sendable {
         let sharedGross: Int?
         /// Only the leader/winner receives a result; ties are shared above both sides.
         let tag: String?
+        let sharedNet: Int?
     }
 
     /// "Maynard Golf Club" (RD-HDR-01).
@@ -51,6 +53,7 @@ struct RoundDetailContent: Equatable, Sendable {
     let scorecard: ScorecardModel
     /// Birdie, Bogey, Double+, with Eagle first only if the round has one (RD-SC-04).
     let legend: [ScoreLegend.Item]
+    let formatLine: String?
 
     /// "4h 12m" from tee off to the last score, or nil while the round has no finish (RD-HDR-02). The PDF
     /// shows the same text in caps (RP-HD-04).
@@ -84,7 +87,7 @@ struct RoundDetailContent: Equatable, Sendable {
         }
         let results = summary.players.map {
             PlayerResult(id: $0.id, playerID: $0.playerID, firstName: $0.firstName, color: $0.color, photoData: $0.photoData,
-                         gross: $0.gross, toPar: $0.toPar)
+                         gross: $0.gross, toPar: $0.toPar, net: $0.net)
         }
         let teams: [TeamResult] = scorecard.match != nil || round.usesTeamCards ? [0, 1].compactMap { side in
             let ids = Set(scorecard.columns.filter { $0.side == side }.map(\.playerID))
@@ -92,7 +95,8 @@ struct RoundDetailContent: Equatable, Sendable {
             guard !members.isEmpty else { return nil }
             let tag = scorecard.match.flatMap { MatchFormatter.sideTag($0.state, for: side == 0 ? .a : .b) }
             let sharedGross = round.usesTeamCards ? scorecard.scoreColumns.first { $0.side == side }?.totals.total ?? 0 : nil
-            return TeamResult(id: side, players: members, sharedGross: sharedGross, tag: tag)
+            return TeamResult(id: side, players: members, sharedGross: sharedGross, tag: tag,
+                              sharedNet: round.usesTeamCards && round.usesHandicaps ? scorecard.scoreColumns.first { $0.side == side }?.netTotals.total : nil)
         } : []
         let sharedTag = scorecard.match.flatMap { MatchFormatter.sharedTag($0.state) }
         return RoundDetailContent(
@@ -104,7 +108,7 @@ struct RoundDetailContent: Equatable, Sendable {
             teams: teams,
             sharedMatchTag: sharedTag,
             scorecard: scorecard,
-            legend: (hasEagle ? [.eagle] : []) + [.birdie, .bogey, .doublePlus])
+            legend: (hasEagle ? [.eagle] : []) + [.birdie, .bogey, .doublePlus], formatLine: summary.formatLine)
     }
 }
 

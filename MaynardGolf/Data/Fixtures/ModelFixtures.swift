@@ -155,12 +155,50 @@ enum Fixture: String, CaseIterable, Sendable {
     case outsideScores
     case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne
     case matchClosedEarly, matchHalved, matchBestBallClosedEarly, matchBestBallAllSquare, matchScrambleTwoVsOne
+    case matchBestBallFinishing, matchBestBallFinished, matchScrambleFinished, strokeNetFinished
 
     /// Inserts the data set into `context` and saves.
+    /// #340: a fixed 3 & 2 best-ball close-out, final-hole transition, scramble team scores, and stroke net.
+    @MainActor
+    private func populateResultFixture(_ context: ModelContext) throws {
+        let stroke = self == .strokeNetFinished
+        let scramble = self == .matchScrambleFinished
+        let names = stroke ? ["Mark", "Scottie"] : ["Mark", "Scottie", "Tiger", "Phil"]
+        let players = names.enumerated().map { ModelFixtures.player($0.element, color: PlayerColor.allCases[$0.offset], in: context, isMarquee: $0.offset == 0) }
+        let course = try BundleCourseProvider().course(id: "MaynardGC")
+        var overrides = PlayingHandicaps.Overrides()
+        if stroke { overrides.set(.strokes(9), for: players[1].id) }
+        let setup = try RoundSetup(players: players.enumerated().map { index, player in
+            .init(id: player.id, tee: index == 0 ? .blue : .white, side: stroke ? nil : (index < 2 ? 0 : 1))
+        }, course: course, format: stroke ? .stroke : .match,
+           teamFormat: stroke ? nil : (scramble ? .scramble : .bestBall), usesHandicaps: stroke,
+           overrides: overrides, marqueePlayerID: players[0].id)
+        let round = try Round.start(in: context, setup: setup, startedAt: ModelFixtures.referenceDate)
+        let winners: [Int?] = [0, 1, 0, 1, 0, 0, 0, nil, nil]
+        for hole in 1...9 {
+            let winner = winners[hole - 1]
+            if scramble {
+                for team in round.sortedTeams {
+                    try team.setStrokes(winner == nil || team.side == winner ? 4 : 5, forHole: hole,
+                                        at: ModelFixtures.referenceDate.addingTimeInterval(Double(hole * 900)))
+                }
+            } else {
+                for (index, entry) in round.sortedEntries.enumerated() {
+                    if self == .matchBestBallFinishing && hole == 9 && index == players.count - 1 { continue }
+                    try entry.setStrokes(stroke || winner == nil || entry.side == winner ? 4 : 5, forHole: hole,
+                                         at: ModelFixtures.referenceDate.addingTimeInterval(Double(hole * 900)))
+                }
+            }
+        }
+        round.currentHole = 9
+    }
+
     @MainActor
     func populate(_ context: ModelContext) throws {
         typealias F = ModelFixtures
         switch self {
+        case .matchBestBallFinishing, .matchBestBallFinished, .matchScrambleFinished, .strokeNetFinished:
+            try populateResultFixture(context)
         case .strokeNet, .matchSingles, .matchTwoVsOne, .matchBestBall, .matchScramble, .matchScrambleThreeVsOne, .matchClosedEarly, .matchHalved, .matchBestBallClosedEarly, .matchBestBallAllSquare, .matchScrambleTwoVsOne:
             let closed = self == .matchClosedEarly || self == .matchBestBallClosedEarly
             let stroke = self == .strokeNet

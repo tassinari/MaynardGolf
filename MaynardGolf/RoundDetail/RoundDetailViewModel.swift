@@ -46,8 +46,8 @@ struct RoundDetailContent: Equatable, Sendable {
     /// Empty for individual stroke play; surviving scramble cards stay grouped after side deletion.
     let teams: [TeamResult]
     let sharedMatchTag: String?
-    /// Three-member sides place the shared total below their avatars (RD-PL-07).
-    var stacksTeamTotals: Bool { teams.contains { $0.players.count == 3 } }
+    /// Only two-member sides place totals inline; solo or three-member sides stack both totals (RD-PL-07).
+    var stacksTeamTotals: Bool { teams.contains { $0.players.count != 2 } }
     let scorecard: ScorecardModel
     /// Birdie, Bogey, Double+, with Eagle first only if the round has one (RD-SC-04).
     let legend: [ScoreLegend.Item]
@@ -90,25 +90,11 @@ struct RoundDetailContent: Equatable, Sendable {
             let ids = Set(scorecard.columns.filter { $0.side == side }.map(\.playerID))
             let members = results.filter { ids.contains($0.playerID) }
             guard !members.isEmpty else { return nil }
-            var tag: String?
-            if let match = scorecard.match {
-                switch match.state {
-                case .up(let leader, let lead):
-                    if leader.rawValue == side { tag = MatchFormatter.tag(margin: lead) }
-                case .closed(let winner, _, _), .wonOnLast(let winner, _):
-                    if winner.rawValue == side { tag = MatchFormatter.result(match.state) }
-                case .allSquare, .halved: break
-                }
-            }
+            let tag = scorecard.match.flatMap { MatchFormatter.sideTag($0.state, for: side == 0 ? .a : .b) }
             let sharedGross = round.usesTeamCards ? scorecard.scoreColumns.first { $0.side == side }?.totals.total ?? 0 : nil
             return TeamResult(id: side, players: members, sharedGross: sharedGross, tag: tag)
         } : []
-        let sharedTag: String?
-        switch scorecard.match?.state {
-        case .allSquare: sharedTag = String(localized: "All square", comment: "Best-ball match chip when neither team leads.")
-        case .halved: sharedTag = MatchFormatter.result(.halved)
-        default: sharedTag = nil
-        }
+        let sharedTag = scorecard.match.flatMap { MatchFormatter.sharedTag($0.state) }
         return RoundDetailContent(
             courseName: course.name,
             metaLine: meta.joined(separator: " · "),

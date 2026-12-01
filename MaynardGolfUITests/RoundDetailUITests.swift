@@ -64,6 +64,29 @@ final class RoundDetailUITests: MaynardUITestCase {
         captureHeader("Scramble header")
     }
 
+    /// Solo scramble members and both totals stay centered in a valid 2v1 setup.
+    func testTwoVersusOneScrambleHeader() {
+        launch(Options(seed: .matchScrambleTwoVsOne, route: "roundDetail"))
+        waitForCount("roundDetail.player.", 3)
+        for side in 0...1 {
+            let group = element("roundDetail.team.\(side)")
+            let members = group.descendants(matching: .button)
+                .matching(NSPredicate(format: "identifier BEGINSWITH %@", "roundDetail.player."))
+            XCTAssertEqual(members.count, side == 0 ? 2 : 1)
+            let total = element("roundDetail.teamTotal.\(side)")
+            XCTAssertEqual(total.frame.midX, group.frame.midX, accuracy: 2)
+            for index in 0..<members.count {
+                XCTAssertGreaterThan(total.frame.minY, members.element(boundBy: index).frame.maxY)
+            }
+            if side == 1 { XCTAssertEqual(members.firstMatch.frame.midX, group.frame.midX, accuracy: 2) }
+        }
+        XCTAssertEqual(element("roundDetail.teamTotal.0").frame.midY,
+                       element("roundDetail.teamTotal.1").frame.midY, accuracy: 2)
+        captureHeader("Two versus one scramble header")
+        tap(element("roundDetail.team.1").descendants(matching: .button).firstMatch.identifier)
+        assertExists("screen.playerCard")
+    }
+
     /// RD-PL-07: the three-member side gets more width and totals sit below avatars in both groups.
     func testThreeVersusOneHeaderInDark() {
         launch(Options(seed: .matchScrambleThreeVsOne, appearance: .dark, route: "roundDetail"))

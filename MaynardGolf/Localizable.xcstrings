@@ -79,7 +79,7 @@
       }
     },
     "All square" : {
-      "comment" : "Best-ball match chip when neither team leads.",
+      "comment" : "Match chip when neither side leads.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "All square" } }

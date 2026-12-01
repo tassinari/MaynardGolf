@@ -27,6 +27,7 @@ struct RoundMatchResultsStrip: View {
 #if DEBUG
 #Preview("Best ball result") { roundDetail(.matchBestBallClosedEarly) }
 #Preview("Scramble result") { roundDetail(.matchScramble) }
+#Preview("Scramble two versus one") { roundDetail(.matchScrambleTwoVsOne) }
 #Preview("Three versus one result") { roundDetail(.matchScrambleThreeVsOne) }
 #Preview("Singles") { roundDetail(.matchClosedEarly) }
 #Preview("Two versus one") { roundDetail(.matchTwoVsOne) }

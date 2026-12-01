@@ -22,6 +22,28 @@ enum MatchFormatter {
         }
     }
 
+    /// Only the leading/winning side receives a chip; ties are shared above both sides.
+    static func sideTag(_ state: MatchScoring.State, for side: MatchScoring.Side,
+                        locale: Locale = .current) -> String? {
+        switch state {
+        case .up(let leader, let lead):
+            return side == leader ? tag(margin: lead, locale: locale) : nil
+        case .closed(let winner, _, _), .wonOnLast(let winner, _):
+            return side == winner ? result(state, locale: locale) : nil
+        case .allSquare, .halved: return nil
+        }
+    }
+
+    /// Tied match chips belong above both sides in Hole play and Round detail.
+    static func sharedTag(_ state: MatchScoring.State, locale: Locale = .current) -> String? {
+        switch state {
+        case .allSquare:
+            return String(localized: "All square", locale: locale, comment: "Match chip when neither side leads.")
+        case .halved: return result(state, locale: locale)
+        case .up, .closed, .wonOnLast: return nil
+        }
+    }
+
     /// Foundation supplies locale-specific punctuation, including the English compact ampersand (MP-TX-04).
     static func sideName(_ firstNames: [String], locale: Locale = .current) -> String {
         firstNames.formatted(.list(type: .and, width: .short).locale(locale))

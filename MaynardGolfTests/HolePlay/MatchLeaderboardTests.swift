@@ -60,6 +60,7 @@ struct MatchLeaderboardTests {
     func groupedTeamsHaveOneWinningOrSharedChip(count: Int, referenceB: Bool) throws {
         let context = try makeInMemoryContext()
         let round = try make(in: context, count: count, team: .bestBall, referenceB: referenceB)
+        #expect(try board(round).teamTag(for: 99) == nil)
         #expect(try board(round).sharedTeamTag == "All square")
         #expect(try board(round).teamTag(for: 0) == nil && board(round).teamTag(for: 1) == nil)
         try score(round, hole: 1, winner: 1)

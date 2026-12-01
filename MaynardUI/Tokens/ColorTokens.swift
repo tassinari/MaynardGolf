@@ -56,11 +56,11 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case tintedText
     /// Destructive fills behind white text.
     case hazardFill
-    /// Success marks and glyphs.
     /// Green chip for a leading or tied match status (#364).
     case matchStatusBackground
     /// Dark green text on the match status chip (#364).
     case matchStatusText
+    /// Success marks and glyphs.
     case success
     /// `StatusPill` fill (IN PROGRESS).
     case statusFill

@@ -12,7 +12,8 @@ struct MatchTeamGroup<Content: View>: View {
     var body: some View {
         content
             .padding(.horizontal, compact ? 6 : 14)
-            .padding(.vertical, compact ? 6 : 0)
+            .padding(.top, compact ? 14 : 0)
+            .padding(.bottom, compact ? 6 : 0)
             .frame(maxWidth: .infinity)
             .overlay {
                 RoundedRectangle(cornerRadius: compact ? 18 : 22)
@@ -21,7 +22,7 @@ struct MatchTeamGroup<Content: View>: View {
             .overlay(alignment: .top) {
                 if let tag {
                     MatchTag(text: tag, side: side, isShown: isShown, highlighted: true)
-                        .alignmentGuide(.top) { $0.height / 2 }
+                        .offset(y: -12)
                 }
             }
             .accessibilityElement(children: .contain)

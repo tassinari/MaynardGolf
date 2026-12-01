@@ -31,11 +31,10 @@ struct BestBallLeaderboard: View {
                     .accessibilityIdentifier(isShown ? "leaderboard.side.\(side == 0 ? "a" : "b")" : "")
                 }
             }
-            .padding(.top, DSSpacing.s)
+            .padding(.top, model.sharedTeamMatchTag == nil ? DSSpacing.s : DSSpacing.xl)
             .overlay(alignment: .top) {
                 if let tag = model.sharedTeamMatchTag {
                     MatchTag(text: tag, side: nil, isShown: isShown, highlighted: true)
-                        .alignmentGuide(.top) { $0.height / 2 }
                 }
             }
             .contentShape(Rectangle())

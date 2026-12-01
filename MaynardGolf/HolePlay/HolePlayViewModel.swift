@@ -199,6 +199,10 @@ final class HolePlayViewModel {
         card.side.flatMap { matchLeaderboard?.tag(for: $0) }
     }
 
+    /// Winning-side and shared tie chips for the outlined best-ball groups (#364).
+    func teamMatchTag(for side: Int) -> String? { matchLeaderboard?.teamTag(for: side) }
+    var sharedTeamMatchTag: String? { matchLeaderboard?.sharedTeamTag }
+
     /// A row's spoken running score and match state (HP-LB-MP-06).
     func matchAccessibilityValue(for card: Card) -> String {
         let total = LeaderboardTotalText.accessibilityValue(leaderboardTotal(card), hole: score(card))

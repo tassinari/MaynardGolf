@@ -56,6 +56,29 @@ struct MatchLeaderboardTests {
         #expect(try board(round).tag(for: 0) == "3 & 2" && board(round).tag(for: 1) == nil)
     }
 
+    @Test(arguments: [3, 4], [false, true])
+    func groupedTeamsHaveOneWinningOrSharedChip(count: Int, referenceB: Bool) throws {
+        let context = try makeInMemoryContext()
+        let round = try make(in: context, count: count, team: .bestBall, referenceB: referenceB)
+        #expect(try board(round).sharedTeamTag == "All square")
+        #expect(try board(round).teamTag(for: 0) == nil && board(round).teamTag(for: 1) == nil)
+        try score(round, hole: 1, winner: 1)
+        #expect(try board(round).teamTag(for: 1) == "1 UP" && board(round).teamTag(for: 0) == nil)
+        #expect(try board(round).sharedTeamTag == nil)
+        try score(round, hole: 2, winner: 0)
+        #expect(try board(round).sharedTeamTag == "All square")
+        for hole in 3...7 { try score(round, hole: hole, winner: 0) }
+        #expect(try board(round).teamTag(for: 0) == "4 & 3" && board(round).teamTag(for: 1) == nil)
+        #expect(try board(round).sharedTeamTag == nil)
+        for hole in 1...8 { try score(round, hole: hole, winner: nil) }
+        try score(round, hole: 9, winner: 1)
+        #expect(try board(round).teamTag(for: 1) == "1 UP" && board(round).teamTag(for: 0) == nil)
+        #expect(try board(round).sharedTeamTag == nil)
+        try score(round, hole: 9, winner: nil)
+        #expect(try board(round).teamTag(for: 0) == nil && board(round).teamTag(for: 1) == nil)
+        #expect(try board(round).sharedTeamTag == "Half")
+    }
+
     @Test func halvedLastHoleAndStrokeFallback() throws {
         let context = try makeInMemoryContext()
         let round = try make(in: context)

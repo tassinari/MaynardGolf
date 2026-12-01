@@ -8,6 +8,7 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
     UITableViewDragDelegate, UITableViewDropDelegate {
     var parent: NewRoundPlayerTable
     var content: NewRoundTableContent
+    private var refreshScheduled = false
 
     init(parent: NewRoundPlayerTable) {
         self.parent = parent
@@ -100,12 +101,27 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         refreshAfterInteraction(tableView)
     }
 
-    private func refreshAfterInteraction(_ table: UITableView) {
-        DispatchQueue.main.async { [weak self, weak table] in
-            guard let self, let table else { return }
-            self.content = NewRoundTableContent(slots: self.parent.model.slots)
-            table.reloadData()
+    /// Keep index paths stable through drag/drop settling and UIKit's move transaction.
+    /// Handle moves also use this path, even when UIKit creates no drag session.
+    func refreshIfIdle(_ table: UITableView) {
+        guard !table.hasActiveDrag, !table.hasActiveDrop, !table.hasUncommittedUpdates else {
+            refreshAfterInteraction(table)
+            return
+        }
+        let updated = NewRoundTableContent(slots: parent.model.slots)
+        guard content != updated else { return }
+        content = updated
+        table.reloadData()
+    }
 
+    private func refreshAfterInteraction(_ table: UITableView) {
+        guard !refreshScheduled else { return }
+        refreshScheduled = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(16)) { [weak self, weak table] in
+            guard let self else { return }
+            self.refreshScheduled = false
+            guard let table else { return }
+            self.refreshIfIdle(table)
         }
     }
 

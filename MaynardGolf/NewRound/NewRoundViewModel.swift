@@ -230,13 +230,6 @@ final class NewRoundViewModel {
     }
 
 
-    /// A row or card drop delegates insertion and side validation to the pure slot value (NR-PLY/TM).
-    @discardableResult
-    func drop(_ payload: String, on target: UUID? = nil, after: Bool = false, side: Int? = nil) -> Bool {
-        guard !isTeeingOff, let id = UUID(uuidString: payload) else { return false }
-        return slots.drop(id, on: target, after: after, side: side)
-    }
-
     /// Reads atomically, prefilling only the marquee on the first successful load (NR-PLY-04).
     func load() {
         do {

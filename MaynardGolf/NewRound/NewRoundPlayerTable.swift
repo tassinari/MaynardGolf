@@ -7,15 +7,15 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
     let model: NewRoundViewModel
     let isReordering: Bool
     let pick: (PlayerSlots.Destination) -> Void
-    let header: AnyView
-    let footer: AnyView
+    let header: NewRoundSetupHeader
+    let footer: NewRoundSetupFooter
 
     func makeCoordinator() -> NewRoundPlayerTableCoordinator {
         NewRoundPlayerTableCoordinator(parent: self)
     }
 
     func makeUIViewController(context: Context) -> NewRoundPlayerTableController {
-        let controller = NewRoundPlayerTableController()
+        let controller = NewRoundPlayerTableController(header: header)
         let table = controller.tableView!
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
@@ -23,7 +23,7 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         table.dropDelegate = context.coordinator
         table.dragInteractionEnabled = true
         table.backgroundColor = UIColor(Color.ds.background)
-        table.contentInsetAdjustmentBehavior = .never
+        table.contentInsetAdjustmentBehavior = .always
         table.separatorColor = UIColor(Color.ds.divider)
         table.sectionHeaderTopPadding = 0
         table.rowHeight = UITableView.automaticDimension
@@ -43,17 +43,12 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         controller.header.rootView = header
         controller.view.setNeedsLayout()
         // Read observable state here, including tees and captions hosted inside UIKit cells.
-        let content = NewRoundTableContent(slots: model.slots)
+        _ = model.slots
         _ = model.loadError
         _ = model.players
         _ = model.handicapSection
         _ = model.marqueePlayerID
-        // Never reload cells under an active drag; retain its source index paths.
-        if !table.hasActiveDrag && !table.hasActiveDrop && !table.hasUncommittedUpdates,
-           coordinator.content != content {
-            coordinator.content = content
-            table.reloadData()
-        }
+        coordinator.refreshIfIdle(table)
         // Hosted rows observe the model themselves. Value-only changes (for example dragging
         // the allowance slider) must not replace their cells and interrupt active controls.
         if table.isEditing != isReordering { table.setEditing(isReordering, animated: true) }

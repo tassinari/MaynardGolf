@@ -26,6 +26,29 @@ final class NewRoundUITests: MaynardUITestCase {
         start.press(forDuration: 0.3, thenDragTo: end)
     }
 
+    /// DS-NV-04: the table extends under both bars while its insets keep controls reachable.
+    func testTableScrollsUnderBarsAndReachesBothEnds() {
+        open()
+        let table = app.tables["newRound.players.table"]
+        let cancel = element("newRound.cancel")
+        let teeOff = element("newRound.teeOff")
+        XCTAssertLessThan(table.frame.minY, cancel.frame.minY)
+        XCTAssertGreaterThan(table.frame.maxY, teeOff.frame.maxY)
+        XCTAssertGreaterThanOrEqual(element("newRound.format.stroke").frame.minY, cancel.frame.maxY)
+        for slot in 0..<4 { fill(slot) }
+        table.swipeUp()
+        let toggle = reveal("newRound.handicap.toggle")
+        XCTAssertTrue(toggle.isHittable)
+        XCTAssertLessThanOrEqual(toggle.frame.maxY, teeOff.frame.minY)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "New round bottom inset and CTA fade"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        table.swipeDown()
+        XCTAssertTrue(element("newRound.format.stroke").isHittable)
+        XCTAssertTrue(element("newRound.slot.0.tee").isHittable)
+    }
+
     func testStrokeNativeReorderInBothDirections() {
         open()
         for slot in 0..<4 { fill(slot) }
@@ -55,8 +78,9 @@ final class NewRoundUITests: MaynardUITestCase {
         XCTAssertEqual(players(on: "b"), 2)
         tap("newRound.reorder")
         dragHandle(0, to: 3)
-        XCTAssertEqual(players(on: "a"), 1)
-        XCTAssertEqual(players(on: "b"), 3)
+        // The authoritative rows refresh after UIKit finishes settling the drop.
+        waitForCount("newRound.side.a.player.", 1)
+        waitForCount("newRound.side.b.player.", 3)
         dragHandle(0, to: 2)
         XCTAssertEqual(players(on: "a"), 1)
         XCTAssertEqual(players(on: "b"), 3)

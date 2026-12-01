@@ -1678,18 +1678,6 @@
         }
       }
     },
-    "Drag to reorder" : {
-      "comment" : "New round setup (#326).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drag to reorder"
-          }
-        }
-      }
-    },
     "Tees for %@: %@. Tap to change" : {
       "comment" : "New round setup (#326).",
       "extractionState" : "manual",

@@ -23,9 +23,8 @@ struct NewRoundView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            NewRoundSlotsView(model: model, pick: { path.append($0) },
-                              header: AnyView(NewRoundSetupHeader(model: model)),
-                              footer: AnyView(NewRoundSetupFooter(model: model) { showsOverride = true }))
+            NewRoundSlotsView(model: model, pick: { path.append($0) }, override: { showsOverride = true })
+            .ignoresSafeArea(.container, edges: .vertical)
             .background(Color.ds.background.ignoresSafeArea())
             .dsNavigationBar(Text("New round")) {
                 Button { router.dismissSheet() } label: { Text("Cancel") }

@@ -3,13 +3,18 @@ import UIKit
 
 /// A single native scrolling surface lets UIKit coordinate reordering and edge autoscrolling.
 final class NewRoundPlayerTableController: UITableViewController {
-    let header = UIHostingController(rootView: AnyView(EmptyView()))
+    let header: UIHostingController<NewRoundSetupHeader>
 
-    init() { super.init(style: .insetGrouped) }
+    init(header: NewRoundSetupHeader) {
+        self.header = UIHostingController(rootView: header)
+        super.init(style: .insetGrouped)
+    }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // UIKit owns the scroll insets; the hosted header must not apply them again.
+        header.safeAreaRegions = []
         header.sizingOptions = .intrinsicContentSize
         addChild(header)
         header.view.backgroundColor = .clear

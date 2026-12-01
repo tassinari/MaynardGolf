@@ -108,7 +108,7 @@ struct ScorecardTable: View {
                         case .match: matchCell(row)
                         case .score(let id, _):
                             if let column = card.scoreColumns.first(where: { $0.id == id }), let index = card.scoreColumns.firstIndex(where: { $0.id == id }) {
-                                dataCell(row, column: column, index: index, markSize: compact ? 26 : 28)
+                                dataCell(row, column: column, index: index, markSize: 30)
                             }
                         }
                     }.frame(width: width(of: slot, tableWidth: proxy.size.width), height: proxy.size.height)
@@ -194,8 +194,8 @@ struct ScorecardTable: View {
                     }.frame(width: 112, alignment: .leading).padding(.leading, DSSpacing.s)
                         .accessibilityIdentifier(column.isTeam ? "scorecard.side.\(column.side == 1 ? "b" : "a")" : "scorecard.player.\(column.playerID)")
                     ForEach(card.displayRows) { row in
-                        dataCell(row, column: column, index: index, markSize: 26)
-                            .frame(minWidth: 32, maxWidth: .infinity, maxHeight: .infinity)
+                        dataCell(row, column: column, index: index, markSize: 30)
+                            .frame(minWidth: card.usesHandicaps ? 46 : 32, maxWidth: .infinity, maxHeight: .infinity)
                             .background(isTotal(row) ? Color.ds.surfaceTotals : isCurrent(row) ? Color.ds.currentHoleHighlight : Color.clear)
                     }
                 }.frame(height: column.isTeam ? 56 : 46).overlay(alignment: .top) { DSDivider() }

@@ -23,7 +23,7 @@ A live scorecard for the round in progress. In **portrait** it's a vertical tabl
 | SC-PT-02 | The player column header shows a 28 pt avatar, first name and running `ToParText` (under par `underPar`, else `textSecondary`). The header is pinned while the table scrolls. Blank player slots show nothing. |
 | SC-PT-03 | Rows: holes 1–9, then an **OUT** total row, holes 10–18, an **IN** total row and a **TOT** total row (for a **9-hole round**: holes 1–9 and a TOT row only, no OUT/IN. An 18-hole round plays the 9 holes twice and shows 10–18 as the second nine). |
 | SC-PT-04 | Hole rows are 40 pt with a hairline top border and alternating white / Gray 50 (`tableStripe`) backgrounds. The **current hole** row is highlighted in Blue 100 (`currentHoleHighlight`). Five 1 pt vertical lines in `tableHeaderBorder` (`#C7C7CC`, `#48484A` in Dark; the header's bottom border, a shade darker than the row hairlines, #283) separate HOLE from PAR, PAR from the first player slot (#283) and the four player slots from each other, continuously from header through totals, including blank slots; these lines are decorative and never intercept taps. |
-| SC-PT-05 | Real-player score cells use `ScoreMark` (30 pt). Unplayed holes show "·" in Gray 300 (`scoreEmpty`); unoccupied player slots remain blank without a score mark. |
+| SC-PT-05 | Real-player score cells use `ScoreMark` in a 30 × 30 pt square frame in both the full scorecard and compact Round detail table (#365). Unplayed holes show "·" in Gray 300 (`scoreEmpty`); unoccupied player slots remain blank without a score mark. |
 | SC-PT-06 | Total rows are 42 pt, Orange 100 (`surfaceTotals`) background, Orange 300 (`totalsBorder`) top border, sums in SF Pro 700, Ink. A segment with no scores yet shows "–". |
 | SC-PT-07 | A `ScoreLegend` under the table: Eagle, Birdie, Bogey, Double+. |
 
@@ -31,10 +31,10 @@ A live scorecard for the round in progress. In **portrait** it's a vertical tabl
 | ID | Requirement |
 |----|-------------|
 | SC-LS-01 | Grid columns: label (112 pt), holes 1–9, **OUT** (42), holes 10–18, **IN** (42), **TOT** (46). A 9-hole round shows label, 1–9, **TOT** only. |
-| SC-LS-02 | Row **HOLE** (34 pt, Gray 100 (`surfaceRaised`) background, hole numbers SF Pro 700 16). Row **PAR** (30 pt, Gray 50 (`tableStripe`), `textSecondary`). Then one 46 pt row per player with a 24 pt avatar, first name (ellipsized) and `ScoreMark`s (26 pt). |
+| SC-LS-02 | Row **HOLE** (34 pt, Gray 100 (`surfaceRaised`) background, hole numbers SF Pro 700 16). Row **PAR** (30 pt, Gray 50 (`tableStripe`), `textSecondary`). Then one 46 pt row per player with a 24 pt avatar, first name (ellipsized) and `ScoreMark`s (30 × 30 pt square frames, #365). |
 | SC-LS-03 | The current hole's column is highlighted in Blue 100 across every row. Total columns use Orange 300 (header) / Orange 100 (body). |
 | SC-LS-04 | The legend and weather sit in the header row to save vertical space. |
-| SC-LS-05 | It fills the width on an iPhone in landscape (hole columns share the space left after the label and total columns). Where 18 holes don't fit, the grid scrolls horizontally. |
+| SC-LS-05 | It fills the width on an iPhone in landscape (hole columns share the space left after the label and total columns). Handicap score columns have a 46 pt minimum width so the enlarged dots and net annotations fit beside the square score marks (#365). Where 18 holes don't fit, the grid scrolls horizontally. |
 
 ## 5. Behavior and data
 | ID | Requirement |
@@ -58,7 +58,7 @@ A live scorecard for the round in progress. In **portrait** it's a vertical tabl
 | ID | Requirement |
 |----|-------------|
 | SC-PT-HC-01 | Handicap rounds expose the round-count-specific HCP ranks after PAR and an additional NET total beneath TOT. Headers and OUT/IN/TOT remain gross. No Net switch. Off has no HCP, dots, net annotations or NET total. |
-| SC-PT-HC-02 | Each authoritative score cell exposes gross, signed allocated strokes, positive dot count, optional net (only on a nonzero-allocation hole), and net-based contributing-winner state. Missing gross stays missing; plus handicaps give strokes back and have no dots. StrokeAllocation owns net values and partial totals. |
+| SC-PT-HC-02 | Each authoritative score cell exposes gross, signed allocated strokes, positive dot count, optional net (only on a nonzero-allocation hole), and net-based contributing-winner state. Missing gross stays missing; plus handicaps give strokes back and have no dots. StrokeAllocation owns net values and partial totals. Score cells draw positive stroke allocations as 5 pt dots at bottom left and the optional net as a 13 pt semibold numeral at bottom right; no outline is drawn around a contributing winning score (#365). |
 | SC-PT-MP-01 | Match has a reference-side +/− column between sides. Decided holes use +n/−n/E; undecided holes use ·; holes after close-out are empty. OUT/IN use the running/frozen margin at the last decided hole in that segment, and show · until that segment has a decision. TOT uses the shared final result, or current live tag before a result exists. |
 | SC-PT-MP-02 | Portrait keeps four player positions. Individual rows group side A, match column, side B, then right-end blanks. Scramble merges each side's actual member positions into one authoritative team cell, with the same score metadata. A missing-side fallback retains only the surviving original team card, shown as stroke without match margins. |
 | SC-LS-HC-01 | Landscape/PDF consume the same authoritative cards and net/match values: HCP under PAR; +/− between sides; one row per side for scramble. NET totals use the shared projection. |

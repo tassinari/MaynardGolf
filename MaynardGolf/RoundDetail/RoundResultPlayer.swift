@@ -17,11 +17,6 @@ struct RoundResultPlayer: View {
                     .foregroundStyle(Color.ds.textPrimary).lineLimit(1)
                 if showsScore {
                     Text(verbatim: player.gross.formatted()).dsFont(.holeStat).foregroundStyle(Color.ds.textPrimary)
-                    if let net = player.net {
-                        Text("Net \(net)", comment: "Player result: the total after frozen handicap strokes.")
-                            .dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
-                            .accessibilityIdentifier("roundDetail.net.\(player.playerID)")
-                    }
                     if showsToPar { ToParText(value: player.toPar, style: .caption) }
                 }
             }

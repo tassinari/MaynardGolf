@@ -56,6 +56,7 @@ final class RoundDetailUITests: MaynardUITestCase {
         waitForCount("roundDetail.player.", 4)
         assertExists("roundDetail.teamTotal.0")
         assertExists("roundDetail.teamTotal.1")
+        waitForCount("roundDetail.teamNet.", 0)
         let members = element("roundDetail.team.0").descendants(matching: .button).matching(NSPredicate(format: "identifier BEGINSWITH %@", "roundDetail.player."))
         XCTAssertEqual(members.count, 2)
         let total = element("roundDetail.teamTotal.0").frame

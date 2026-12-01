@@ -40,8 +40,9 @@ final class MatchResultsUITests: MaynardUITestCase {
         capture("Stroke net completion")
         tap("roundComplete.viewScorecard")
         assertExists("roundDetail.match")
-        waitForCount("roundDetail.net.", 2)
-        capture("Stroke net Round detail")
+        waitForCount("roundDetail.net.", 0)
+        waitForCount("roundDetail.teamNet.", 0)
+        capture("Round detail gross header, net in scorecard")
     }
 
     func testScrambleUsesTeamRowsAndGrossTotals() {

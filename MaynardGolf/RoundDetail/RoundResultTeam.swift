@@ -43,15 +43,8 @@ struct RoundResultTeam: View {
     }
 
     private func teamTotal(_ total: Int) -> some View {
-        VStack(spacing: DSSpacing.xxs) {
-            Text(verbatim: total.formatted()).dsFont(.holeStat).foregroundStyle(Color.ds.textPrimary)
-                .accessibilityIdentifier("roundDetail.teamTotal.\(team.id)")
-            if let net = team.sharedNet {
-                Text("Net \(net)", comment: "Player result: the total after frozen handicap strokes.")
-                    .dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
-                    .accessibilityIdentifier("roundDetail.teamNet.\(team.id)")
-            }
-        }
+        Text(verbatim: total.formatted()).dsFont(.holeStat).foregroundStyle(Color.ds.textPrimary)
+            .accessibilityIdentifier("roundDetail.teamTotal.\(team.id)")
     }
 
 }

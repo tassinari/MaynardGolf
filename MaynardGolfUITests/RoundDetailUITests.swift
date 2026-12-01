@@ -29,6 +29,75 @@ final class RoundDetailUITests: MaynardUITestCase {
         assertExists("screen.playerCard")
     }
 
+    /// RD-PL-05/06/08: the winning best-ball side is outlined, its chip is attached, and members still navigate.
+    func testBestBallHeaderGroupsAndPlayerNavigation() {
+        launch(Options(seed: .matchBestBallClosedEarly, route: "roundDetail"))
+        assertExists("roundDetail.team.0")
+        assertExists("roundDetail.team.1")
+        waitForCount("roundDetail.player.", 4)
+        assertExists("roundDetail.matchTag.0")
+        assertMissing("roundDetail.matchTag.1")
+        assertMissing("roundDetail.teamTotal.0")
+        let group = element("roundDetail.team.0").frame
+        let tag = element("roundDetail.matchTag.0").frame
+        XCTAssertEqual(tag.midX, group.midX, accuracy: 2)
+        let member = element("roundDetail.team.0").descendants(matching: .button).firstMatch
+        XCTAssertLessThan(tag.maxY, member.frame.minY)
+        captureHeader("Best ball header")
+        tap(elements(prefix: "roundDetail.player.").firstMatch.identifier)
+        assertExists("screen.playerCard")
+    }
+
+    /// RD-PL-07: scramble has one shared score per side, with all four members independently tappable.
+    func testScrambleHeader() {
+        launch(Options(seed: .matchScramble, route: "roundDetail"))
+        assertExists("roundDetail.team.0")
+        assertExists("roundDetail.team.1")
+        waitForCount("roundDetail.player.", 4)
+        assertExists("roundDetail.teamTotal.0")
+        assertExists("roundDetail.teamTotal.1")
+        let members = element("roundDetail.team.0").descendants(matching: .button).matching(NSPredicate(format: "identifier BEGINSWITH %@", "roundDetail.player."))
+        XCTAssertEqual(members.count, 2)
+        let total = element("roundDetail.teamTotal.0").frame
+        XCTAssertGreaterThan(total.midX, members.element(boundBy: 0).frame.midX)
+        XCTAssertLessThan(total.midX, members.element(boundBy: 1).frame.midX)
+        captureHeader("Scramble header")
+    }
+
+    /// RD-PL-07: the three-member side gets more width and totals sit below avatars in both groups.
+    func testThreeVersusOneHeaderInDark() {
+        launch(Options(seed: .matchScrambleThreeVsOne, appearance: .dark, route: "roundDetail"))
+        waitForCount("roundDetail.player.", 4)
+        let a = element("roundDetail.team.0"), b = element("roundDetail.team.1")
+        XCTAssertEqual(a.frame.width / b.frame.width, 1.5, accuracy: 0.05)
+        XCTAssertEqual(element("roundDetail.teamTotal.0").frame.midY,
+                       element("roundDetail.teamTotal.1").frame.midY, accuracy: 2)
+        for side in 0...1 {
+            let group = element("roundDetail.team.\(side)")
+            let member = group.descendants(matching: .button).firstMatch
+            let total = element("roundDetail.teamTotal.\(side)")
+            XCTAssertGreaterThan(total.frame.minY, member.frame.maxY)
+        }
+        captureHeader("Three versus one header Dark")
+    }
+
+    /// RD-PL-08: ties have one shared chip, with no chip attributed to either side.
+    func testHalvedHeaderHasOneSharedChip() {
+        launch(Options(seed: .matchHalved, route: "roundDetail"))
+        assertExists("roundDetail.matchTag.shared")
+        assertMissing("roundDetail.matchTag.0")
+        assertMissing("roundDetail.matchTag.1")
+        waitForCount("roundDetail.player.", 2)
+        captureHeader("Halved singles header")
+    }
+
+    private func captureHeader(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// The system share sheet (`ActivityListView`), however iOS nests it.
     private var shareSheet: XCUIElement { app.otherElements["ActivityListView"].firstMatch }
 

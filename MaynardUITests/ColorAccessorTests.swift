@@ -37,6 +37,8 @@ struct ColorAccessorTests {
         (Color.ds.currentHoleHighlight, .currentHoleHighlight),
         (Color.ds.countingHighlight, .countingHighlight),
         (Color.ds.hazardFill, .hazardFill),
+        (Color.ds.matchStatusBackground, .matchStatusBackground),
+        (Color.ds.matchStatusText, .matchStatusText),
         (Color.ds.success, .success),
         (Color.ds.toggleOn, .toggleOn),
         (Color.ds.toggleOff, .toggleOff),

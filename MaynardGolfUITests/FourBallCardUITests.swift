@@ -6,8 +6,7 @@ final class FourBallCardUITests: MaynardUITestCase {
         launch(Options(seed: .matchBestBall, route: "holePlay"))
         assertExists("leaderboard.side.a")
         assertExists("leaderboard.side.b")
-        assertExists("leaderboard.matchTag.0")
-        assertExists("leaderboard.matchTag.1")
+        waitForCount("leaderboard.matchTag.", 1)
         let a = element("leaderboard.side.a").frame
         let b = element("leaderboard.side.b").frame
         XCTAssertEqual(a.minY, b.minY, accuracy: 2)
@@ -30,7 +29,7 @@ final class FourBallCardUITests: MaynardUITestCase {
         assertExists("leaderboard.side.a")
     }
 
-    /// #362: the losing side reserves the tag header after close-out, keeping names and scores aligned.
+    /// #362/#364: the winning chip straddles its outline while both teams keep their player rows aligned.
     func testClosedMatchKeepsSideCardsAligned() {
         launch(Options(seed: .matchBestBallClosedEarly, route: "holePlay"))
         assertExists("leaderboard.side.a")
@@ -39,8 +38,9 @@ final class FourBallCardUITests: MaynardUITestCase {
         assertMissing("leaderboard.matchTag.1")
         let a = element("leaderboard.side.a").frame
         let b = element("leaderboard.side.b").frame
-        XCTAssertEqual(a.minY, b.minY, accuracy: 2)
-        XCTAssertEqual(a.height, b.height, accuracy: 2)
+        // The leading group's accessibility bounds include its chip above the outline.
+        // Compare the actual member rows below, whose positions must remain aligned.
+        XCTAssertEqual(a.width, b.width, accuracy: 2)
         waitForCount("hole.leaderboard.", 4)
         let players = elements(prefix: "hole.leaderboard.")
         XCTAssertEqual(players.element(boundBy: 0).frame.midY, players.element(boundBy: 2).frame.midY, accuracy: 2)

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		E52910D2DEB440089605E623 /* MatchTeamGroup.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEDD689C13F54669869423F4 /* MatchTeamGroup.swift */; };
 		CC97D9CDD96243F98D2CB2F8 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 9B7FB71990B24B7192551C0E /* LaunchScreen.storyboard */; };
 		A23800000000000000000002 /* FlippingHoleInfoCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A23800000000000000000001 /* FlippingHoleInfoCard.swift */; };
 		2F2E0EE8247B55BD05513B93 /* LeaderboardLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85FCD0790522ED9576631B2F /* LeaderboardLayoutTests.swift */; };
@@ -409,6 +410,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		DEDD689C13F54669869423F4 /* MatchTeamGroup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MatchTeamGroup.swift; sourceTree = "<group>"; };
 		9B7FB71990B24B7192551C0E /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		A24500000000000000000001 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "README.md"; sourceTree = "<group>"; };
 		A24500000000000000000002 /* Course.gpx */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "Course.gpx"; sourceTree = "<group>"; };
@@ -1427,6 +1429,7 @@
 				74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */,
 				23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */,
 				BEF70D3CDC47DFAA48DB0C8F /* BestBallLeaderboard.swift */,
+				DEDD689C13F54669869423F4 /* MatchTeamGroup.swift */,
 				AD1960888BE684705D7CB328 /* MatchTag.swift */,
 				D17FAD6E91717EB82BAE699D /* MatchLeaderboard.swift */,
 				4C24E622CDEFE31FAECDC665 /* ScoreEntryModel.swift */,
@@ -2319,6 +2322,7 @@
 				E369E8D2A68E0D7505C12185 /* ScoreEntryHandicap.swift in Sources */,
 				D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */,
 				E02C9AEF573B7A6E5FDF265B /* BestBallLeaderboard.swift in Sources */,
+				E52910D2DEB440089605E623 /* MatchTeamGroup.swift in Sources */,
 				52B4620350FE6F9974762A91 /* MatchTag.swift in Sources */,
 				C378A13C751F31FB4EF8D97D /* MatchLeaderboard.swift in Sources */,
 				B57763BBA7C82EEA5FE25CAA /* ScoreEntryModel.swift in Sources */,

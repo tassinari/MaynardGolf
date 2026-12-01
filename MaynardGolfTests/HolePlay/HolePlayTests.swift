@@ -1031,6 +1031,8 @@ extension HolePlayViewModelTests {
         let value = model(round)
         value.load()
         #expect(value.matchLeaderboard != nil && value.leaderboardLayout.isMatch)
+        #expect(value.sharedTeamMatchTag == value.matchLeaderboard?.sharedTeamTag)
+        for side in 0...1 { #expect(value.teamMatchTag(for: side) == value.matchLeaderboard?.teamTag(for: side)) }
         #expect(!value.boardState.usesFloatingAvatars)
         #expect(value.cards.map(\.id) == RoundSnapshot(round).scoreRows.map(\.id))
         #expect(value.cards.map(\.strokes) == RoundSnapshot(round).scoreRows.map(\.strokes))

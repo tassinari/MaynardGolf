@@ -163,6 +163,7 @@ Every component **must** use these tokens.
 | `countingHighlight` (HS-RD-03) | Blue 50 `#F0F7FF` | `#0B2038` |
 | `hazardFill` | Red 500 | `#E5352B` |
 | `success` | Green 500 | `#34C759` |
+| `matchStatusBackground` / `matchStatusText` (leading and shared tied-match chips, #364) | Green 400 / Green 900 | Green 400 / Green 900 |
 | `toggleOn` | Green 400 `#34C759` | `#34C759` |
 | `toggleOff` | Separator `#E5E5EA` | `#3A3A3C` |
 | `segmentTrack` / `segmentSelected` | Field Fill `#EEEEF1` / White | `#2C2C2E` / `#636366` |

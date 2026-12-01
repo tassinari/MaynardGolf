@@ -78,6 +78,13 @@
         }
       }
     },
+    "All square" : {
+      "comment" : "Best-ball match chip when neither team leads.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All square" } }
+      }
+    },
     "All square thru %lld" : {
       "comment" : "Live match line when neither side leads.",
       "localizations" : {

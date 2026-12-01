@@ -56,6 +56,10 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case tintedText
     /// Destructive fills behind white text.
     case hazardFill
+    /// Green chip for a leading or tied match status (#364).
+    case matchStatusBackground
+    /// Dark green text on the match status chip (#364).
+    case matchStatusText
     /// Success marks and glyphs.
     case success
     /// `StatusPill` fill (IN PROGRESS).
@@ -344,6 +348,8 @@ public struct DSColors: Sendable {
     public var tintedFill: Color { Color(DSColorToken.tintedFill) }
     public var tintedText: Color { Color(DSColorToken.tintedText) }
     public var hazardFill: Color { Color(DSColorToken.hazardFill) }
+    public var matchStatusBackground: Color { Color(DSColorToken.matchStatusBackground) }
+    public var matchStatusText: Color { Color(DSColorToken.matchStatusText) }
     public var success: Color { Color(DSColorToken.success) }
     public var statusFill: Color { Color(DSColorToken.statusFill) }
     public var onStatus: Color { Color(DSColorToken.onStatus) }

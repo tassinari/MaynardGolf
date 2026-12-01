@@ -6,11 +6,12 @@ struct MatchTag: View {
     let text: String
     let side: Int?
     let isShown: Bool
+    var highlighted = false
 
     var body: some View {
-        Text(verbatim: text).dsFont(.caption).fontWeight(.semibold).foregroundStyle(Color.ds.onImagery)
+        Text(verbatim: text).dsFont(.caption).fontWeight(.semibold).foregroundStyle(highlighted ? Color.ds.matchStatusText : Color.ds.onImagery)
             .padding(.horizontal, DSSpacing.s).padding(.vertical, DSSpacing.xxs)
-            .background(Capsule().fill(Color.ds.onImagery.opacity(0.12)))
-            .accessibilityIdentifier(isShown ? "leaderboard.matchTag.\(side ?? 0)" : "")
+            .background(Capsule().fill(highlighted ? Color.ds.matchStatusBackground : Color.ds.onImagery.opacity(0.12)))
+            .accessibilityIdentifier(isShown ? (side.map { "leaderboard.matchTag.\($0)" } ?? "leaderboard.matchTag.shared") : "")
     }
 }

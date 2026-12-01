@@ -12,9 +12,14 @@ final class MatchScorecardUITests: MaynardUITestCase {
         portrait.lifetime = .keepAlways
         add(portrait)
         XCUIDevice.shared.orientation = .landscapeLeft
+        let rotated = NSPredicate { _, _ in
+            self.app.windows.firstMatch.frame.width > self.app.windows.firstMatch.frame.height
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rotated, object: nil)],
+                                      timeout: timeout), .completed)
         assertExists("scorecard.match.row")
         assertExists("scorecard.hcp.1")
-        let landscape = XCTAttachment(screenshot: app.screenshot())
+        let landscape = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         landscape.name = "Best ball landscape"
         landscape.lifetime = .keepAlways
         add(landscape)

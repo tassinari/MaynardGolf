@@ -74,6 +74,11 @@ struct ButtonSamples: View {
 struct IdentitySamples: View {
     @State private var selection: PhotosPickerItem?
     private static let names = ["Mark", "Scottie", "Tiger", "Phil", "José", "Chris", "Émile", "Nina"]
+    private static let sideMembers = [
+        PlayerAvatarStack.Member(id: UUID(), name: "Mark", color: .lake, photo: SamplePhoto.image),
+        PlayerAvatarStack.Member(id: UUID(), name: "Scottie", color: .sand),
+        PlayerAvatarStack.Member(id: UUID(), name: "Tiger", color: .flag),
+    ]
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpacing.m) {
@@ -85,6 +90,10 @@ struct IdentitySamples: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("catalog.avatars")
+            HStack(spacing: DSSpacing.m) {
+                PlayerAvatarStack(members: Array(Self.sideMembers.prefix(2)), size: .l)
+                PlayerAvatarStack(members: Self.sideMembers)
+            }
             HStack(spacing: DSSpacing.m) {
                 PlayerAvatar(name: "Photo", color: .lake, photo: SamplePhoto.image, size: .xl)
                 // The Player card's ring (PC-HDR-02), on a photo and on an initial.

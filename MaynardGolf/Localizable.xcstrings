@@ -2017,6 +2017,24 @@
           }
         }
       }
+    },
+    "%@, %@, %lld holes, Mixed tees." : {
+      "comment": "Round row: date, course and hole count when players used different tees."
+    },
+    "%@, won %@" : {
+      "comment": "Match winner check: the side name and final margin."
+    },
+    "Match: %@" : {
+      "comment": "Round row: the winning side/result or live match state."
+    },
+    "Match: Half" : {
+      "comment": "Round row: a final tied match."
+    },
+    "Net %lld" : {
+      "comment": "Player result: the total after frozen handicap strokes."
+    },
+    "Stroke · Net · %lld %%" : {
+      "comment": "Round detail: stroke format with net scoring and the frozen handicap allowance."
     }
   },
   "version" : "1.0"

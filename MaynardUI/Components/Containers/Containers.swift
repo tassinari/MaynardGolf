@@ -184,14 +184,17 @@ public struct RoundRow: View {
         public let color: PlayerPalette
         /// The avatar's decoded photo on the wide layout; nil shows the initial.
         public let photo: UIImage?
+        public let avatars: [PlayerAvatarStack.Member]
 
-        /// `id` must be stable across renders (the player's id), so the chips keep their identity.
-        public init(id: UUID, name: String, score: Int, color: PlayerPalette = .moss, photo: UIImage? = nil) {
+        /// `id` stays stable across renders: a player id or authoritative team-card id.
+        public init(id: UUID, name: String, score: Int, color: PlayerPalette = .moss, photo: UIImage? = nil,
+                    avatars: [PlayerAvatarStack.Member] = []) {
             self.id = id
             self.name = name
             self.score = score
             self.color = color
             self.photo = photo
+            self.avatars = avatars
         }
     }
 
@@ -210,15 +213,20 @@ public struct RoundRow: View {
     private let date: Date
     private let meta: String
     private let scores: [Score]
+    private let matchLine: String?
+    private let matchIdentifier: String
     private let isInProgress: Bool
     private let showsChevron: Bool
     @ScaledMetric(relativeTo: .body) private var chevronSize: CGFloat = 14
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    public init(date: Date, meta: String, scores: [Score], isInProgress: Bool = false, showsChevron: Bool = true) {
+    public init(date: Date, meta: String, scores: [Score], isInProgress: Bool = false, showsChevron: Bool = true,
+                matchLine: String? = nil, matchIdentifier: String = "") {
         self.date = date
         self.meta = meta
         self.scores = scores
+        self.matchLine = matchLine
+        self.matchIdentifier = matchIdentifier
         self.isInProgress = isInProgress
         self.showsChevron = showsChevron
     }
@@ -234,6 +242,10 @@ public struct RoundRow: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline) { dateText; Spacer(minLength: DSSpacing.s); metaText }
                     VStack(alignment: .leading, spacing: 2) { dateText; metaText }
+                }
+                if let matchLine {
+                    Text(verbatim: matchLine).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                        .accessibilityIdentifier(matchIdentifier)
                 }
                 chipRow(Self.ordered(scores))
             }
@@ -278,7 +290,7 @@ public struct RoundRow: View {
 
     private func chips(_ ordered: [Score], style: PlayerScoreChip.Style) -> some View {
         ForEach(ordered) {
-            PlayerScoreChip(name: $0.name, score: $0.score, style: style, color: $0.color, photo: $0.photo)
+            PlayerScoreChip(name: $0.name, score: $0.score, style: style, color: $0.color, photo: $0.photo, avatars: $0.avatars)
         }
     }
 

@@ -49,7 +49,8 @@ struct PlayerCardRoundsSection: View {
                         if offset > 0 { DSDivider() }
                         Button { openRound(round.id) } label: {
                             RoundRow(date: round.startedAt, meta: round.meta,
-                                     scores: round.rowScores(avatar: avatar))
+                                     scores: round.rowScores(avatar: avatar),
+                                     matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)")
                             .accessibilityLabel(Text(verbatim: round.accessibilityLabel(courseName: courseName)))
                         }
                         .buttonStyle(.plain)

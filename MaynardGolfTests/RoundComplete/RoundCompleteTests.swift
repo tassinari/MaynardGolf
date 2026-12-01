@@ -87,6 +87,7 @@ struct RoundCompleteTests {
         #expect(model.content?.rows.map(\.firstName) == ["Mark", "Phil"])
         #expect(model.loadError == nil)
         #expect(model.avatar(model.content!.rows[0]) == nil)
+        #expect(model.avatar(for: model.content!.rows[0].playerID, photo: nil) == nil)
         model.appeared()
         model.appeared()
         #expect(haptics.played == [.success]) // once

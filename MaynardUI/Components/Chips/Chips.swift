@@ -153,14 +153,17 @@ public struct PlayerScoreChip: View {
     private let style: Style
     private let color: PlayerPalette
     private let photo: UIImage?
+    private let avatars: [PlayerAvatarStack.Member]
 
     /// `color` and `photo` draw the avatar on the wide styles; tiles have none.
-    public init(name: String, score: Int, style: Style = .tile, color: PlayerPalette = .moss, photo: UIImage? = nil) {
+    public init(name: String, score: Int, style: Style = .tile, color: PlayerPalette = .moss, photo: UIImage? = nil,
+                avatars: [PlayerAvatarStack.Member] = []) {
         self.name = name
         self.score = score
         self.style = style
         self.color = color
         self.photo = photo
+        self.avatars = avatars
     }
 
     public var body: some View {
@@ -185,7 +188,8 @@ public struct PlayerScoreChip: View {
 
     private var wide: some View {
         HStack(spacing: DSSpacing.sm) {
-            PlayerAvatar(name: name, color: color, photo: photo, size: .m)
+            if avatars.isEmpty { PlayerAvatar(name: name, color: color, photo: photo, size: .m) }
+            else { PlayerAvatarStack(members: avatars, size: .m) }
             Text(verbatim: name).dsFont(.bodyEmphasized).lineLimit(1).minimumScaleFactor(0.8) // DS-TY-06
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: "\(score)").dsFont(.chipScoreWide)

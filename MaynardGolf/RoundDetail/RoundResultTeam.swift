@@ -15,17 +15,12 @@ struct RoundResultTeam: View {
                     RoundResultPlayer(player: player, photo: photo(player), showsScore: team.sharedGross == nil,
                                       openPlayer: openPlayer)
                     if let total = team.sharedGross, !stacksTotal, index == 0 {
-                        Text(verbatim: total.formatted()).dsFont(.holeStat)
-                            .foregroundStyle(Color.ds.textPrimary)
-                            .frame(minHeight: 40)
-                            .accessibilityIdentifier("roundDetail.teamTotal.\(team.id)")
+                        teamTotal(total).frame(minHeight: 40)
                     }
                 }
             }
             if let total = team.sharedGross, stacksTotal {
-                Text(verbatim: total.formatted()).dsFont(.holeStat)
-                    .foregroundStyle(Color.ds.textPrimary)
-                    .accessibilityIdentifier("roundDetail.teamTotal.\(team.id)")
+                teamTotal(total)
             }
         }
         .padding(.horizontal, DSSpacing.xs)
@@ -46,6 +41,19 @@ struct RoundResultTeam: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("roundDetail.team.\(team.id)")
     }
+
+    private func teamTotal(_ total: Int) -> some View {
+        VStack(spacing: DSSpacing.xxs) {
+            Text(verbatim: total.formatted()).dsFont(.holeStat).foregroundStyle(Color.ds.textPrimary)
+                .accessibilityIdentifier("roundDetail.teamTotal.\(team.id)")
+            if let net = team.sharedNet {
+                Text("Net \(net)", comment: "Player result: the total after frozen handicap strokes.")
+                    .dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                    .accessibilityIdentifier("roundDetail.teamNet.\(team.id)")
+            }
+        }
+    }
+
 }
 
 #if DEBUG

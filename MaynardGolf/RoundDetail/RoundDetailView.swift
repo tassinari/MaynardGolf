@@ -213,6 +213,10 @@ struct RoundHeaderCard: View {
                     Text(verbatim: content.courseName).dsFont(.cardName).foregroundStyle(Color.ds.textPrimary)
                     Text(verbatim: content.metaLine).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
                     Text(verbatim: content.teeLine).dsFont(.label).foregroundStyle(Color.ds.textSecondary)
+                    if let line = content.formatLine {
+                        Text(verbatim: line).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                            .accessibilityIdentifier("roundDetail.match")
+                    }
                 }
                 Spacer(minLength: DSSpacing.s)
                 if let weather = content.weather {
@@ -254,6 +258,10 @@ func roundDetail(_ fixture: Fixture, offset: Int = 0) -> some View {
         .environment(\.dependencies, dependencies) // keeps the store alive
 }
 
+#Preview("Stroke net header") { roundDetail(.strokeNetFinished) }
+#Preview("Best ball result line") { roundDetail(.matchBestBallFinished) }
+#Preview("Scramble result line") { roundDetail(.matchScrambleFinished) }
+#Preview("Match Half header") { roundDetail(.matchHalved) }
 #Preview("One player, 9 holes, with weather") { roundDetail(.onePlayer) }
 #Preview("Two players") { roundDetail(.twoPlayers) }
 #Preview("Full history: newest (a tied round)") { roundDetail(.fullHistory) }

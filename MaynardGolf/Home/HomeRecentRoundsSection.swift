@@ -7,7 +7,7 @@ import MaynardUI
 import SwiftUI
 
 /// Home's Recent rounds (HOME-RR-01…07): completed rounds as `RoundRow`s, with one score chip per player
-/// and no winner, or the "No rounds yet" box (HOME-RR-E1).
+/// and derived match text (stroke has no winner), or the "No rounds yet" box (HOME-RR-E1).
 struct HomeRecentRoundsSection: View {
     let rounds: [RoundSummary]
     /// The course name on every row, from the course data (X-16).
@@ -37,7 +37,8 @@ struct HomeRecentRoundsSection: View {
                         if offset > 0 { DSDivider() }
                         Button { openRound(round.id) } label: {
                             RoundRow(date: round.startedAt, meta: round.meta,
-                                     scores: round.rowScores(avatar: avatar))
+                                     scores: round.rowScores(avatar: avatar),
+                                     matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)")
                             .accessibilityLabel(Text(verbatim: round.accessibilityLabel(courseName: courseName)))
                         }
                         .buttonStyle(.plain)

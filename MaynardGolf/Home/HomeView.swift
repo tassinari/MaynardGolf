@@ -167,6 +167,14 @@ private func home(_ fixture: Fixture, trashAll: Bool = false) -> some View {
         .task { await dependencies.handicaps.start(changes: dependencies.tracker.stream()) }
 }
 
+#Preview("Finished best ball") { home(.matchBestBallFinished) }
+#Preview("Finished scramble") { home(.matchScrambleFinished) }
+#Preview("Finished stroke net") { home(.strokeNetFinished) }
+#Preview("Match Half") { home(.matchHalved) }
+#Preview("Match all square") { home(.matchBestBallAllSquare) }
+#Preview("Match leader") { home(.matchSingles) }
+#Preview("Match closed, still playing") { home(.matchClosedEarly) }
+#Preview("Match Dark") { home(.matchBestBallFinished).preferredColorScheme(.dark) }
 #Preview("Fresh install") { home(.freshInstall) }
 #Preview("Only trashed rounds") { home(.onePlayer, trashAll: true) }
 #Preview("Only trashed rounds, Dark") { home(.onePlayer, trashAll: true).preferredColorScheme(.dark) }

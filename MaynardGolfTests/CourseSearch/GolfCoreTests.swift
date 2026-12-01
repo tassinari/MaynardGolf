@@ -103,6 +103,13 @@ struct GolfCoreResponseTests {
         #expect(GolfCoreResponse.match(page, for: named("Heron Bay Golf Club")) == nil)
         #expect(GolfCoreResponse.match(page, for: named("Pine Valley")) == "pine-valley-golf-club-us") // GolfCore's contains OpenGolf's
         #expect(GolfCoreResponse.match(page, for: named("---")) == nil)
+        for (picked, returned) in [("Hill Country Club", "Thornhill Country Club"), ("Brook Golf Club", "Stonebrook Golf Club"),
+                                   ("Elm", "Elmwood"), ("Pine Valley", "Pine East Valley"), ("Pine Valley", "---")] {
+            let result = GolfCoreResponse.SearchPage(courses: [.init(slug: "wrong", name: returned, miles: 2)])
+            #expect(GolfCoreResponse.match(result, for: named(picked)) == nil)
+            let reverse = GolfCoreResponse.SearchPage(courses: [.init(slug: "wrong", name: picked, miles: 2)])
+            #expect(GolfCoreResponse.match(reverse, for: named(returned)) == nil)
+        }
         let two = GolfCoreResponse.SearchPage(courses: [.init(slug: "far", name: "Pine Valley Golf Club", miles: 3.0),
                                                         .init(slug: "near", name: "Pine Valley Golf Club", miles: 0.2),
                                                         .init(slug: "unknown", name: "Pine Valley Golf Club", miles: nil)])

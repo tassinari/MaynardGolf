@@ -160,7 +160,7 @@ struct AddOutsideScoreView: View {
                 Text("Courses", comment: "Add score: the header over the course list, shown in caps.")
                     .dsFont(.caption).textCase(.uppercase).foregroundStyle(Color.ds.textSecondary)
                 Spacer()
-                Button { router.push(.findCourse) } label: {
+                Button { model.startFindCourse(); router.push(.findCourse) } label: {
                     Label { Text("Add", comment: "Add score: opens Find course.") } icon: { Image(systemName: "plus") }
                         .labelStyle(.titleAndIcon)
                 }

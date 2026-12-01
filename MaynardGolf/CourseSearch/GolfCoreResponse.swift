@@ -96,16 +96,24 @@ enum GolfCoreResponse {
     // MARK: Matching (GolfCoreMatch, CS-RT-02)
 
     /// The slug of the nearest result within `radiusMiles` whose name matches the picked course's: the same words, or
-    /// one name's words contained in the other's ("Stow Acres" and "Stow Acres Country Club"). Nil: no rating.
+    /// one name's complete word list appearing as a contiguous run in the other's ("Stow Acres" and "Stow Acres Country Club"). Nil: no rating.
     static func match(_ page: SearchPage, for course: CourseDirectoryEntry) -> String? {
-        let picked = CourseDirectory.words(course.name).joined(separator: " ")
+        let picked = CourseDirectory.words(course.name)
         let candidates: [(slug: String, miles: Double)] = page.courses.compactMap { result in
-            let name = CourseDirectory.words(result.name).joined(separator: " ")
+            let name = CourseDirectory.words(result.name)
             guard let miles = result.miles, miles <= radiusMiles, !name.isEmpty, !picked.isEmpty,
-                  name.contains(picked) || picked.contains(name) else { return nil }
+                  containsRun(picked, in: name) || containsRun(name, in: picked) else { return nil }
             return (result.slug, miles)
         }
         return candidates.min { $0.miles < $1.miles }?.slug
+    }
+
+    /// Whether a complete word list occurs contiguously, preserving word boundaries (CS-RT-02).
+    private static func containsRun(_ words: [String], in name: [String]) -> Bool {
+        guard words.count <= name.count else { return false }
+        return (0...(name.count - words.count)).contains { start in
+            name[start..<(start + words.count)].elementsEqual(words)
+        }
     }
 
     // MARK: Which tees count (CS-RT-03…05)

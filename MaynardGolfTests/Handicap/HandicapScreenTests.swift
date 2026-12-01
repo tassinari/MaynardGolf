@@ -240,16 +240,24 @@ struct HandicapScreenTests {
         model.didAppear()
         #expect(model.courseID == nil)
         let apple = try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "Blue", courseRating: 70, slope: 120)
+        model.startFindCourse()
         dependencies.courseHandoff.hand(apple.id)
         model.didAppear()
         #expect(model.selectedCourse?.name == "Apple Hill" && model.teeText == "Blue tees")
         #expect(dependencies.courseHandoff.courseID == nil) // taken
-        model.select(model.courses[0].id)
-        model.didAppear() // nothing handed: the choice stays
-        #expect(model.courseID == model.courses[0].id && model.selectedCourse?.name == "Apple Hill")
+        let other = try #require(model.courses.first { $0.id != apple.id })
+        model.select(other.id)
+        dependencies.courseHandoff.hand(apple.id) // already consumed this flow: ignore a later handoff
+        model.didAppear()
+        #expect(model.courseID == other.id)
+        model.startFindCourse() // starting a new flow clears the stale handoff
+        #expect(dependencies.courseHandoff.courseID == nil)
+        model.didAppear()
+        #expect(model.courseID == other.id)
+        model.startFindCourse()
         dependencies.courseHandoff.hand(UUID())
         model.didAppear()
-        #expect(model.courseID == model.courses[0].id)
+        #expect(model.courseID == other.id)
     }
 
     /// #309's review: a failed read when coming back keeps the handed-over course pending; the read that succeeds
@@ -260,11 +268,27 @@ struct HandicapScreenTests {
         let apple = try dependencies.outsideScores.addCourse(name: "Apple Hill", teeName: "Blue", courseRating: 70, slope: 120)
         let model = AddOutsideScoreViewModel(playerID: mark.id, players: dependencies.players, outsideScores: CoursesFailOnce(dependencies.outsideScores),
                                              clock: dependencies.clock, homeCourseName: nil, handoff: dependencies.courseHandoff)
+        model.startFindCourse()
         dependencies.courseHandoff.hand(apple.id)
         model.didAppear() // the read fails
         #expect(model.loadError != nil && model.courseID == nil && dependencies.courseHandoff.courseID == apple.id)
+        let later = AddOutsideScoreViewModel(playerID: mark.id, dependencies: dependencies)
+        later.didAppear()
+        #expect(later.courseID == nil && dependencies.courseHandoff.courseID == apple.id)
         model.loadCourses() // Try again
         #expect(model.loadError == nil && model.courseID == apple.id && dependencies.courseHandoff.courseID == nil)
+    }
+
+    /// HS-AS-04: another Add score must not inherit a handoff left by an abandoned screen.
+    @Test func anUnrequestedHandoffLeavesNothingSelected() throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let player = try #require(try dependencies.players.allPlayers().first)
+        let course = try #require(try dependencies.outsideScores.courses().first)
+        dependencies.courseHandoff.hand(course.id)
+        let model = AddOutsideScoreViewModel(playerID: player.id, dependencies: dependencies)
+        model.didAppear()
+        #expect(model.courseID == nil)
+        #expect(dependencies.courseHandoff.courseID == course.id)
     }
 
     /// HS-AS-04, DM-OC-07: a swiped course is deleted; deleting the selected one clears the selection; a course removed

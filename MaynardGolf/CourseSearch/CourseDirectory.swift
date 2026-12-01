@@ -87,12 +87,13 @@ struct CourseDirectory: Sendable {
         self.tokens = tokens.sorted { $0.word < $1.word }
     }
 
-    /// Lowercased, without diacritics ("Émerald" → "emerald").
+    /// Lowercased, without straight or curly apostrophes or diacritics ("Émerald" → "emerald").
     static func normalize(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX")).lowercased()
+            .replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "")
     }
 
-    /// The words of `text`, normalized: runs of letters and digits, so punctuation separates ("St. Andrews" → st, andrews).
+    /// The words of `text`, normalized: runs of letters and digits, with apostrophes removed and other punctuation separating ("St. Andrews" → st, andrews).
     static func words(_ text: String) -> [String] {
         normalize(text).split { !$0.isLetter && !$0.isNumber }.map(String.init)
     }

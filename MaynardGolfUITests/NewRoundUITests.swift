@@ -16,20 +16,57 @@ final class NewRoundUITests: MaynardUITestCase {
         assertExists("newRound.slot.\(slot).tee")
     }
 
-    private func handles(on side: String) -> Int {
-        element("newRound.side.\(side)").descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier ENDSWITH %@", ".handle")).count
+    private func players(on side: String) -> Int {
+        elements(prefix: "newRound.side.\(side).player.").count
     }
 
-    /// A lower-half drop can move the first player directly into the final stroke position (#350).
-    func testStrokeDragFromFirstToLastSlot() {
+    private func dragHandle(_ source: Int, to destination: Int) {
+        let start = element("newRound.slot.\(source)").coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5))
+        let end = element("newRound.slot.\(destination)").coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: source > destination ? 0.15 : 0.85))
+        start.press(forDuration: 0.3, thenDragTo: end)
+    }
+
+    /// DS-NV-04: the table extends under both bars while its insets keep controls reachable.
+    func testTableScrollsUnderBarsAndReachesBothEnds() {
+        open()
+        let table = app.tables["newRound.players.table"]
+        let cancel = element("newRound.cancel")
+        let teeOff = element("newRound.teeOff")
+        XCTAssertLessThan(table.frame.minY, cancel.frame.minY)
+        XCTAssertGreaterThan(table.frame.maxY, teeOff.frame.maxY)
+        XCTAssertGreaterThanOrEqual(element("newRound.format.stroke").frame.minY, cancel.frame.maxY)
+        for slot in 0..<4 { fill(slot) }
+        table.swipeUp()
+        let toggle = reveal("newRound.handicap.toggle")
+        XCTAssertTrue(toggle.isHittable)
+        XCTAssertLessThanOrEqual(toggle.frame.maxY, teeOff.frame.minY)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "New round bottom inset and CTA fade"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        table.swipeDown()
+        XCTAssertTrue(element("newRound.format.stroke").isHittable)
+        XCTAssertTrue(element("newRound.slot.0.tee").isHittable)
+    }
+
+    func testStrokeNativeReorderInBothDirections() {
         open()
         for slot in 0..<4 { fill(slot) }
+        XCTAssertTrue(app.tables["newRound.players.table"].exists)
         let firstTeeLabel = element("newRound.slot.0.tee").label
-        let target = element("newRound.slot.3").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
-        element("newRound.slot.0.handle").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            .press(forDuration: 0.8, thenDragTo: target)
+        tap("newRound.reorder")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Native player reorder controls"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        dragHandle(0, to: 3)
         XCTAssertEqual(element("newRound.slot.3.tee").label, firstTeeLabel)
+        dragHandle(3, to: 0)
+        XCTAssertEqual(element("newRound.slot.0.tee").label, firstTeeLabel)
+        tap("newRound.reorder")
+        tap("newRound.slot.0.tee")
+        tap("newRound.slot.0.tee.blue")
+        XCTAssertTrue(element("newRound.slot.0.tee").label.contains("Blue"))
     }
 
     func testMatchDragAndRefusedEmptySide() {
@@ -37,15 +74,46 @@ final class NewRoundUITests: MaynardUITestCase {
         for slot in 0..<4 { fill(slot) }
         tap("newRound.format.match")
         assertExists("newRound.vs")
-        assertExists("newRound.teamFormat.scramble")
-        XCTAssertEqual(handles(on: "a"), 2)
-        XCTAssertEqual(handles(on: "b"), 2)
-        element("newRound.slot.0.handle").press(forDuration: 0.8, thenDragTo: element("newRound.slot.3.handle"))
-        XCTAssertEqual(handles(on: "a"), 1)
-        XCTAssertEqual(handles(on: "b"), 3)
-        element("newRound.slot.0.handle").press(forDuration: 0.8, thenDragTo: element("newRound.slot.2.handle"))
-        XCTAssertEqual(handles(on: "a"), 1)
-        XCTAssertEqual(handles(on: "b"), 3)
+        XCTAssertEqual(players(on: "a"), 2)
+        XCTAssertEqual(players(on: "b"), 2)
+        tap("newRound.reorder")
+        dragHandle(0, to: 3)
+        // The authoritative rows refresh after UIKit finishes settling the drop.
+        waitForCount("newRound.side.a.player.", 1)
+        waitForCount("newRound.side.b.player.", 3)
+        dragHandle(0, to: 2)
+        XCTAssertEqual(players(on: "a"), 1)
+        XCTAssertEqual(players(on: "b"), 3)
+    }
+
+    func testNativeLongPressMoveAndCancelledDrag() {
+        open()
+        fill(0)
+        fill(1)
+        let first = element("newRound.slot.0.tee").label
+        let second = element("newRound.slot.1.tee").label
+        let source = element("newRound.slot.0").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        let outsideTable = element("newRound.players.table").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: -20))
+        source.press(forDuration: 0.8, thenDragTo: outsideTable)
+        XCTAssertEqual(element("newRound.slot.0.tee").label, first)
+        XCTAssertEqual(element("newRound.slot.1.tee").label, second)
+        source.press(forDuration: 0.8, thenDragTo: element("newRound.slot.1").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.9)))
+        XCTAssertEqual(element("newRound.slot.1.tee").label, first)
+        XCTAssertEqual(element("newRound.slot.0.tee").label, second)
+    }
+
+    func testNativeSwipeRemovalLeavesFillableSlot() {
+        open()
+        fill(0)
+        fill(1)
+        element("newRound.slot.0").swipeLeft()
+        // UIKit owns the contextual action button. Tap its trailing position relative to
+        // the identified row, without depending on the system button's localized title.
+        element("newRound.slot.0").coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        assertMissing("newRound.slot.0.tee")
+        assertExists("newRound.slot.1.tee")
+        fill(0)
     }
 
     func testMatchOwnTeeAndTeeOff() {
@@ -57,7 +125,8 @@ final class NewRoundUITests: MaynardUITestCase {
         tap("newRound.format.match")
         tap("newRound.teamFormat.scramble")
         tap("newRound.teeOff")
-        assertExists("hole.leaderboard")
+        assertExists("leaderboard.side.a")
+        assertExists("leaderboard.side.b")
     }
 
     func testMarqueeDefaultAndSinglesTeamVisibility() {
@@ -118,7 +187,10 @@ final class NewRoundHandicapUITests: MaynardUITestCase {
     func testTheSwitchShowsAndHidesTheTable() {
         openWithTwoPlayers()
         setHandicaps(on: true)
-        assertExists("newRound.handicap.allowance")
+        let allowance = reveal("newRound.handicap.allowance")
+        allowance.adjust(toNormalizedSliderPosition: 0.5)
+        let percent = Int((allowance.value as? String ?? "").filter(\.isNumber))
+        XCTAssertTrue((40...60).contains(percent ?? -1), "the native slider should keep tracking through value updates")
         XCTAssertTrue(firstStrokes.waitForExistence(timeout: timeout))
         setHandicaps(on: false)
         assertMissing("newRound.handicap.allowance")

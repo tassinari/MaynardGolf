@@ -23,42 +23,8 @@ struct NewRoundView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DSSpacing.xxxl) {
-                    if let error = model.loadError {
-                        HStack {
-                            Text(verbatim: error).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
-                                .accessibilityIdentifier("newRound.error")
-                            Button(action: model.load) { Text("Try again") }
-                                .buttonStyle(.dsTextLink).accessibilityIdentifier("newRound.error.retry")
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: DSSpacing.m) {
-                        SectionHeader(Text("Format"))
-                        DSSegmented(Text("Format"), selection: $model.format,
-                                    options: [(.stroke, Text("Stroke")), (.match, Text("Match"))],
-                                    identifier: "newRound.format", optionIdentifiers: ["newRound.format.stroke", "newRound.format.match"])
-                    }
-                    NewRoundSlotsView(model: model) { path.append($0) }
-                    if model.showsTeamFormat {
-                        VStack(alignment: .leading, spacing: DSSpacing.m) {
-                            SectionHeader(Text("Team format"))
-                            DSSegmented(Text("Team format"), selection: $model.teamFormat,
-                                        options: [(.bestBall, Text("Best ball")), (.scramble, Text("Scramble"))],
-                                        identifier: "newRound.teamFormat",
-                                        optionIdentifiers: ["newRound.teamFormat.bestBall", "newRound.teamFormat.scramble"])
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: DSSpacing.m) {
-                        SectionHeader(Text("Holes"))
-                        DSSegmented(Text("Holes to play"), selection: $model.holeCount,
-                                    options: [(.nine, Text("9 holes")), (.eighteen, Text("18 holes"))], identifier: "newRound.holes")
-                    }
-                    NewRoundHandicapView(model: model) { showsOverride = true }
-                }
-                .disabled(model.isTeeingOff)
-                .padding(.horizontal, DSSpacing.gutter).padding(.vertical, DSSpacing.l)
-            }
+            NewRoundSlotsView(model: model, pick: { path.append($0) }, override: { showsOverride = true })
+            .ignoresSafeArea(.container, edges: .vertical)
             .background(Color.ds.background.ignoresSafeArea())
             .dsNavigationBar(Text("New round")) {
                 Button { router.dismissSheet() } label: { Text("Cancel") }

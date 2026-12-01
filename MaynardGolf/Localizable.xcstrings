@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Reorder" : {
+      "comment" : "New round: show the system player reorder handles. Done leaves reorder mode.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorder"
+          }
+        }
+      }
+    },
     "AS" : {
       "comment" : "Match tag: all square.",
       "localizations" : {
@@ -1663,18 +1674,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VS"
-          }
-        }
-      }
-    },
-    "Drag to reorder" : {
-      "comment" : "New round setup (#326).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drag to reorder"
           }
         }
       }

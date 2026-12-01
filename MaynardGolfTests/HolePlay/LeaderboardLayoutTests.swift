@@ -13,6 +13,15 @@ import Testing
 struct LeaderboardLayoutTests {
     private let mark = UUID(), phil = UUID()
 
+    /// #373: preserve inline at 375 pt, but stack at 320 pt, allowing only the result to scale.
+    @Test(arguments: [23.0, 35.0, 40.0, 50.0, 56.0])
+    func singlesInlineFit(statusWidth: Double) {
+        let fixed = ScoreBoardState.AvatarSpot.twoCard.diameter + HoleScoreChip.Size.card.side + 4 * DSSpacing.sm
+        let minimum = SinglesMatchPairLayout.minimumWidth(idealCardWidth: fixed + statusWidth)
+        #expect(minimum > 320 - 2 * DSSpacing.m - 2 * DSSpacing.sm)
+        #expect(minimum <= 375 - 2 * DSSpacing.m - 2 * DSSpacing.sm)
+    }
+
     /// HP-LB-01…04: the layout follows the player count only.
     @Test(arguments: [(0, LeaderboardLayout.one), (1, .one), (2, .two), (3, .grid), (4, .grid), (5, .grid)])
     func layoutByPlayerCount(count: Int, layout: LeaderboardLayout) {

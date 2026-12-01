@@ -258,6 +258,9 @@ private func matchBoardPreview(_ fixture: Fixture, players: Bool = false, scored
     return ScoreBoardPreview(model: model)
 }
 #Preview("Match singles, up") { matchBoardPreview(.matchSingles) }
+#Preview("Match singles, 10 & 8 at 320 pt") {
+    matchBoardPreview(.matchSingles, maximumResult: true).frame(width: 320)
+}
 #Preview("Match singles, 10 & 8 at 375 pt") {
     matchBoardPreview(.matchSingles, maximumResult: true).frame(width: 375)
 }

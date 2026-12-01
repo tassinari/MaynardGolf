@@ -11,9 +11,16 @@ struct MatchLeaderboardPage: View {
             if model.leaderboardLayout == .matchPlayers {
                 BestBallLeaderboard(model: model, isShown: isShown)
             } else if model.leaderboardLayout == .matchSingles {
-                HStack(spacing: DSSpacing.s) {
-                    ForEach(model.cards) { card in
-                        SinglesMatchCard(model: model, card: card, isShown: isShown)
+                ViewThatFits(in: .horizontal) {
+                    SinglesMatchPairLayout {
+                        ForEach(model.cards) { card in
+                            SinglesMatchCard(model: model, card: card, isShown: isShown)
+                        }
+                    }
+                    HStack(spacing: DSSpacing.s) {
+                        ForEach(model.cards) { card in
+                            SinglesMatchCard(model: model, card: card, isShown: isShown, stacksStatus: true)
+                        }
                     }
                 }
             } else {

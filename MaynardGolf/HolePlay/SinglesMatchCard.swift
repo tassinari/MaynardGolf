@@ -6,9 +6,9 @@ struct SinglesMatchCard: View {
     let model: HolePlayViewModel
     let card: HolePlayViewModel.Card
     let isShown: Bool
+    var stacksStatus = false
 
     var body: some View {
-        let tag = model.matchTag(for: card)
         Button { model.tap(card: card.id) } label: {
             HStack(spacing: DSSpacing.sm) {
                 VStack(spacing: DSSpacing.xxs) {
@@ -19,16 +19,16 @@ struct SinglesMatchCard: View {
                         .frame(maxWidth: ScoreBoardState.AvatarSpot.twoCard.diameter)
                 }
                 .foregroundStyle(Color.ds.onImagery)
-                // Give the result the remaining column width; even "10 & 8" must fit at 375 pt.
-                Text(verbatim: tag ?? "")
-                    .dsFont(.bodyEmphasized).dsNumeric()
-                    .foregroundStyle(Color.ds.onImageryMatchStatus)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.65)
-                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-                    .accessibilityIdentifier(isShown && tag != nil ? "leaderboard.matchTag.\(card.side ?? 0)" : "")
-                HoleScoreChip(score: model.score(card))
-                    .accessibilityIdentifier(isShown ? "leaderboard.holeScore.\(card.id)" : "")
+                if stacksStatus {
+                    VStack(spacing: DSSpacing.xxs) {
+                        status
+                        score
+                    }
+                    .frame(maxWidth: .infinity)
+                } else {
+                    status
+                    score
+                }
             }
             .padding(DSSpacing.sm)
             .frame(maxWidth: .infinity)
@@ -41,4 +41,22 @@ struct SinglesMatchCard: View {
         .accessibilityIdentifier(isShown ? "hole.leaderboard.\(card.id)" : "")
         .accessibilityHidden(!isShown)
     }
+
+    private var status: some View {
+        let tag = model.matchTag(for: card)
+        // A blank line keeps the trailing score chips aligned when only one player has a result.
+        return Text(verbatim: tag ?? " ")
+            .dsFont(.bodyEmphasized).dsNumeric()
+            .foregroundStyle(Color.ds.onImageryMatchStatus)
+            .lineLimit(1)
+            .minimumScaleFactor(SinglesMatchPairLayout.minimumStatusScale)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: stacksStatus ? .center : .leading)
+            .accessibilityIdentifier(isShown && tag != nil ? "leaderboard.matchTag.\(card.side ?? 0)" : "")
+    }
+
+    private var score: some View {
+        HoleScoreChip(score: model.score(card))
+            .accessibilityIdentifier(isShown ? "leaderboard.holeScore.\(card.id)" : "")
+    }
+
 }

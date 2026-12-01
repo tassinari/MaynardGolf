@@ -8,6 +8,7 @@ struct SinglesMatchCard: View {
     let isShown: Bool
 
     var body: some View {
+        let tag = model.matchTag(for: card)
         Button { model.tap(card: card.id) } label: {
             HStack(spacing: DSSpacing.sm) {
                 VStack(spacing: DSSpacing.xxs) {
@@ -18,17 +19,14 @@ struct SinglesMatchCard: View {
                         .frame(maxWidth: ScoreBoardState.AvatarSpot.twoCard.diameter)
                 }
                 .foregroundStyle(Color.ds.onImagery)
-                HStack(spacing: 0) {
-                    if let tag = model.matchTag(for: card) {
-                        Text(verbatim: tag)
-                            .dsFont(.bodyEmphasized).dsNumeric()
-                            .foregroundStyle(Color.ds.onImageryMatchStatus)
-                            .fixedSize()
-                            .accessibilityIdentifier(isShown ? "leaderboard.matchTag.\(card.side ?? 0)" : "")
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // Give the result the remaining column width; even "10 & 8" must fit at 375 pt.
+                Text(verbatim: tag ?? "")
+                    .dsFont(.bodyEmphasized).dsNumeric()
+                    .foregroundStyle(Color.ds.onImageryMatchStatus)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier(isShown && tag != nil ? "leaderboard.matchTag.\(card.side ?? 0)" : "")
                 HoleScoreChip(score: model.score(card))
                     .accessibilityIdentifier(isShown ? "leaderboard.holeScore.\(card.id)" : "")
             }

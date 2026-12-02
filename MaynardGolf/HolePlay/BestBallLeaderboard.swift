@@ -15,9 +15,11 @@ struct BestBallLeaderboard: View {
                         HStack(alignment: .top, spacing: DSSpacing.xs) {
                             ForEach(model.cards(onSide: side)) { card in
                                 VStack(spacing: DSSpacing.xxs) {
-                                    Text(verbatim: card.firstName)
-                                        .dsFont(.caption).fontWeight(.semibold).lineLimit(1)
-                                    HoleScoreChip(score: model.score(card), size: .grid, handicapStrokes: model.handicapDotCount(for: card))
+                                    HandicapName(strokes: model.handicapDotCount(for: card)) {
+                                        Text(verbatim: card.firstName)
+                                            .dsFont(.caption).fontWeight(.semibold).lineLimit(1)
+                                    }
+                                    HoleScoreChip(score: model.score(card), size: .grid)
                                 }
                                 .frame(maxWidth: .infinity)
                                 .accessibilityElement(children: .ignore)

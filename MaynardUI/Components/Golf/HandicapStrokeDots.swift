@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One dot per received stroke, shared by score chips and entry headers (DS-GF-09, HP-ES-HC-01; #384).
+/// One dot per received stroke, shared by score-board names and entry headers (DS-GF-09, HP-ES-HC-01; #384).
 /// Callers supply frozen per-hole allocations and own the surrounding score's spoken label.
 public struct HandicapStrokeDots: View {
     private let count: Int

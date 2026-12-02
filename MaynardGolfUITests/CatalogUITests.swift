@@ -126,36 +126,6 @@ final class CatalogUITests: MaynardUITestCase {
         assertExists("hole.yardage.toPin")
     }
 
-    /// DS-GF-09 (#386): mixed allocations keep saved and unscored score squares aligned at all three sizes.
-    func testHandicapScoreChipsKeepTheirSquareLayout() {
-        openCatalog(at: .golf)
-        for side in [36, 30, 44] {
-            let receiving = reveal("catalog.golf.receiving.\(side)")
-            let zero = element("catalog.golf.zero.\(side)")
-            let unscored = element("catalog.golf.unscored.\(side)")
-            XCTAssertTrue(zero.exists && unscored.exists)
-            XCTAssertEqual(receiving.frame.height, CGFloat(side), accuracy: 1)
-            XCTAssertEqual(unscored.frame.height, CGFloat(side), accuracy: 1)
-            XCTAssertEqual(receiving.frame.minY, zero.frame.minY, accuracy: 1)
-            XCTAssertEqual(unscored.frame.minY, zero.frame.minY, accuracy: 1)
-            // Geometry alone can pass with dots inside the square: check the actual rendered dot below it.
-            let image = app.screenshot().image
-            let point = CGPoint(x: unscored.frame.midX, y: unscored.frame.maxY + 5.5)
-            let x = Int(point.x * image.scale), y = Int(point.y * image.scale)
-            var pixel = [UInt8](repeating: 0, count: 4)
-            guard let cg = image.cgImage,
-                  let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            else { return XCTFail("Could not sample the rendered stroke dot") }
-            context.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
-            XCTAssertTrue(pixel[0] > 230 && pixel[1] > 230 && pixel[2] > 230, "Stroke dot must sit 3 pt below the square")
-        }
-        let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "Mixed received strokes — all score-chip sizes"
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
     func testTypeStylesAreShown() {
         openCatalog()
         tap("catalog.type.display")

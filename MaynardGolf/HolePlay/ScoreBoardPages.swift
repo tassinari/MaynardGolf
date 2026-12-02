@@ -180,7 +180,11 @@ struct PlayersPage: View {
             HStack(spacing: DSSpacing.m) {
                 BoardAvatar(model: model, card: card, spot: .row)
                 VStack(alignment: .leading, spacing: 2) {
-                    BoardName(name: card.firstName, spot: .row)
+                    HandicapName(strokes: model.handicapDotCount(for: card),
+                                 nameIdentifier: isShown ? "players.name.\(card.id)" : "",
+                                 dotsIdentifier: isShown ? "players.strokeDots.\(card.id)" : "") {
+                        BoardName(name: card.firstName, spot: .row)
+                    }
                     if model.showToPar {
                         ToParText(value: model.total(card), surface: .imagery, style: .bodyEmphasized)
                     } else {
@@ -192,7 +196,7 @@ struct PlayersPage: View {
                     MatchTag(text: tag, side: card.side, isShown: isShown)
                 }
                 // The bottom card's chip at 44 pt: the score, or a dashed "+" (HP-PS-03, 04), on the panel's glass.
-                HoleScoreChip(score: model.score(card), size: .players, handicapStrokes: model.handicapDotCount(for: card))
+                HoleScoreChip(score: model.score(card), size: .players)
             }
             .frame(minHeight: 72)
             .contentShape(Rectangle())

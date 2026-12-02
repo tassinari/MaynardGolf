@@ -35,14 +35,17 @@ struct MatchLeaderboardPage: View {
         Button { model.tap(card: card.id) } label: {
             HStack(spacing: DSSpacing.m) {
                 VStack(alignment: .leading, spacing: DSSpacing.xxs) {
-                    ForEach(card.members) { member in
-                        Text(verbatim: member.firstName).dsFont(.bodyEmphasized).lineLimit(1)
+                    ForEach(Array(card.members.enumerated()), id: \.element.id) { index, member in
+                        // A scramble receives strokes once per team card, beside its first name.
+                        HandicapName(strokes: index == 0 ? model.handicapDotCount(for: card) : 0) {
+                            Text(verbatim: member.firstName).dsFont(.bodyEmphasized).lineLimit(1)
+                        }
                     }
                     LeaderboardTotalText(total: model.leaderboardTotal(card), style: .bodyEmphasized)
                 }
                 Spacer(minLength: DSSpacing.s)
                 if let tag = model.matchTag(for: card) { MatchTag(text: tag, side: card.side, isShown: isShown) }
-                HoleScoreChip(score: model.score(card), handicapStrokes: model.handicapDotCount(for: card))
+                HoleScoreChip(score: model.score(card))
             }
             .foregroundStyle(Color.ds.onImagery).padding(DSSpacing.sm).frame(maxWidth: .infinity, minHeight: 56)
             .background(RoundedRectangle(cornerRadius: DSRadius.card).fill(Color.ds.onImagery.opacity(0.08)))

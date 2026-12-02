@@ -13,10 +13,11 @@ struct SinglesMatchCard: View {
             HStack(spacing: DSSpacing.sm) {
                 VStack(spacing: DSSpacing.xxs) {
                     BoardAvatar(model: model, card: card, spot: .twoCard)
-                    Text(verbatim: card.firstName)
-                        .dsFont(.caption).fontWeight(.semibold)
-                        .lineLimit(1).truncationMode(.tail)
-                        .frame(maxWidth: ScoreBoardState.AvatarSpot.twoCard.diameter)
+                    HandicapName(strokes: model.handicapDotCount(for: card)) {
+                        Text(verbatim: card.firstName)
+                            .dsFont(.caption).fontWeight(.semibold).lineLimit(1).truncationMode(.tail)
+                            .frame(maxWidth: ScoreBoardState.AvatarSpot.twoCard.diameter)
+                    }
                 }
                 .foregroundStyle(Color.ds.onImagery)
                 if stacksStatus {
@@ -55,7 +56,7 @@ struct SinglesMatchCard: View {
     }
 
     private var score: some View {
-        HoleScoreChip(score: model.score(card), handicapStrokes: model.handicapDotCount(for: card))
+        HoleScoreChip(score: model.score(card))
             .accessibilityIdentifier(isShown ? "leaderboard.holeScore.\(card.id)" : "")
     }
 

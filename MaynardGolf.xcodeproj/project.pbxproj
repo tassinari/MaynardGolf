@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F38400000000000000000011 /* HandicapName.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38400000000000000000012 /* HandicapName.swift */; };
 		F38500000000000000000001 /* RoundMatchSidesLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38500000000000000000002 /* RoundMatchSidesLayout.swift */; };
 		F37600000000000000000003 /* RoundMatchSideChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37600000000000000000004 /* RoundMatchSideChips.swift */; };
 		F37600000000000000000001 /* RoundMatchChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37600000000000000000002 /* RoundMatchChips.swift */; };
@@ -426,6 +427,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F38400000000000000000012 /* HandicapName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandicapName.swift; sourceTree = "<group>"; };
 		F38500000000000000000002 /* RoundMatchSidesLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSidesLayout.swift; sourceTree = "<group>"; };
 		F37600000000000000000004 /* RoundMatchSideChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSideChips.swift; sourceTree = "<group>"; };
 		F37600000000000000000002 /* RoundMatchChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchChips.swift; sourceTree = "<group>"; };
@@ -1468,6 +1470,7 @@
 				980D937EAD6E3E0DE18E8593 /* HolePlayViewModel.swift */,
 				391FA216463E86D919B153D4 /* TeamEntryAvatars.swift */,
 				FB7BAF1E9091F45D36FD1886 /* EntryScoreHeader.swift */,
+				F38400000000000000000012 /* HandicapName.swift */,
 				74CD10C4F1CFAEC702A559F1 /* ScoreEntryHandicap.swift */,
 				23E247F2007B4311C0BACBEE /* MatchLeaderboardPage.swift */,
 				A37100000000000000000002 /* SinglesMatchCard.swift */,
@@ -2374,6 +2377,7 @@
 				8985E9D6C3468791AC107DF9 /* HolePlayViewModel.swift in Sources */,
 				FD74EB97BFCCAD24041265BE /* TeamEntryAvatars.swift in Sources */,
 				D5886035ED6AACDA932D4449 /* EntryScoreHeader.swift in Sources */,
+				F38400000000000000000011 /* HandicapName.swift in Sources */,
 				E369E8D2A68E0D7505C12185 /* ScoreEntryHandicap.swift in Sources */,
 				D6D1FD84B8D4EC555934453D /* MatchLeaderboardPage.swift in Sources */,
 				A37100000000000000000001 /* SinglesMatchCard.swift in Sources */,

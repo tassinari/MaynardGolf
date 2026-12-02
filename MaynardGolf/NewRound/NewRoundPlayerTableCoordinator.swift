@@ -47,11 +47,12 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
             let model = parent.model, isDragging = parent.$isDragging
             // Reorder mode comes from the cell's own configuration state, which UIKit updates and redraws whenever
             // edit mode changes. A captured SwiftUI binding updated the row's accessibility tree on Done but left its
-            // pixels stale until the cell was touched (NR-TEE-03).
+            // pixels stale until the cell was touched (NR-TEE-03). A swiped row is editing too while Remove shows,
+            // but swipe isn't Reorder, so it keeps its tees.
             cell.configurationUpdateHandler = { cell, state in
                 cell.contentConfiguration = UIHostingConfiguration {
                     NewRoundSlotRow(model: model, card: player, index: index,
-                                    isReordering: state.isEditing, isDragging: isDragging)
+                                    isReordering: state.isEditing && !state.isSwiped, isDragging: isDragging)
                         .accessibilityIdentifier(player.side.map { "newRound.side.\($0 == 0 ? "a" : "b").player.\(player.id)" } ?? "newRound.player.\(player.id)")
                 }.margins(.horizontal, DSSpacing.ml).margins(.vertical, 0)
             }

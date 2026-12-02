@@ -51,7 +51,8 @@ struct PlayerCardRoundsSection: View {
                             RoundRow(date: round.startedAt, meta: round.meta,
                                      scores: round.rowScores(avatar: avatar),
                                      matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)",
-                                     matchSides: round.rowMatchSides(avatar: avatar))
+                                     matchSides: round.rowMatchSides(avatar: avatar),
+                                     resultIdentifier: { "roundRow.result.\($0).\(round.id)" })
                             .accessibilityLabel(Text(verbatim: round.accessibilityLabel(courseName: courseName)))
                         }
                         .buttonStyle(.plain)

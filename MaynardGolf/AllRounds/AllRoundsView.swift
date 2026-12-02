@@ -138,7 +138,8 @@ struct AllRoundsView: View {
                  scores: round.rowScores(avatar: model.avatar(for:photo:)),
                  isInProgress: !round.isComplete, showsChevron: !model.isTrash,
                  matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)",
-                                     matchSides: round.rowMatchSides(avatar: model.avatar(for:photo:)))
+                 matchSides: round.rowMatchSides(avatar: model.avatar(for:photo:)),
+                 resultIdentifier: { "roundRow.result.\($0).\(round.id)" })
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(verbatim: round.accessibilityLabel(courseName: model.courseName(for: round.id))))
     }

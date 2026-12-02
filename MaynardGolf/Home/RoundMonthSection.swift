@@ -46,15 +46,20 @@ enum RoundMonthGrouping {
 }
 
 extension RoundSummary {
-    /// Match rows preserve sides and member order; scramble still draws one authoritative score per side.
+    /// Match rows preserve sides and member order; scramble still draws one authoritative score per side (HOME-RR-04).
+    /// Only best ball outlines its sides, as on the All rounds artboard; singles and scramble keep the plain wide pair.
+    /// A live match with no leader has no side result, so every side gets "All square" and the row shows it once,
+    /// shared, instead of no status at all.
     func rowMatchSides(avatar: (UUID, Data?) -> UIImage?) -> [RoundRow.MatchSide] {
         guard matchLine != nil else { return [] }
         let scores = rowScores(avatar: avatar)
+        let bestBall = !usesTeamCards && sides.contains { $0.members.count > 1 }
+        let level = sides.allSatisfy { $0.result == nil } ? MatchFormatter.sharedTag(.allSquare) : nil
         return sides.map { side in
             let ids = Set(side.members.map(\.playerID))
             return RoundRow.MatchSide(id: side.id,
                                       scores: scores.filter { usesTeamCards ? $0.id == side.cardID : ids.contains($0.id) },
-                                      result: side.result)
+                                      result: side.result ?? level, isOutlined: bestBall)
         }
     }
 

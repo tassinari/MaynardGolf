@@ -215,11 +215,14 @@ public struct RoundRow: View {
         public let id: Int
         public let scores: [Score]
         public let result: String?
+        /// Best-ball sides are outlined; singles and scramble sides are plain wide chips (#376).
+        public let isOutlined: Bool
 
-        public init(id: Int, scores: [Score], result: String?) {
+        public init(id: Int, scores: [Score], result: String?, isOutlined: Bool = false) {
             self.id = id
             self.scores = scores
             self.result = result
+            self.isOutlined = isOutlined
         }
     }
 
@@ -229,14 +232,17 @@ public struct RoundRow: View {
     private let scores: [Score]
     private let matchLine: String?
     private let matchIdentifier: String
+    private let resultIdentifier: (String) -> String
     private let isInProgress: Bool
     private let showsChevron: Bool
     @ScaledMetric(relativeTo: .body) private var chevronSize: CGFloat = 14
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(date: Date, meta: String, scores: [Score], isInProgress: Bool = false, showsChevron: Bool = true,
-                matchLine: String? = nil, matchIdentifier: String = "", matchSides: [MatchSide] = []) {
+                matchLine: String? = nil, matchIdentifier: String = "", matchSides: [MatchSide] = [],
+                resultIdentifier: @escaping (String) -> String = { _ in "" }) {
         self.matchSides = matchSides
+        self.resultIdentifier = resultIdentifier
         self.date = date
         self.meta = meta
         self.scores = scores
@@ -265,7 +271,8 @@ public struct RoundRow: View {
                 if matchSides.isEmpty {
                     chipRow(Self.ordered(scores))
                 } else {
-                    RoundMatchChips(sides: matchSides, usesTiles: scores.count > 2)
+                    RoundMatchChips(sides: matchSides, usesTiles: ChipLayout.forPlayers(scores.count) == .tiles,
+                                    resultIdentifier: resultIdentifier)
                 }
             }
             if showsChevron {

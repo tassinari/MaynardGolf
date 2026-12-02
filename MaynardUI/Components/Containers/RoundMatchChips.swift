@@ -1,12 +1,16 @@
 import SwiftUI
 
-/// Side outlines and winning/leading result chips from the All rounds artboard (#376).
+/// Match sides and their result chips from the All rounds artboard (DS-CN-04, #376): a chip under the
+/// leading/winning side, or one shared chip centered under both when every side has the same result (a live
+/// "All square" or a final tie). With a single surviving side its own chip shows the result.
 struct RoundMatchChips: View {
     let sides: [RoundRow.MatchSide]
     let usesTiles: Bool
+    /// The identifier for a side's result chip (`"a"`, `"b"`) or the shared one (`"shared"`).
+    let resultIdentifier: (String) -> String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// Tied sides share a single chip instead of repeating the same result under each outline.
+    /// The result every side shares, when there are two or more sides and they agree.
     private var sharedResult: String? {
         guard sides.count > 1, let result = sides.first?.result,
               sides.allSatisfy({ $0.result == result }) else { return nil }
@@ -24,18 +28,15 @@ struct RoundMatchChips: View {
                 }
             }
             if let sharedResult {
-                Text(verbatim: sharedResult).dsFont(.caption).fontWeight(.semibold)
-                    .foregroundStyle(Color.ds.matchStatusText)
-                    .padding(.horizontal, DSSpacing.s)
-                    .background(Capsule().fill(Color.ds.matchStatusBackground))
-                    .padding(.top, -2)
+                RoundMatchResultChip(text: sharedResult, identifier: resultIdentifier("shared"))
             }
         }
     }
 
     private var groups: some View {
         ForEach(sides) { side in
-            RoundMatchSideChips(side: side, usesTiles: usesTiles, showsResult: sharedResult == nil)
+            RoundMatchSideChips(side: side, usesTiles: usesTiles, showsResult: sharedResult == nil,
+                                resultIdentifier: resultIdentifier(side.id == 0 ? "a" : "b"))
         }
     }
 }

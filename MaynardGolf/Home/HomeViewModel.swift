@@ -11,7 +11,7 @@ import OSLog
 
 /// Home's state (HOME-VM-01…05): whether rounds are in progress, how the Players section is laid out (by
 /// the marquee selection, then player count) and the recent rounds. It refreshes on every store change through the
-/// repositories' change stream (HOME-VM-02); handicaps and their charts are read from `HandicapManager`
+/// repositories' change stream (HOME-VM-02); handicaps are read from `HandicapManager`
 /// when drawn, so they follow it by observation (HC-MG-03).
 @MainActor
 @Observable
@@ -31,7 +31,7 @@ final class HomeViewModel {
     /// The Players section, chosen by marquee selection first, then player count (01-home §1).
     enum PlayersLayout: Equatable {
         case empty
-        /// One summary card, with the handicap chart (§4.2).
+        /// One summary card, without a handicap chart (§4.2).
         case one(PlayerStats)
         /// Two summary cards, without the chart (§4.3).
         case two(PlayerStats, PlayerStats)
@@ -67,10 +67,6 @@ final class HomeViewModel {
 
     /// Avatars decoded once each (#155's review).
     @ObservationIgnored private let avatars = AvatarCache()
-    /// Charts by player with the manager's `revision` they were built at, so a redraw doesn't run the
-    /// 12-month calculation again.
-    @ObservationIgnored private var charts: [UUID: (revision: Int, chart: HandicapChart?)] = [:]
-
     @ObservationIgnored private let players: PlayerRepository
     @ObservationIgnored private let rounds: RoundRepository
     @ObservationIgnored private let settings: SettingsStore
@@ -101,24 +97,14 @@ final class HomeViewModel {
     /// A player's handicap from the manager (the only source, HC-MG-01).
     func handicap(for playerID: UUID) -> PlayerHandicap { handicaps.handicap(for: playerID) }
 
-    /// The One player / Marquee card's 12-month chart, or nil with fewer than 2 points (HOME-PC-06…08). Built once
-    /// per manager `revision`; reading the revision keeps the card following the manager by observation.
-    func chart(for playerID: UUID) -> HandicapChart? {
-        let revision = handicaps.revision
-        if let cached = charts[playerID], cached.revision == revision { return cached.chart }
-        let chart = PlayerSummaryBuilder.chart(handicaps.series(for: playerID, months: 12))
-        charts[playerID] = (revision, chart)
-        return chart
-    }
-
     /// A player's photo for an avatar, decoded once (`AvatarCache`); nil shows the initial.
     func avatar(for playerID: UUID, photo: Data?) -> UIImage? {
         avatars.image(for: playerID, photo: photo)
     }
 
-    /// What VoiceOver reads for a summary card (HOME-PC-04), with the chart's summary when it shows.
-    func accessibilitySummary(for stats: PlayerStats, chart: HandicapChart?) -> String {
-        PlayerSummaryBuilder.accessibilitySummary(stats, handicap: handicap(for: stats.id), chart: chart)
+    /// What VoiceOver reads for a summary card (HOME-PC-04), without a chart summary (#370).
+    func accessibilitySummary(for stats: PlayerStats) -> String {
+        PlayerSummaryBuilder.accessibilitySummary(stats, handicap: handicap(for: stats.id), chart: nil)
     }
 
     /// Deletes a round in progress after the user confirmed Discard round (HOME-IPR-08). Home redraws

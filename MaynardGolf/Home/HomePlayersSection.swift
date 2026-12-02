@@ -7,7 +7,7 @@ import MaynardUI
 import SwiftUI
 
 /// Home's Players section (01-home §4), laid out by marquee selection, then player count: the empty state (§4.1), one
-/// summary card with the chart (§4.2), two cards without it (§4.3) or up to 4 rows (§4).
+/// summary card (§4.2), two summary cards (§4.3) or up to 4 rows (§4).
 struct HomePlayersSection: View {
     let model: HomeViewModel
     let openPlayer: (UUID) -> Void
@@ -21,16 +21,16 @@ struct HomePlayersSection: View {
             case .empty:
                 HomePlayersEmptyState(addPlayer: addPlayer)
             case .one(let player):
-                card(player, withChart: true)
+                card(player)
             case .two(let first, let second):
                 VStack(spacing: DSSpacing.s) {
-                    card(first, withChart: false)
-                    card(second, withChart: false)
+                    card(first)
+                    card(second)
                 }
             case .list(let players):
                 rows(players)
             case .marquee(let player, let others):
-                card(player, withChart: true)
+                card(player)
                 if !others.isEmpty { rows(others) }
             }
         }
@@ -77,16 +77,15 @@ struct HomePlayersSection: View {
         }
     }
 
-    /// A summary card (HOME-PC-01…08); the handicap and chart come from the manager as it's drawn.
-    private func card(_ player: PlayerStats, withChart: Bool) -> some View {
-        let chart = withChart ? model.chart(for: player.id) : nil
-        return Button { openPlayer(player.id) } label: {
+    /// A summary card (HOME-PC-01…08); the handicap comes from the manager as it is drawn. Home never draws a chart (#370).
+    private func card(_ player: PlayerStats) -> some View {
+        Button { openPlayer(player.id) } label: {
             PlayerSummaryCard(name: player.fullName, color: player.color.palette,
                               photo: model.avatar(for: player.id, photo: player.photoData),
                               lastPlayed: player.lastPlayed, handicapIndex: model.handicap(for: player.id).index,
                               average: PlayerSummaryBuilder.text(player.average), best: PlayerSummaryBuilder.text(player.best),
-                              lastRound: PlayerSummaryBuilder.text(player.lastRound), chart: chart?.card,
-                              accessibilitySummary: model.accessibilitySummary(for: player, chart: chart))
+                              lastRound: PlayerSummaryBuilder.text(player.lastRound), chart: nil,
+                              accessibilitySummary: model.accessibilitySummary(for: player))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home.players.card.\(player.id)")
@@ -155,7 +154,7 @@ private struct PlayersPreview: View {
 }
 
 #Preview("Empty (fresh install)") { PlayersPreview(.freshInstall) }
-#Preview("One player, with chart") { PlayersPreview(.onePlayer) }
+#Preview("One player, summary only") { PlayersPreview(.onePlayer) }
 #Preview("Two players") { PlayersPreview(.twoPlayers) }
 #Preview("List: 3 players, one starting plus index") { PlayersPreview(.noRound) }
 #Preview("List: 4 of 7, calculated") { PlayersPreview(.fullHistory) }

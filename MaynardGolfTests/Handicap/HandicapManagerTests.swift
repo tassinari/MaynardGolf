@@ -412,40 +412,7 @@ struct HandicapManagerTests {
         #expect(ContinuousClock().measure { _ = calculator.dailyIndexes(rounds: all, calendar: utc) } < .milliseconds(50))
     }
 
-    // MARK: HC-TS-07: monthly history
-
-    @Test func monthEndsCountBackFromNow() {
-        let ends = HandicapManager.monthEnds(3, before: Self.now, calendar: utc)
-        #expect(ends == [day(2026, 4, 30).addingTimeInterval(12 * 3600 - 1), day(2026, 5, 31).addingTimeInterval(12 * 3600 - 1), Self.now])
-        #expect(HandicapManager.monthEnds(1, before: Self.now, calendar: utc) == [Self.now])
-    }
-
-    /// Each month's point uses only rounds played by its end; months with fewer than 3 rounds give none.
-    @Test func theSeriesUsesOnlyEarlierRounds() async throws {
-        let mark = ModelFixtures.player("Mark", in: context)
-        // April: 2 rounds (no point). May: a third (first point). June: a fourth (a different point).
-        for (index, date) in [day(2026, 4, 5), day(2026, 4, 20), day(2026, 5, 10), day(2026, 6, 2)].enumerated() {
-            try ModelFixtures.completedRound(players: [mark], tee: .blue, startedAt: date, seed: index, in: context)
-        }
-        try await publish()
-        await manager.refresh()
-        let series = manager.series(for: mark.id, months: 3)
-        #expect(series.count == 2)
-        #expect(series.map(\.date) == [day(2026, 5, 31).addingTimeInterval(12 * 3600 - 1), Self.now])
-        #expect(series.first?.index != nil)
-        // A starting index seeds the early rounds (their caps and expected nines, HC-CA-14), so the history is
-        // the calculator's seeded walk, and still never the starting index itself (#268).
-        try mark.setHandicapIndex(1.0)
-        try await publish()
-        await manager.refresh()
-        let seeded = manager.series(for: mark.id, months: 3)
-        #expect(seeded.map(\.date) == series.map(\.date))
-        #expect(seeded != series && seeded.allSatisfy { $0.index != 1.0 })
-        let rounds = HandicapRound.rounds(for: mark.id, in: try context.fetch(FetchDescriptor<Round>()).map(RoundSnapshot.init))
-        #expect(seeded.map(\.index) == seeded.map { HandicapCalculator(course: course).calculatedIndex(startingIndex: 1.0, rounds: rounds, upTo: $0.date) })
-        #expect(manager.series(for: mark.id, months: 0).isEmpty)
-        #expect(manager.series(for: UUID(), months: 3).isEmpty)
-    }
+    // MARK: HC-TS-07: daily history
 
     /// HC-MG-09: the index after each day with a round, only once there is one; the value carried into a shorter
     /// window comes first, at its start; rounds after now don't count.

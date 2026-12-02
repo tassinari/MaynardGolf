@@ -134,7 +134,7 @@ struct HandicapCalculator: Sendable {
         return PlayerHandicap(index: nil, source: .none, roundsUsed: used)
     }
 
-    /// The calculated index from the rounds played up to `date` (the Player card chart, HC-MG-06), or nil
+    /// The calculated index from the rounds played up to `date` (HC-CA-08; the daily history's reference, HC-TS-07), or nil
     /// with fewer than 3 usable rounds by then. Always calculated: the starting index only seeds early rounds.
     func calculatedIndex(startingIndex: Double? = nil, rounds: [HandicapRound], upTo date: Date) -> Double? {
         let earlier = rounds.filter { $0.date <= date }

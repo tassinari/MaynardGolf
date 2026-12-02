@@ -71,7 +71,12 @@
       "comment" : "Match chip when neither side leads.",
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "All square" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All square"
+          }
+        }
       }
     },
     "All square thru %lld" : {
@@ -654,9 +659,6 @@
     "Handicap index %@, calculated" : {
       "comment" : "Player card, VoiceOver: an index worked out from rounds, e.g. 'Handicap index 8.4, calculated'."
     },
-    "Handicap index fell from %@ %@ to %@ %@" : {
-      "comment" : "Handicap chart summary, e.g. 'Handicap index fell from 11.2 last December to 8.4 this November'."
-    },
     "Handicap index fell from %@ %@ to %@ now" : {
       "comment" : "Handicap History summary, e.g. 'Handicap index fell from 11.2 in November 2025 to 8.4 now'.",
       "localizations" : {
@@ -679,9 +681,6 @@
         }
       }
     },
-    "Handicap index rose from %@ %@ to %@ %@" : {
-      "comment" : "Handicap chart summary, e.g. 'Handicap index rose from 8.4 last December to 11.2 this November'."
-    },
     "Handicap index rose from %@ %@ to %@ now" : {
       "comment" : "Handicap History summary, e.g. 'Handicap index rose from 8.4 in November 2025 to 11.2 now'.",
       "localizations" : {
@@ -703,9 +702,6 @@
           }
         }
       }
-    },
-    "Handicap index stayed at %@ from %@ to %@" : {
-      "comment" : "Handicap chart summary when it didn't change, e.g. 'Handicap index stayed at 8.4 from last December to this November'."
     },
     "Handicap will appear here when you play 3 rounds" : {
       "comment" : "Player card: shown instead of the Handicap History chart until there's a calculated index to plot."
@@ -753,7 +749,7 @@
       "comment" : "Scorecard: the back nine's total, shown in caps."
     },
     "in %@" : {
-      "comment" : "Handicap History summary: the month of the first point, e.g. 'in November 2025'.\nHandicap chart summary: an earlier month this year, e.g. 'in March'."
+      "comment" : "Handicap History summary: the month of the first point, e.g. 'in November 2025'."
     },
     "Increase score" : {
       "comment" : "Enter score: the plus button."
@@ -763,9 +759,6 @@
     },
     "Keep editing" : {
       "comment" : "Stays on the form."
-    },
-    "last %@" : {
-      "comment" : "Handicap chart summary: a month in the previous year, e.g. 'last December'."
     },
     "Last %lld rounds" : {
       "comment" : "Handicap screen: the list title with fewer than 20 rounds, e.g. 'Last 7 rounds'.",
@@ -1457,9 +1450,6 @@
     "Their rounds couldn't be read, so they can't be deleted right now." : {
       "comment" : "Why a player can't be deleted when the rounds can't be read."
     },
-    "this %@" : {
-      "comment" : "Handicap chart summary: the current month, e.g. 'this November'."
-    },
     "This course's rating isn't available. Enter the rating and slope from the scorecard." : {
       "comment" : "Find course: the rating sheet's message when the course has no rating."
     },
@@ -2008,22 +1998,22 @@
       }
     },
     "%@, %@, %lld holes, Mixed tees." : {
-      "comment": "Round row: date, course and hole count when players used different tees."
+      "comment" : "Round row: date, course and hole count when players used different tees."
     },
     "%@, won %@" : {
-      "comment": "Match winner check: the side name and final margin."
+      "comment" : "Match winner check: the side name and final margin."
     },
     "Match: %@" : {
-      "comment": "Round row: the winning side/result or live match state."
+      "comment" : "Round row: the winning side/result or live match state."
     },
     "Match: Halfed" : {
-      "comment": "Round row: a final tied match."
+      "comment" : "Round row: a final tied match."
     },
     "Net %lld" : {
-      "comment": "Player result: the total after frozen handicap strokes."
+      "comment" : "Player result: the total after frozen handicap strokes."
     },
     "Stroke · Net · %lld %%" : {
-      "comment": "Round detail: stroke format with net scoring and the frozen handicap allowance."
+      "comment" : "Round detail: stroke format with net scoring and the frozen handicap allowance."
     }
   },
   "version" : "1.0"

@@ -221,14 +221,14 @@ struct GolfDisplayTests {
         #expect(ScoreMark.ringGap(for: 28) == 3)
     }
 
-    /// Received strokes occupy space beneath a saved score or an unscored plus, never for given-back strokes.
+    /// Dots hang beneath the square without changing its layout box, including an unscored plus (#386).
     @Test(arguments: [HoleScoreChip.Size.card, .grid, .players])
-    func receivedStrokeDotsExtendTheChip(size: HoleScoreChip.Size) throws {
+    func receivedStrokeDotsPreserveTheSquareLayout(size: HoleScoreChip.Size) throws {
         let plain = try #require(ImageRenderer(content: HoleScoreChip(score: 4, size: size)).uiImage)
         let receiving = try #require(ImageRenderer(content: HoleScoreChip(score: 4, size: size, handicapStrokes: 2)).uiImage)
         let unplayed = try #require(ImageRenderer(content: HoleScoreChip(score: nil, size: size, handicapStrokes: 2)).uiImage)
         let givingBack = try #require(ImageRenderer(content: HoleScoreChip(score: 4, size: size, handicapStrokes: -1)).uiImage)
-        #expect(receiving.size.height > plain.size.height)
+        #expect(receiving.size == plain.size)
         #expect(unplayed.size == receiving.size)
         #expect(givingBack.size == plain.size)
         let sample = HStack(spacing: DSSpacing.l) {

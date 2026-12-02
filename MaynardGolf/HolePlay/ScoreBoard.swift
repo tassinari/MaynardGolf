@@ -179,13 +179,15 @@ private struct BoardPages: Layout {
 /// 3 players, `.twoInProgress` a 2-player and a 1-player round. `open` opens a page on it.
 @MainActor
 private func scoreBoard(_ fixture: Fixture, players: Int, scored: Bool = false, showToPar: Bool = true,
-                        longNames: Bool = false, receivedStrokes: Int? = nil, open: (HolePlayViewModel) -> Void = { _ in }) -> some View {
+                        longNames: Bool = false, receivedStrokes: Int? = nil, mixedStrokes: Bool = false, open: (HolePlayViewModel) -> Void = { _ in }) -> some View {
     let dependencies = AppDependencies.preview(fixture)
     dependencies.settings.showToPar = showToPar
     let round = try? dependencies.rounds.inProgress().first { $0.sortedEntries.count == players }
     if let receivedStrokes {
         round?.usesHandicaps = true
-        for entry in round?.sortedEntries ?? [] { entry.handicapStrokes = receivedStrokes }
+        for (index, entry) in (round?.sortedEntries ?? []).enumerated() {
+            entry.handicapStrokes = mixedStrokes && index > 0 ? 0 : receivedStrokes
+        }
     }
     if longNames {
         // The longest first name the player form allows: the names truncate with "…".
@@ -234,6 +236,15 @@ private struct ScoreBoardPreview: View {
 #Preview("Grid — received stroke dots") { scoreBoard(.inProgress, players: 3, scored: true, receivedStrokes: 18) }
 #Preview("Players — received stroke dots") {
     scoreBoard(.inProgress, players: 3, receivedStrokes: 9) { $0.openPlayers() }
+}
+#Preview("Two players — mixed stroke dots") {
+    scoreBoard(.twoInProgress, players: 2, receivedStrokes: 18, mixedStrokes: true)
+}
+#Preview("Grid — mixed stroke dots") {
+    scoreBoard(.inProgress, players: 3, scored: true, receivedStrokes: 18, mixedStrokes: true)
+}
+#Preview("Players — mixed stroke dots") {
+    scoreBoard(.inProgress, players: 3, receivedStrokes: 18, mixedStrokes: true) { $0.openPlayers() }
 }
 #Preview("Dots — Dark") { scoreBoard(.twoInProgress, players: 2, receivedStrokes: 9).preferredColorScheme(.dark) }
 #Preview("Gross totals") { scoreBoard(.inProgress, players: 3, scored: true, showToPar: false) }

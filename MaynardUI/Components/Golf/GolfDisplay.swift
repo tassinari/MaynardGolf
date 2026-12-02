@@ -218,24 +218,27 @@ public struct HoleScoreChip: View {
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
-        VStack(spacing: 3) {
-            Group {
-                if let score {
-                    Text(verbatim: "\(score)")
-                        .font(.system(size: size.numeral, weight: .bold))
-                        .foregroundStyle(Color.ds.onImagerySecondary)
-                        .frame(width: size.side, height: size.side)
-                        .background(shape.fill(Color.ds.onImageryAccent.opacity(0.16)))
-                        .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.22), lineWidth: 1))
-                } else {
-                    Text(verbatim: "+")
-                        .font(.system(size: size.plus, weight: .medium))
-                        .foregroundStyle(Color.ds.onImageryAccent.opacity(0.5))
-                        .frame(width: size.side, height: size.side)
-                        .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                }
+        Group {
+            if let score {
+                Text(verbatim: "\(score)")
+                    .font(.system(size: size.numeral, weight: .bold))
+                    .foregroundStyle(Color.ds.onImagerySecondary)
+                    .frame(width: size.side, height: size.side)
+                    .background(shape.fill(Color.ds.onImageryAccent.opacity(0.16)))
+                    .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.22), lineWidth: 1))
+            } else {
+                Text(verbatim: "+")
+                    .font(.system(size: size.plus, weight: .medium))
+                    .foregroundStyle(Color.ds.onImageryAccent.opacity(0.5))
+                    .frame(width: size.side, height: size.side)
+                    .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
             }
-            if handicapStrokes > 0 { HandicapStrokeDots(count: handicapStrokes) }
+        }
+        // Keep the square as the layout box so mixed allocations align with names, totals and other chips.
+        .overlay(alignment: .bottom) {
+            HandicapStrokeDots(count: handicapStrokes)
+                .fixedSize()
+                .alignmentGuide(.bottom) { $0[.top] - 3 }
         }
         .contentShape(shape)
         .accessibilityElement()

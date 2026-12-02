@@ -1,6 +1,21 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Setup" : {
+      "comment" : "New round section containing format, holes and team format.",
+      "extractionState" : "manual",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Setup" } } }
+    },
+    "9" : {
+      "comment" : "Compact New round hole-count option: nine holes.",
+      "extractionState" : "manual",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "9" } } }
+    },
+    "18" : {
+      "comment" : "Compact New round hole-count option: eighteen holes.",
+      "extractionState" : "manual",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "18" } } }
+    },
     "AS" : {
       "comment" : "All square, abbreviated for scorecard, Round detail and PDF match status.",
       "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "AS" } } }
@@ -363,9 +378,6 @@
     },
     "9-hole scorecard" : {
       "comment" : "Round PDF: the eyebrow's second part for a 9-hole round. Shown in caps."
-    },
-    "18 holes" : {
-      "comment" : "New round: the 18-hole option (the nine played twice)."
     },
     "A player named %@ already exists" : {
       "comment" : "Non-blocking warning when another player has the same full name."

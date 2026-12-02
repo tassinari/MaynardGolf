@@ -1,7 +1,7 @@
 import MaynardUI
 import SwiftUI
 
-/// Fairway C setup: format, ordered player cards, conditional team format, holes, the Handicap section and sticky
+/// Fairway C setup: grouped format/holes/team controls, ordered player cards, the Handicap section and sticky
 /// Tee off (NR-FMT/PLY/TM/TEE/CTA, #326; NR-HC, #330). The cover owns its picker navigation independently of Home.
 struct NewRoundView: View {
     @State private var model: NewRoundViewModel
@@ -23,8 +23,11 @@ struct NewRoundView: View {
 
     var body: some View {
         NavigationStack(path: $path) {
-            NewRoundSlotsView(model: model, pick: { path.append($0) }, override: { showsOverride = true })
-            .ignoresSafeArea(.container, edges: .vertical)
+            GeometryReader { geometry in
+                NewRoundSlotsView(model: model, scrollSafeAreaInsets: geometry.safeAreaInsets,
+                                  pick: { path.append($0) }, override: { showsOverride = true })
+                    .ignoresSafeArea(.container, edges: .vertical)
+            }
             .background(Color.ds.background.ignoresSafeArea())
             .dsNavigationBar(Text("New round")) {
                 Button { router.dismissSheet() } label: { Text("Cancel") }

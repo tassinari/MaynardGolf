@@ -9,6 +9,8 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
     var parent: NewRoundPlayerTable
     var content: NewRoundTableContent
     private var refreshScheduled = false
+    /// Only a confirmed session enters drag state; an abandoned lift must not block refreshes.
+    private(set) var hasActiveDragSession = false
 
     init(parent: NewRoundPlayerTable) {
         self.parent = parent
@@ -42,7 +44,8 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
             let index = content.slots.positions.firstIndex { $0?.id == player.id } ?? 0
             cell.accessibilityIdentifier = "newRound.slot.\(index)"
             cell.contentConfiguration = UIHostingConfiguration {
-                NewRoundSlotRow(model: parent.model, card: player, index: index)
+                NewRoundSlotRow(model: parent.model, card: player, index: index,
+                                isReordering: parent.$isReordering, isDragging: parent.$isDragging)
                     .accessibilityIdentifier(player.side.map { "newRound.side.\($0 == 0 ? "a" : "b").player.\(player.id)" } ?? "newRound.player.\(player.id)")
             }.margins(.horizontal, DSSpacing.ml).margins(.vertical, 0)
         case .add(let destination):
@@ -104,7 +107,7 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
     /// Keep index paths stable through drag/drop settling and UIKit's move transaction.
     /// Handle moves also use this path, even when UIKit creates no drag session.
     func refreshIfIdle(_ table: UITableView) {
-        guard !table.hasActiveDrag, !table.hasActiveDrop, !table.hasUncommittedUpdates else {
+        guard !hasActiveDragSession, !table.hasActiveDrag, !table.hasActiveDrop, !table.hasUncommittedUpdates else {
             refreshAfterInteraction(table)
             return
         }
@@ -121,6 +124,10 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
             guard let self else { return }
             self.refreshScheduled = false
             guard let table else { return }
+            if !self.hasActiveDragSession, !table.hasActiveDrag, !table.hasActiveDrop, !table.hasUncommittedUpdates,
+               self.parent.isDragging {
+                self.parent.isDragging = false
+            }
             self.refreshIfIdle(table)
         }
     }
@@ -133,6 +140,11 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         item.localObject = player.id
         session.localContext = self
         return [item]
+    }
+
+    func tableView(_ tableView: UITableView, dragSessionWillBegin session: any UIDragSession) {
+        hasActiveDragSession = true
+        parent.isDragging = true
     }
 
     func tableView(_ tableView: UITableView, dragSessionAllowsMoveOperation session: any UIDragSession) -> Bool { true }
@@ -157,7 +169,10 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         // Local single-row moves use tableView(_:moveRowAt:to:), as documented by UIKit.
     }
 
-    func tableView(_ tableView: UITableView, dragSessionDidEnd session: any UIDragSession) { refreshAfterInteraction(tableView) }
+    func tableView(_ tableView: UITableView, dragSessionDidEnd session: any UIDragSession) {
+        hasActiveDragSession = false
+        refreshAfterInteraction(tableView)
+    }
 
     private func sourceIndexPath(for id: UUID) -> IndexPath? {
         for (section, rows) in content.sections.enumerated() {

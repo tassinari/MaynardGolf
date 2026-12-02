@@ -3,8 +3,7 @@ import XCTest
 /// Setup screen wiring only; slot rules are unit-tested (NR-FMT/PLY/TM/TEE, #326).
 final class NewRoundUITests: MaynardUITestCase {
     private func open(_ seed: Seed = .fullHistory, flags: [String] = []) {
-        launch(seed: seed, flags: flags)
-        tap("home.newRound")
+        launch(Options(seed: seed, route: "newRound", flags: flags))
         assertExists("newRound.teeOff")
     }
 
@@ -49,24 +48,65 @@ final class NewRoundUITests: MaynardUITestCase {
         XCTAssertTrue(element("newRound.slot.0.tee").isHittable)
     }
 
+    func testGroupedSetupAndInlineTeeSelection() {
+        open(.twoPlayersMarquee)
+        XCTAssertGreaterThanOrEqual(element("newRound.setup.title").frame.minY, element("newRound.cancel").frame.maxY)
+        let format = element("newRound.format.stroke")
+        let holes = element("newRound.holes.0")
+        let player = element("newRound.slot.0")
+        XCTAssertLessThan(format.frame.maxY, holes.frame.minY)
+        XCTAssertLessThan(holes.frame.maxY, player.frame.minY)
+        XCTAssertGreaterThan(format.frame.minX, player.frame.midX)
+        assertMissing("newRound.teamFormat.bestBall")
+        for tee in ["red", "yellow", "white", "blue"] {
+            tap("newRound.slot.0.tee.\(tee)")
+            XCTAssertTrue(element("newRound.slot.0.tee.\(tee)").isSelected)
+        }
+        let stroke = XCTAttachment(screenshot: app.screenshot())
+        stroke.name = "New round stroke grouped Setup and inline tees"
+        stroke.lifetime = .keepAlways
+        add(stroke)
+        fill(1)
+        tap("newRound.format.match")
+        let team = element("newRound.teamFormat.bestBall")
+        XCTAssertLessThan(element("newRound.holes.0").frame.maxY, team.frame.minY)
+        XCTAssertLessThan(team.frame.maxY, element("newRound.slot.0").frame.minY)
+        XCTAssertTrue(element("newRound.slot.0.tee.blue").isSelected)
+        XCTAssertFalse(element("newRound.slot.1.tee.blue").isSelected)
+        let match = XCTAttachment(screenshot: app.screenshot())
+        match.name = "New round match grouped Setup and side cards"
+        match.lifetime = .keepAlways
+        add(match)
+    }
+
     func testStrokeNativeReorderInBothDirections() {
         open()
         for slot in 0..<4 { fill(slot) }
         XCTAssertTrue(app.tables["newRound.players.table"].exists)
-        let firstTeeLabel = element("newRound.slot.0.tee").label
+        let firstName = element("newRound.slot.0").staticTexts.firstMatch.label
         tap("newRound.reorder")
+        for slot in 0..<4 { assertMissing("newRound.slot.\(slot).tee.blue") }
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Native player reorder controls"
         screenshot.lifetime = .keepAlways
         add(screenshot)
         dragHandle(0, to: 3)
-        XCTAssertEqual(element("newRound.slot.3.tee").label, firstTeeLabel)
+        XCTAssertEqual(element("newRound.slot.3").staticTexts.firstMatch.label, firstName)
+        assertMissing("newRound.slot.3.tee.blue")
         dragHandle(3, to: 0)
-        XCTAssertEqual(element("newRound.slot.0.tee").label, firstTeeLabel)
+        XCTAssertEqual(element("newRound.slot.0").staticTexts.firstMatch.label, firstName)
+        assertMissing("newRound.slot.0.tee.blue")
+        // Format must still regroup the native table while Reorder remains active.
+        tap("newRound.format.match")
+        assertExists("newRound.vs")
+        waitForCount("newRound.side.a.player.", 2)
+        waitForCount("newRound.side.b.player.", 2)
+        tap("newRound.format.stroke")
+        assertMissing("newRound.vs")
+        waitForCount("newRound.player.", 4)
         tap("newRound.reorder")
-        tap("newRound.slot.0.tee")
         tap("newRound.slot.0.tee.blue")
-        XCTAssertTrue(element("newRound.slot.0.tee").label.contains("Blue"))
+        XCTAssertTrue(element("newRound.slot.0.tee.blue").isSelected)
     }
 
     func testMatchDragAndRefusedEmptySide() {
@@ -77,13 +117,36 @@ final class NewRoundUITests: MaynardUITestCase {
         XCTAssertEqual(players(on: "a"), 2)
         XCTAssertEqual(players(on: "b"), 2)
         tap("newRound.reorder")
-        dragHandle(0, to: 3)
+        for slot in 0..<4 { assertMissing("newRound.slot.\(slot).tee.blue") }
+        // Aim inside the other team card: lifting the source shifts the final row upward.
+        dragHandle(0, to: 2)
         // The authoritative rows refresh after UIKit finishes settling the drop.
         waitForCount("newRound.side.a.player.", 1)
         waitForCount("newRound.side.b.player.", 3)
         dragHandle(0, to: 2)
         XCTAssertEqual(players(on: "a"), 1)
         XCTAssertEqual(players(on: "b"), 3)
+    }
+
+    func testLongPressReleaseRestoresTeesAndFormatUpdates() {
+        open(.twoPlayersMarquee)
+        fill(1)
+        let firstTee = element("newRound.slot.0.tee").label
+        let secondTee = element("newRound.slot.1.tee").label
+        let avatar = element("newRound.slot.0").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        // Release the lift in place without beginning a row move.
+        avatar.press(forDuration: 0.8)
+        assertExists("newRound.slot.0.tee.blue")
+        assertExists("newRound.slot.1.tee.blue")
+        XCTAssertEqual(element("newRound.slot.0.tee").label, firstTee)
+        XCTAssertEqual(element("newRound.slot.1.tee").label, secondTee)
+        tap("newRound.format.match")
+        assertExists("newRound.vs")
+        waitForCount("newRound.side.a.player.", 1)
+        waitForCount("newRound.side.b.player.", 1)
+        tap("newRound.format.stroke")
+        assertMissing("newRound.vs")
+        waitForCount("newRound.player.", 2)
     }
 
     func testNativeLongPressMoveAndCancelledDrag() {
@@ -119,9 +182,8 @@ final class NewRoundUITests: MaynardUITestCase {
     func testMatchOwnTeeAndTeeOff() {
         open()
         for slot in 0..<4 { fill(slot) }
-        tap("newRound.slot.0.tee")
         tap("newRound.slot.0.tee.blue")
-        XCTAssertTrue(element("newRound.slot.0.tee").label.contains("Blue"))
+        XCTAssertTrue(element("newRound.slot.0.tee.blue").isSelected)
         tap("newRound.format.match")
         tap("newRound.teamFormat.scramble")
         tap("newRound.teeOff")
@@ -129,13 +191,13 @@ final class NewRoundUITests: MaynardUITestCase {
         assertExists("leaderboard.side.b")
     }
 
-    func testMarqueeDefaultAndSinglesTeamVisibility() {
+    func testMarqueeDefaultAndMatchSetupControls() {
         open(.twoPlayersMarquee)
         assertExists("newRound.slot.0.tee")
         fill(1)
         tap("newRound.format.match")
         assertExists("newRound.vs")
-        assertMissing("newRound.teamFormat.scramble")
+        assertExists("newRound.teamFormat.scramble")
         XCTAssertTrue(element("newRound.teeOff").isEnabled)
     }
 
@@ -211,6 +273,7 @@ final class NewRoundHandicapUITests: MaynardUITestCase {
         tap("newRound.teamFormat.bestBall")
         setHandicaps(on: true)
         reveal("newRound.handicap.allowance")
+        reveal("newRound.teamFormat.scramble")
         tap("newRound.teamFormat.scramble")
         reveal("newRound.handicap.side.b.team")
         assertExists("newRound.handicap.side.a.team")

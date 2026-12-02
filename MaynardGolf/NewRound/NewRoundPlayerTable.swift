@@ -5,7 +5,9 @@ import UIKit
 /// UIKit supplies reorder controls, previews, insertion gaps, scrolling and swipe actions on iOS 26+.
 struct NewRoundPlayerTable: UIViewControllerRepresentable {
     let model: NewRoundViewModel
-    let isReordering: Bool
+    let scrollSafeAreaInsets: EdgeInsets
+    @Binding var isReordering: Bool
+    @Binding var isDragging: Bool
     let pick: (PlayerSlots.Destination) -> Void
     let header: NewRoundSetupHeader
     let footer: NewRoundSetupFooter
@@ -15,7 +17,7 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
     }
 
     func makeUIViewController(context: Context) -> NewRoundPlayerTableController {
-        let controller = NewRoundPlayerTableController(header: header)
+        let controller = NewRoundPlayerTableController(header: header, scrollSafeAreaInsets: scrollSafeAreaInsets)
         let table = controller.tableView!
         table.dataSource = context.coordinator
         table.delegate = context.coordinator
@@ -39,15 +41,23 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         let coordinator = context.coordinator
         let table = controller.tableView!
         coordinator.parent = self
-        table.isUserInteractionEnabled = !model.isTeeingOff
-        controller.header.rootView = header
-        controller.view.setNeedsLayout()
-        // Read observable state here, including tees and captions hosted inside UIKit cells.
+        // Keep observation dependencies on every update, even when native movement defers UIKit mutations.
+        _ = model.isTeeingOff
         _ = model.slots
         _ = model.loadError
         _ = model.players
         _ = model.handicapSection
         _ = model.marqueePlayerID
+        // A hosting-header replacement during a native move can cancel UIKit's transaction.
+        // Rows observe tee visibility directly; defer controller changes until the session settles.
+        if coordinator.hasActiveDragSession || table.hasActiveDrag || table.hasActiveDrop || table.hasUncommittedUpdates {
+            coordinator.refreshIfIdle(table)
+            return
+        }
+        table.isUserInteractionEnabled = !model.isTeeingOff
+        controller.header.rootView = header
+        controller.scrollSafeAreaInsets = scrollSafeAreaInsets
+        controller.view.setNeedsLayout()
         coordinator.refreshIfIdle(table)
         // Hosted rows observe the model themselves. Value-only changes (for example dragging
         // the allowance slider) must not replace their cells and interrupt active controls.

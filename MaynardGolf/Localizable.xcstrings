@@ -1,6 +1,14 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "AS" : {
+      "comment" : "All square, abbreviated for scorecard, Round detail and PDF match status.",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "AS" } } }
+    },
+    "AS thru %lld" : {
+      "comment" : "Round detail: all square abbreviated, followed by the decided hole count.",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "AS thru %lld" } } }
+    },
     "Reorder" : {
       "comment" : "New round: show the system player reorder handles. Done leaves reorder mode.",
       "localizations" : {
@@ -68,7 +76,7 @@
       }
     },
     "All square" : {
-      "comment" : "Match chip when neither side leads.",
+      "comment" : "Full match status when neither side leads.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

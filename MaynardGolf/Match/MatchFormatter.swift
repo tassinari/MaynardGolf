@@ -4,12 +4,15 @@ import Foundation
 enum MatchFormatter {
     /// The reference side's compact live tag, including a true distinction between UP, DN and All square.
     static func tag(margin: Int, locale: Locale = .current) -> String {
-        if margin == 0 { return String(localized: "All square", locale: locale, comment: "Match tag: all square.") }
+        if margin == 0 { return allSquare(abbreviated: false, locale: locale) }
         if margin > 0 { return up(margin, locale: locale) }
         return String(localized: "\(-margin)DN", locale: locale, comment: "Match tag: the reference side is down this many holes.")
     }
 
-    static func scorecard(margin: Int) -> String { tag(margin: margin) }
+    /// Narrow scorecard cells (also used by Round detail and PDF) abbreviate a live tie.
+    static func scorecard(margin: Int, locale: Locale = .current) -> String {
+        margin == 0 ? allSquare(abbreviated: true, locale: locale) : tag(margin: margin, locale: locale)
+    }
 
     /// No final-result text while the match remains open (MP-TX-03).
     static func result(_ state: MatchScoring.State, locale: Locale = .current) -> String? {
@@ -34,10 +37,10 @@ enum MatchFormatter {
     }
 
     /// Tied match chips belong above both sides in Hole play and Round detail.
-    static func sharedTag(_ state: MatchScoring.State, locale: Locale = .current) -> String? {
+    static func sharedTag(_ state: MatchScoring.State, abbreviatesAllSquare: Bool = false, locale: Locale = .current) -> String? {
         switch state {
         case .allSquare:
-            return String(localized: "All square", locale: locale, comment: "Match chip when neither side leads.")
+            return allSquare(abbreviated: abbreviatesAllSquare, locale: locale)
         case .halved: return result(state, locale: locale)
         case .up, .closed, .wonOnLast: return nil
         }
@@ -49,10 +52,13 @@ enum MatchFormatter {
     }
 
     /// Leading-side live text and winner-relative final text, shared by Home and every round row (MP-TX-05).
-    static func liveLine(_ match: MatchScoring, sideA: [String], sideB: [String], locale: Locale = .current) -> String {
+    static func liveLine(_ match: MatchScoring, sideA: [String], sideB: [String], abbreviatesAllSquare: Bool = false, locale: Locale = .current) -> String {
         func name(_ side: MatchScoring.Side) -> String { sideName(side == .a ? sideA : sideB, locale: locale) }
         switch match.state {
         case .allSquare:
+            if abbreviatesAllSquare {
+                return String(localized: "AS thru \(match.thru)", locale: locale, comment: "Round detail: all square abbreviated, followed by the decided hole count.")
+            }
             return String(localized: "All square thru \(match.thru)", locale: locale, comment: "Live match line when neither side leads.")
         case let .up(side, lead):
             let side = name(side), tag = up(lead, locale: locale)
@@ -81,6 +87,14 @@ enum MatchFormatter {
             text = liveLine(match, sideA: sideA, sideB: sideB, locale: locale)
         }
         return String(localized: "Match: \(text)", locale: locale, comment: "Round row: the winning side/result or live match state.")
+    }
+
+    /// Selects the full live wording or the compact notation used on detail/scorecard surfaces.
+    private static func allSquare(abbreviated: Bool, locale: Locale) -> String {
+        if abbreviated {
+            return String(localized: "AS", locale: locale, comment: "All square, abbreviated for scorecard, Round detail and PDF match status.")
+        }
+        return String(localized: "All square", locale: locale, comment: "Full match status when neither side leads.")
     }
 
     private static func up(_ lead: Int, locale: Locale) -> String {

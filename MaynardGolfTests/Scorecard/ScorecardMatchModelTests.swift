@@ -104,6 +104,7 @@ struct ScorecardMatchModelTests {
         let initial = try model(round, players)
         round.referenceSide = 99
         #expect(initial.matchText(for: .total(.out, par: 0, sums: [])) == "·")
+        #expect(initial.matchText(for: .total(.tot, par: 0, sums: [])) == "AS")
         #expect(initial.matchText(for: .total(.in, par: 0, sums: [])) == "·")
         #expect(initial.matchMargin(for: .total(.in, par: 0, sums: [])) == nil)
         #expect(initial.matchText(for: .hole(number: 99, par: 4, scores: [], isCurrent: false)) == nil)
@@ -128,6 +129,8 @@ struct ScorecardMatchModelTests {
         let (round, players) = try make(context, sides: [0, 0, 0, 1], team: .scramble, enabled: false)
         for hole in 1...9 { try score(round, hole: hole) }
         let tied = try model(round, players)
+        #expect(tied.matchText(for: .hole(number: 1, par: 4, scores: [], isCurrent: false)) == "AS")
+        #expect(tied.matchText(for: .total(.out, par: 0, sums: [])) == "AS")
         #expect(tied.matchText(for: .total(.tot, par: 0, sums: [])) == "Halfed")
         try ModelDeletion.apply(players[3], in: context, at: TestDates.teeOff)
         let card = try model(round, Array(players.prefix(3)))

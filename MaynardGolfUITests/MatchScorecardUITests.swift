@@ -24,4 +24,31 @@ final class MatchScorecardUITests: MaynardUITestCase {
         landscape.lifetime = .keepAlways
         add(landscape)
     }
+
+    /// The compact tied label stays wired to the shared cell through portrait/landscape switching.
+    func testAllSquareCardThroughRotation() {
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch(Options(seed: .matchBestBallAllSquare, route: "scorecard"))
+        assertExists("scorecard.match.3")
+        XCTAssertTrue(element("scorecard.match.3").label.hasSuffix(" AS"))
+        captureASCard("AS portrait scorecard")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let rotated = NSPredicate { _, _ in
+            self.app.windows.firstMatch.frame.width > self.app.windows.firstMatch.frame.height
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rotated, object: nil)],
+                                      timeout: timeout), .completed)
+        assertExists("scorecard.match.row")
+        let labels = elements(prefix: "scorecard.match.row", exact: true).allElementsBoundByIndex.map(\.label)
+        XCTAssertEqual(labels.filter { $0.hasSuffix(" AS") }.count, 3)
+        captureASCard("AS landscape scorecard")
+    }
+
+    private func captureASCard(_ name: String) {
+        let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        capture.name = name
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
 }

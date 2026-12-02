@@ -164,7 +164,7 @@ struct ScorecardModel: Equatable, Sendable {
             return "·"
         case .total(let segment, _, _):
             if segment == .net { return "" }
-            if segment == .tot { return MatchFormatter.result(match.state) ?? MatchFormatter.tag(margin: match.margin) }
+            if segment == .tot { return MatchFormatter.result(match.state) ?? MatchFormatter.scorecard(margin: match.margin) }
             let end = segment == .out ? min(9, match.holes.count) : match.holes.count
             let start = segment == .out ? 0 : min(9, end)
             guard match.holes[start..<end].contains(where: { $0.result != .undecided }),

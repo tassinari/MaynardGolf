@@ -73,8 +73,9 @@ struct RoundSummary: Equatable, Sendable, Identifiable {
 /// Builds `RoundSummary`s from value snapshots (HOME-VM-05). Pure, 100 % unit coverage.
 enum RoundSummaryBuilder {
     /// The summary of `round`. Cards whose player isn't in `players` are left out (only possible for a
-    /// moment while a deletion syncs, DM-PL-08).
-    static func summary(of round: RoundSnapshot, players: [PlayerSnapshot], course: Course) -> RoundSummary {
+    /// moment while a deletion syncs, DM-PL-08). Round detail requests abbreviated tied status text;
+    /// Home and history keep the full live wording.
+    static func summary(of round: RoundSnapshot, players: [PlayerSnapshot], course: Course, abbreviatesAllSquare: Bool = false) -> RoundSummary {
         let pars = RoundHoleBuilder.pars(course: course, holeCount: round.holeCount)
         let card = ScorecardModel(round: round, players: players, course: course, highlightsCurrentHole: false)
         let byID = Dictionary(players.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -102,7 +103,7 @@ enum RoundSummaryBuilder {
         } : []
         let a = sides.first { $0.id == 0 }?.members.map(\.firstName) ?? []
         let b = sides.first { $0.id == 1 }?.members.map(\.firstName) ?? []
-        let liveLine = match.map { MatchFormatter.liveLine($0, sideA: a, sideB: b) }
+        let liveLine = match.map { MatchFormatter.liveLine($0, sideA: a, sideB: b, abbreviatesAllSquare: abbreviatesAllSquare) }
         let formatLine: String?
         if let liveLine {
             let team: String? = switch round.teamFormat {

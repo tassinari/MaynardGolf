@@ -31,7 +31,7 @@ struct RoundMatchResultsStrip: View {
 #Preview("Three versus one result") { roundDetail(.matchScrambleThreeVsOne) }
 #Preview("Singles") { roundDetail(.matchClosedEarly) }
 #Preview("Two versus one") { roundDetail(.matchTwoVsOne) }
-#Preview("All square") { roundDetail(.matchBestBallAllSquare) }
+#Preview("AS") { roundDetail(.matchBestBallAllSquare) }
 #Preview("Halved") { roundDetail(.matchHalved) }
 #Preview("Dark") { roundDetail(.matchScrambleThreeVsOne).preferredColorScheme(.dark) }
 #endif

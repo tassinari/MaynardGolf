@@ -33,8 +33,13 @@ struct MatchResultsTests {
         let complete = RoundCompleteContent.make(round: snapshot, players: players, course: course)
         let detail = RoundDetailContent.make(round: snapshot, players: players, course: course)
         #expect(complete.sides == summary.sides)
-        #expect(detail.formatLine == summary.formatLine)
-        #expect(detail.formatLine?.contains(liveLine) == true)
+        if fixture == .matchBestBallAllSquare {
+            #expect(detail.formatLine == "Match · Best ball · AS thru 3")
+            #expect(detail.sharedMatchTag == "AS")
+        } else {
+            #expect(detail.formatLine == summary.formatLine)
+            #expect(detail.formatLine?.contains(liveLine) == true)
+        }
         #expect(complete.factsLine.hasPrefix("Mixed tees") == (round.sharedTee == nil))
         let model = HomeViewModel(dependencies: d)
         model.refresh()

@@ -100,7 +100,7 @@ struct RoundDetailTests {
         #expect(detail.teams.map(\.id) == [0, 1])
         #expect(detail.teams.map { $0.players.map(\.firstName) } == [Array(players.prefix(sideACount)).map(\.firstName), Array(players.dropFirst(sideACount)).map(\.firstName)])
         #expect(detail.stacksTeamTotals == (sideACount != 2))
-        #expect(detail.sharedMatchTag == "All square")
+        #expect(detail.sharedMatchTag == "AS")
         #expect(detail.teams.allSatisfy { $0.tag == nil })
         try score(1, winner: 1)
         detail = content(round)

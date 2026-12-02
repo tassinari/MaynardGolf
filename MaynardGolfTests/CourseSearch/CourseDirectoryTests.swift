@@ -14,11 +14,18 @@ struct CourseDirectoryTests {
 
     private func names(_ query: String, near: Coordinate? = nil) -> [String] { directory.search(query, near: near).map(\.name) }
 
-    /// CS-SR-01: words are lowercased, without diacritics, split on anything that isn't a letter or digit.
-    @Test func words() {
-        #expect(CourseDirectory.words("St. Andrews — Old Course") == ["st", "andrews", "old", "course"])
-        #expect(CourseDirectory.words("Ève No.2") == ["eve", "no", "2"])
+    /// CS-SR-01: normalize case and diacritics, remove apostrophes, and split on other punctuation.
+    @Test(arguments: [("St. Andrews — Old Course", ["st", "andrews", "old", "course"]),
+                      ("Ève No.2", ["eve", "no", "2"]), ("Mary's O’Neill", ["marys", "oneill"])])
+    func words(text: String, expected: [String]) {
+        #expect(CourseDirectory.words(text) == expected)
         #expect(CourseDirectory.normalize("ÉMERALD") == "emerald")
+    }
+
+    @Test(arguments: ["marys", "mary's", "mary’s", "mary"])
+    func apostrophes(query: String) {
+        #expect(names(query) == ["St. Mary's"])
+        #expect(names("oneill") == ["O'Neill"])
     }
 
     /// CS-SR-02: fewer than 2 characters lists nothing.

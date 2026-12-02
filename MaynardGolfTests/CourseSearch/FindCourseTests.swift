@@ -65,7 +65,29 @@ struct CourseEntryTests {
                                                                     RatedTee(name: long, gender: .women, rating: 75, slope: 130)])], locale: en)[0].rows
         #expect(pair.map(\.savedTeeName) == [String(repeating: "x", count: 24) + " (Men)", String(repeating: "x", count: 22) + " (Women)"])
         #expect(pair.allSatisfy { $0.savedTeeName.count <= 30 })
+        let differentEnds = TeeSheet.sections([RatedLayout(name: nil, tees: [
+            RatedTee(name: long + "a", gender: .men, rating: 70, slope: 120),
+            RatedTee(name: long + "b", gender: .women, rating: 75, slope: 130),
+        ])], locale: en)[0].rows
+        #expect(Set(differentEnds.map(\.savedTeeName)).count == 2)
+        #expect(differentEnds.map(\.savedTeeName) == pair.map(\.savedTeeName))
         #expect(TeeSheet.savedName(long + "y", suffix: nil, isGender: false) == long)
+    }
+
+    /// DM-OC-09: translations can expand both the format and the gender word. Preserve the complete suffix.
+    @Test func translatedGenderNamesFit() throws {
+        let base = String(repeating: "é", count: 30)
+        let format = { (name: String, gender: String) in "\(name) — pour \(gender)" }
+        let names = ["Hommes", "Femmes"].map {
+            TeeSheet.savedName(base, suffix: $0, isGender: true, genderFormat: format)
+        }
+        #expect(names == [String(repeating: "é", count: 16) + " — pour Hommes",
+                          String(repeating: "é", count: 16) + " — pour Femmes"])
+        #expect(names.allSatisfy { $0.count <= OutsideScoreRules.maximumTeeLength })
+        #expect(!OutsideScoreRules.sameName(names[0], names[1]))
+        for name in names { #expect(try OutsideScoreRules.teeName(name) == name) }
+        #expect(TeeSheet.savedName("Blanc", suffix: "Femmes", isGender: true, genderFormat: format) == "Blanc — pour Femmes")
+        #expect(TeeSheet.savedName("  White  ", suffix: nil, isGender: false) == "White")
     }
 
     /// CS-RT-05, DM-OC-02: the course name with the layout, trimmed to 60 at a word boundary.

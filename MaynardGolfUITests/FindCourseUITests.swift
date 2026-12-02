@@ -10,7 +10,8 @@ import XCTest
 /// the rating lookup (`-uiTestMockCourseRatings`); none calls GolfCore. Ranking, matching and validation are unit-tested.
 final class FindCourseUITests: MaynardUITestCase {
     private func open(_ ratings: String) {
-        launch(Options(seed: .outsideScores, route: "findCourse", flags: ["-uiTestMockCourseRatings", ratings]))
+        launch(Options(seed: .outsideScores, route: "addOutsideScore", flags: ["-uiTestMockCourseRatings", ratings]))
+        tap("addScore.addCourse") // establish the Add score instance that owns the handoff
         assertExists("findCourse.screen")
     }
 

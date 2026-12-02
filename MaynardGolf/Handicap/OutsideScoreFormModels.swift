@@ -36,6 +36,9 @@ final class AddOutsideScoreViewModel {
     /// True once saved: the screen goes back to Handicap.
     private(set) var didSave = false
 
+    /// Only this Add score's + Add flow can supply its selection (HS-AS-04).
+    @ObservationIgnored private var awaitingHandoff = false
+
     @ObservationIgnored private let players: PlayerRepository
     @ObservationIgnored private let outsideScores: OutsideScoreRepository
     @ObservationIgnored private let clock: AppClock
@@ -126,14 +129,23 @@ final class AddOutsideScoreViewModel {
         courseID = id
     }
 
+    /// Starts this screen's Find course flow, discarding a handoff from an abandoned Add score (HS-AS-04).
+    func startFindCourse() {
+        _ = handoff.take()
+        awaitingHandoff = true
+    }
+
     /// Reads the courses; also the Courses card's Try again. The selection stays while its course does. A course handed
-    /// over by Find course or Add course is selected by the first read that lists it, so a failed read in between
-    /// doesn't lose it (#309's review).
+    /// over by this screen's Find course or Add course flow is selected by the first read that lists it, so a failed read
+    /// in between doesn't lose it (#309's review).
     func loadCourses() {
         do {
             courses = try outsideScores.courses().map(OutsideCourseSnapshot.init)
             if let courseID, !courses.contains(where: { $0.id == courseID }) { self.courseID = nil }
-            if let handed = handoff.courseID, courses.contains(where: { $0.id == handed }) { courseID = handoff.take() }
+            if awaitingHandoff, let handed = handoff.courseID, courses.contains(where: { $0.id == handed }) {
+                courseID = handoff.take()
+                awaitingHandoff = false
+            }
             loadError = nil
         } catch {
             log.error("Add score couldn't read courses: \(String(describing: error), privacy: .public)")

@@ -97,7 +97,8 @@ enum TeeSheet {
             let tees = layout.tees.filter { seen.insert(RatedTee(name: CourseDirectory.normalize($0.name), gender: $0.gender,
                                                                  rating: $0.rating, slope: $0.slope)).inserted }
             let rows = tees.map { tee -> Row in
-                let sameName = tees.filter { CourseDirectory.normalize($0.name) == CourseDirectory.normalize(tee.name) }
+                let sameName = tees.filter { OutsideScoreRules.sameName(savedName($0.name, suffix: nil, isGender: false),
+                                                                      savedName(tee.name, suffix: nil, isGender: false)) }
                 let numbers = AddOutsideScoreViewModel.ratingAndSlope(rating: tee.rating, slope: tee.slope, locale: locale)
                 // The gender tells the row apart only when no other tee with this name has the same (or no) gender.
                 let gender = sameName.count > 1 && tee.gender != nil && sameName.filter({ $0.gender == tee.gender }).count == 1
@@ -113,14 +114,21 @@ enum TeeSheet {
 
     /// The tee name to save: `name`, or with `suffix` ("White (Women)", "White 70.8/130"), within
     /// `OutsideScoreRules.maximumTeeLength` by shortening the name, never the suffix, so it stays unique.
-    static func savedName(_ name: String, suffix: String?, isGender: Bool) -> String {
+    static func savedName(_ name: String, suffix: String?, isGender: Bool,
+                          genderFormat: (String, String) -> String = { base, suffix in
+                              String(localized: "\(base) (\(suffix))", comment: "A tee saved for one gender when the course rates it for both, e.g. 'White (Women)'.")
+                          }) -> String {
         let limit = OutsideScoreRules.maximumTeeLength
-        guard let suffix else { return String(name.prefix(limit)) }
-        let tail = isGender ? " (\(suffix))" : " \(suffix)"
-        let base = String(name.prefix(max(0, limit - tail.count))).trimmingCharacters(in: .whitespaces)
-        return isGender
-            ? String(localized: "\(base) (\(suffix))", comment: "A tee saved for one gender when the course rates it for both, e.g. 'White (Women)'.")
-            : base + tail
+        var base = String(name.prefix(limit)).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let suffix else { return base }
+        // Budget the actual localized result: translations can change both the gender word and the format.
+        func formatted() -> String { isGender ? genderFormat(base, suffix) : "\(base) \(suffix)" }
+        var result = formatted()
+        while result.count > limit && !base.isEmpty {
+            base = String(base.dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
+            result = formatted()
+        }
+        return result
     }
 
     static func genderName(_ gender: TeeGender) -> String {

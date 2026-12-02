@@ -85,6 +85,8 @@ extension CourseDirectoryEntry {
         .init(id: "a5", name: "Heron Bay Golf Club", city: "Coral Springs", state: "FL", holes: 18, coordinate: Coordinate(latitude: 26.3040, longitude: -80.2643)),
         .init(id: "a6", name: "Stow Acres Country Club", city: "Stow", state: "MA", holes: 36, coordinate: Coordinate(latitude: 42.4185, longitude: -71.5233)),
         .init(id: "a7", name: "Ève Golf Links", city: "", state: "VT", holes: nil, coordinate: Coordinate(latitude: 44.2601, longitude: -72.5754)),
+        .init(id: "a9", name: "St. Mary's", city: "Boston", state: "MA", holes: 18, coordinate: Coordinate(latitude: 42.36, longitude: -71.06)),
+        .init(id: "a10", name: "O'Neill", city: "Boston", state: "MA", holes: 18, coordinate: Coordinate(latitude: 42.36, longitude: -71.06)),
         .init(id: "a8", name: "Maynard Golf Course", city: "Maynard", state: "MA", holes: 9, coordinate: Coordinate(latitude: 42.44322, longitude: -71.44873)),
     ]
 }

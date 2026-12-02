@@ -1,7 +1,7 @@
 import MaynardUI
 import SwiftUI
 
-/// Format selection, load-error recovery and the Players reorder toggle (NR-FMT-01, NR-PLY-01).
+/// Grouped Setup controls, load-error recovery and the Players reorder toggle (NR-FMT-01, NR-HOL-01, NR-PLY-01).
 struct NewRoundSetupHeader: View {
     @Bindable var model: NewRoundViewModel
     @Binding var isReordering: Bool
@@ -17,21 +17,46 @@ struct NewRoundSetupHeader: View {
                 }
             }
             VStack(alignment: .leading, spacing: DSSpacing.m) {
-                SectionHeader(Text("Format"))
-                DSSegmented(Text("Format"), selection: $model.format,
-                            options: [(.stroke, Text("Stroke")), (.match, Text("Match"))],
-                            identifier: "newRound.format", optionIdentifiers: ["newRound.format.stroke", "newRound.format.match"])
+                SectionHeader(Text("Setup", comment: "New round section containing format, holes and team format."))
+                    .accessibilityIdentifier("newRound.setup.title")
+                CardContainer {
+                    SettingsRow(Text("Format")) {
+                        DSSegmented(Text("Format"), selection: $model.format,
+                                    options: [(.stroke, Text("Stroke")), (.match, Text("Match"))], compact: true,
+                                    identifier: "newRound.format", optionIdentifiers: ["newRound.format.stroke", "newRound.format.match"])
+                            .frame(width: 152)
+                    }
+                    DSDivider()
+                    SettingsRow(Text("Holes")) {
+                        DSSegmented(Text("Holes to play"), selection: $model.holeCount,
+                                    options: [(.nine, Text("9")), (.eighteen, Text("18"))], compact: true,
+                                    identifier: "newRound.holes")
+                            .frame(width: 132)
+                    }
+                    if model.format == .match {
+                        DSDivider()
+                        SettingsRow(Text("Team format")) {
+                            DSSegmented(Text("Team format"), selection: $model.teamFormat,
+                                        options: [(.bestBall, Text("Best ball")), (.scramble, Text("Scramble"))], compact: true,
+                                        identifier: "newRound.teamFormat",
+                                        optionIdentifiers: ["newRound.teamFormat.bestBall", "newRound.teamFormat.scramble"])
+                                .frame(width: 192)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("newRound.setup")
             }
             SectionHeader(Text("Players"), count: (model.selection.count, 4)) {
-                Button {
-                    isReordering.toggle()
-                } label: {
-                    if isReordering { Text("Done") }
-                    else { Text("Reorder") }
+                if isReordering || model.selection.count > 1 {
+                    Button {
+                        isReordering.toggle()
+                    } label: {
+                        if isReordering { Text("Done") }
+                        else { Text("Reorder") }
+                    }
+                    .buttonStyle(.dsTextLink)
+                    .accessibilityIdentifier("newRound.reorder")
                 }
-                .buttonStyle(.dsTextLink)
-                .disabled(!isReordering && model.selection.isEmpty)
-                .accessibilityIdentifier("newRound.reorder")
             }
         }
         .disabled(model.isTeeingOff)

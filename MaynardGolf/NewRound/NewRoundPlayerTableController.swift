@@ -5,7 +5,12 @@ import UIKit
 final class NewRoundPlayerTableController: UITableViewController {
     let header: UIHostingController<NewRoundSetupHeader>
 
-    init(header: NewRoundSetupHeader) {
+    /// SwiftUI's custom bars add safe-area space that UIKit's automatic insets do not include.
+    var scrollSafeAreaInsets: EdgeInsets
+    private var didSetInitialInsets = false
+
+    init(header: NewRoundSetupHeader, scrollSafeAreaInsets: EdgeInsets) {
+        self.scrollSafeAreaInsets = scrollSafeAreaInsets
         self.header = UIHostingController(rootView: header)
         super.init(style: .insetGrouped)
     }
@@ -24,6 +29,7 @@ final class NewRoundPlayerTableController: UITableViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        updateBarInsets()
         // Table headers use frames. Measure outside SwiftUI's layout pass, so
         // hosted rows and controls can update their own view graphs without reentrancy.
         let width = tableView.bounds.width
@@ -34,5 +40,17 @@ final class NewRoundPlayerTableController: UITableViewController {
             header.view.frame = CGRect(x: 0, y: 0, width: width, height: headerHeight)
             tableView.tableHeaderView = header.view
         }
+    }
+
+    /// Keep the table edge-to-edge while the first and last controls clear the custom bars (NR-NAV-03).
+    private func updateBarInsets() {
+        let insets = UIEdgeInsets(top: max(0, scrollSafeAreaInsets.top - view.safeAreaInsets.top), left: 0,
+                                  bottom: max(0, scrollSafeAreaInsets.bottom - view.safeAreaInsets.bottom), right: 0)
+        guard !didSetInitialInsets || tableView.contentInset != insets else { return }
+        let wasAtTop = !didSetInitialInsets || tableView.contentOffset.y <= -tableView.adjustedContentInset.top + 0.5
+        tableView.contentInset = insets
+        tableView.verticalScrollIndicatorInsets = insets
+        if wasAtTop { tableView.contentOffset.y = -tableView.adjustedContentInset.top }
+        didSetInitialInsets = true
     }
 }

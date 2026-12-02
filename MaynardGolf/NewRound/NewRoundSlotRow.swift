@@ -6,6 +6,8 @@ struct NewRoundSlotRow: View {
     let model: NewRoundViewModel
     let card: PlayerSlots.Player
     let index: Int
+    @Binding var isReordering: Bool
+    @Binding var isDragging: Bool
 
     var body: some View {
         if let player = model.players.first(where: { $0.id == card.id }) {
@@ -17,29 +19,63 @@ struct NewRoundSlotRow: View {
                     Text(verbatim: model.handicapCaption(for: player.id)).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Menu {
-                    ForEach(model.tees) { tee in
-                        Button { model.setTee(tee.id, for: card.id) } label: {
-                            if tee.id == card.tee { Label(tee.name, systemImage: "checkmark") }
-                            else { Text(verbatim: tee.name) }
+                if !isReordering && !isDragging {
+                    HStack(spacing: 0) {
+                        ForEach(model.courseTees.reversed()) { option in
+                            if let tee = TeeDot.Tee(rawValue: option.id.rawValue) {
+                                Button { model.setTee(option.id, for: card.id) } label: {
+                                    Circle().fill(Color(tee.fill))
+                                        .overlay {
+                                            if let ring = tee.ring { Circle().strokeBorder(Color(ring), lineWidth: 1) }
+                                        }
+                                        .frame(width: 20, height: 20)
+                                        .padding(5)
+                                        .overlay {
+                                            if option.id == card.tee {
+                                                Circle().strokeBorder(tee == .white ? Color.ds.textPrimary : Color(tee.fill), lineWidth: 1.5)
+                                            }
+                                        }
+                                        .frame(width: 36, height: DSTouchTarget.minimum)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(Text(verbatim: option.localizedName))
+                                .accessibilityAddTraits(option.id == card.tee ? .isSelected : [])
+                                .accessibilityIdentifier("newRound.slot.\(index).tee.\(option.id.rawValue)")
+                            }
                         }
-                        .accessibilityIdentifier("newRound.slot.\(index).tee.\(tee.id.rawValue)")
                     }
-                } label: {
-                    HStack(spacing: DSSpacing.xs) {
-                        if let tee = TeeDot.Tee(rawValue: card.tee.rawValue) { TeeDot(tee) }
-                        Text(verbatim: card.tee.localizedName).dsFont(.caption)
-                        Image(systemName: "chevron.up.chevron.down").dsFont(.caption)
-                    }
-                    .foregroundStyle(Color.ds.textPrimary)
-                    .padding(.horizontal, DSSpacing.sm).padding(.vertical, DSSpacing.s)
-                    .background(Capsule().fill(Color.ds.segmentTrack))
+                    .accessibilityElement(children: .contain)
+                    .accessibilityLabel(Text("Tees for \(player.firstName): \(card.tee.localizedName). Tap to change"))
+                    .accessibilityIdentifier("newRound.slot.\(index).tee")
                 }
-                .accessibilityLabel(Text("Tees for \(player.firstName): \(card.tee.localizedName). Tap to change"))
-                .accessibilityIdentifier("newRound.slot.\(index).tee")
             }
+            // Hiding tees must not resize a row while UIKit is moving it.
+            .frame(minHeight: DSTouchTarget.minimum)
             .padding(.vertical, DSSpacing.m)
             .accessibilityElement(children: .contain)
         }
     }
 }
+
+#if DEBUG
+@MainActor
+private func previewSlot(reordering: Bool = false, dragging: Bool = false, dark: Bool = false) -> some View {
+    let dependencies = AppDependencies.preview(.marquee)
+    let model = NewRoundViewModel(dependencies: dependencies)
+    model.load()
+    return CardContainer {
+        if let card = model.slots.players.first {
+            NewRoundSlotRow(model: model, card: card, index: 0,
+                            isReordering: .constant(reordering), isDragging: .constant(dragging))
+        }
+    }
+    .padding(DSSpacing.gutter)
+    .background(Color.ds.background)
+    .preferredColorScheme(dark ? .dark : .light)
+}
+#Preview("Inline tee selection") { previewSlot() }
+#Preview("Reorder hides tees") { previewSlot(reordering: true) }
+#Preview("Native drag hides tees") { previewSlot(dragging: true) }
+#Preview("Inline tees / Dark") { previewSlot(dark: true) }
+#endif

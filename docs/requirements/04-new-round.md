@@ -1,25 +1,25 @@
 # 04 — New Round
 
-**Artboard:** New round
+**Artboards:** New round — stroke; New round — match or stroke copy
 **Entry:** Home › "New round" (full-screen cover).
 **Exit:** "Cancel" → Home. "Tee off" → Hole play (hole 1).
 
 ## 1. Overview
-A `background` (Gray 50) screen with a `DSNavigationBar` (Cancel / "New round"), **Format**, four **Players** slots, conditional **Team format**, then **Holes** (9 / 18) and a sticky "Tee off" button. It replaces the v1 `NewGameView` + `TeeSelectorView`.
+A `background` (Gray 50) screen with a `DSNavigationBar` (Cancel / "New round"), **Setup** (Format, Holes and Match’s Team format in one card), then **Players** cards, **Handicap**, and a sticky "Tee off" button. It replaces the v1 `NewGameView` + `TeeSelectorView`.
 
 ## 2. Navigation bar
 | ID | Requirement |
 |----|-------------|
 | NR-NAV-01 | Leading `NeutralPillButton` "Cancel" dismisses with no changes and no confirmation (nothing is saved yet). It's disabled while Tee off saves, so a cancelled screen never starts a round. |
 | NR-NAV-02 | Centered title "New round". A trailing 76 pt spacer keeps the title centered. |
-| NR-NAV-03 | The bar is translucent `background` @ 78 % + 16 pt blur. Content scrolls underneath it. |
+| NR-NAV-03 | The bar is translucent `background` @ 78 % + 16 pt blur. Content scrolls underneath it. The native table adds the measured custom-bar space to UIKit’s automatic safe-area insets, so Setup is fully visible at the top and the last controls can scroll clear of Tee off. |
 
 ## 3. Holes section (9 / 18)
 Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The control is drawn on the New round artboard.
 
 | ID | Requirement |
 |----|-------------|
-| NR-HOL-01 | `SectionHeader` "Holes" below Team format, then a full-width two-segment `DSSegmented` control ("9 holes", "18 holes"; `segmentTrack` track, the selected segment `segmentSelected`). Accessibility: a picker labeled "Holes to play". |
+| NR-HOL-01 | The Setup card’s second row is "Holes" with a compact trailing two-segment `DSSegmented` control ("9", "18"; `segmentTrack` track, the selected segment `segmentSelected`). Accessibility: a picker labeled "Holes to play". |
 | NR-HOL-02 | Default: the last value used (stored in `SettingsStore` as `lastHoleCount`). A first-time user sees **9 holes** selected. |
 | NR-HOL-03 | Choosing **18** builds the round from holes 1–9 followed by holes 1–9 again, numbered **10–18**. Holes 10–18 reuse par, yardage, green coordinates and aerial from holes 1–9. |
 | NR-HOL-04 | Handicaps come from the official scorecard ([course-maynard-gc.md](course-maynard-gc.md) §3). **18 holes:** holes 1–9 use the front values (2, 10, 12, 6, 4, 18, 14, 8, 16) and holes 10–18 use the back values (1, 11, 13, 5, 3, 17, 7, 9, 15). **9 holes:** the 1–9 rank of the front values (1, 5, 6, 3, 2, 9, 7, 4, 8). |
@@ -30,14 +30,14 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 ## 4. Format, sides and per-player tees
 | ID | Requirement |
 |----|-------------|
-| NR-FMT-01 | Format is Stroke / Match, the first section. Stroke has four positions; Match groups the positions by side A then B around VS. |
+| NR-FMT-01 | Setup is the first section: one card with Format, Holes and (in Match) Team format rows, separated by dividers. Each row has a leading label and compact right-aligned segmented control. Format is Stroke / Match. Stroke has four positions; Match groups the positions by side A then B around VS. |
 | NR-FMT-02 | Default is the last successfully started format (`SettingsStore.lastFormat`), first time Stroke. Unsaved/cancelled changes are not remembered. |
 | NR-FMT-03 | Stroke → Match splits selected players in card order: one on A; two 1v1; three first two vs third; four 2v2. Match → Stroke preserves A then B and every player's tee. |
 | NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. A native UITableView owns insertion positions and row movement, including first-to-last moves and moves between team sections. Add player rows cannot be dragged. Invalid destinations are refused before committing the move. |
-| NR-TM-02 | Best ball / Scramble is offered only in Match with more than two players. Remember the last successful choice (`lastTeamFormat`), first time Best ball. Hidden means no team format in RoundSetup; the remembered choice remains available when a team grows. |
+| NR-TM-02 | Best ball / Scramble appears as the third Setup row in Match, including singles, matching the artboard. The choice applies to RoundSetup and is remembered (`lastTeamFormat`) only with more than two players; singles keep their existing individual scoring. First choice is Best ball; a pending choice remains available when a team grows. |
 | NR-TEE-01 | Tees belong to each filled player slot; there is no round-wide Tees grid. |
-| NR-TEE-02 | Each filled slot has a tee pill/menu listing the course's available tees. |
-| NR-TEE-03 | The pill shows tee dot, localized tee name and up/down chevrons. |
+| NR-TEE-02 | Each filled slot has inline buttons for the course’s available tees, ordered Red, Yellow, White, Blue. |
+| NR-TEE-03 | Each tee button shows a colored dot; the selected dot has an outer ring (dark for White, tee-colored otherwise), with a clear gap around the dot. Reorder mode hides the whole tee selector until Done; native long-press dragging also hides selectors until the drag/drop settles or is cancelled. |
 | NR-TEE-04 | Changing a slot's tee changes only that player. Reordering and switching formats preserve it. |
 | NR-TEE-05 | Newly filled slots use Settings › Default tees, or the first course tee when unavailable. |
 | NR-TEE-06 | Per-tee yardage and rating remain course-derived for the chosen hole count. No shared tee is persisted at tee off. |
@@ -46,7 +46,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | ID | Requirement |
 |----|-------------|
 | NR-PLY-01 | Header "Players · {selected} OF 4". Stroke shows four positions; Match shows two side cards with Add player rows while capacity remains. |
-| NR-PLY-02 | Filled row: avatar 40 (marquee ring), first name, manager's "HCP {index}", own tee pill. Reorder / Done exposes the native three-line drag handles; outside reorder mode, native long-press dragging and swipe-to-remove are available. |
+| NR-PLY-02 | Filled row: avatar 40 (marquee ring), first name, manager's "HCP {index}", own inline tee dots. Reorder (shown with at least two selected players) / Done exposes the native three-line drag handles; outside reorder mode, native long-press dragging and swipe-to-remove are available. |
 | NR-PLY-03 | At most four distinct players. Removing leaves an empty stroke position; match compacts each side. Order is top-to-bottom in Stroke, A then B in Match, used as cardPosition. |
 | NR-PLY-04 | On first successful load, only the marquee fills position 1 (side A in Match). Without marquee all positions are empty. Prior rounds never select players. Reloads retain edited slots and drop deleted players. |
 | NR-PLY-05 | Picker order: repository's most-recently-played order, then first name/full name A–Z ignoring case and accents. |
@@ -74,15 +74,15 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 `newRound.cancel`, `newRound.format.{stroke|match}`, `newRound.slot.{0…3}`, `.tee`, `.tee.{tee}`, `.handle`, `.remove`, `newRound.side.{a|b}`, `.add`, `newRound.vs`, `newRound.teamFormat.{bestBall|scramble}`, `newRound.holes` (segments `.0`/`.1`), `newRound.teeOff`, `newRound.saveError.ok`, `newRound.error`, `newRound.error.retry`; Handicap: `newRound.handicap.toggle`, `newRound.handicap.allowance`, `newRound.handicap.row.{playerId}`, `.strokes`, `.zeroed`, `newRound.handicap.side.{a|b}.team`, `.zeroed`, `newRound.handicap.noIndex`, `newRound.handicap.override`; Override strokes: `overrideStrokes.sheet`, `overrideStrokes.done`, `overrideStrokes.row.{playerId}`, `.decrement`, `.increment`, `.index`, `.strokes`, `.error`, `overrideStrokes.plus`, `overrideStrokes.mode`, `overrideStrokes.reset`.
 
 ## 9. Implementation slices
-#325 supplies pure slots and RoundSetup construction. #326 supplies the Fairway C screen, independent tee menus, swipe/context removal and drag handles with row/side drop destinations; the picker fills the originating position or side. #327 supplies the full pushed all-players picker with search, exact-ID creation and repository error/retry states (AP-PP). Handicap section and override controls are delivered by #329–#331.
+#325 supplies pure slots and RoundSetup construction. #326 supplies the Fairway C screen, independent inline tee selectors, swipe/context removal and drag handles with row/side drop destinations; the picker fills the originating position or side. #327 supplies the full pushed all-players picker with search, exact-ID creation and repository error/retry states (AP-PP). Handicap section and override controls are delivered by #329–#331.
 
 
 ## 10. Handicap (#328)
 | ID | Requirement |
 |----|-------------|
-| NR-HC-01 | Handicap follows Holes. The switch defaults to `lastUsesHandicaps`, first time off. Off hides all allowance, table, caption and override controls. Pending overrides remain local but do not affect saved handicap inputs while off. |
+| NR-HC-01 | Handicap follows the player cards. The switch defaults to `lastUsesHandicaps`, first time off. Off hides all allowance, table, caption and override controls. Pending overrides remain local but do not affect saved handicap inputs while off. |
 | NR-HC-02 | All numbers come from `PlayingHandicaps`. Stroke columns: Name, HCP, Strokes. Individual match (1v1/best ball): Name, HCP, Strokes, Zeroed. Scramble: one table per side, Name with HCP caption, Strokes/share, Team, Zeroed; side totals appear once. |
-| NR-HC-10 | **Layout** (#330; boards "New round — stroke", "… match or stroke copy 2", "… match scramble variation"): the section sits under Holes. Header "Handicap" with a trailing system switch (VoiceOver "Use handicaps"). The allowance card is white: "Handicap allowance" with the value ("85%") trailing, a full-width slider (VoiceOver "Handicap allowance percent"), and "0%" / "100%" under its ends. Each table is a white card with a Gray 50 (`tableStripe`) caps header row (NAME, HCP, STROKES, ZEROED / TEAM), 36 pt tall, then 48 pt rows (56 pt in scramble, where the name carries "HCP {index}"). Number columns have a fixed, Dynamic-Type-scaled width; the name takes the rest. In scramble each side's share caption sits above its table, side A above side B, with Team and Zeroed once per side, vertically centered across its rows. The no-index caption follows the tables, then the blue **Override** link (NR-OV-03). With no player picked yet, the tables, caption and Override are hidden; the switch and allowance stay. Tokens only, Light and Dark. |
+| NR-HC-10 | **Layout** (#330; boards "New round — stroke", "… match or stroke copy", "… match scramble variation"): the section sits under the player cards. Header "Handicap" with a trailing system switch (VoiceOver "Use handicaps"). The allowance card is white: "Handicap allowance" with the value ("85%") trailing, a full-width slider (VoiceOver "Handicap allowance percent"), and "0%" / "100%" under its ends. Each table is a white card with a Gray 50 (`tableStripe`) caps header row (NAME, HCP, STROKES, ZEROED / TEAM), 36 pt tall, then 48 pt rows (56 pt in scramble, where the name carries "HCP {index}"). Number columns have a fixed, Dynamic-Type-scaled width; the name takes the rest. In scramble each side's share caption sits above its table, side A above side B, with Team and Zeroed once per side, vertically centered across its rows. The no-index caption follows the tables, then the blue **Override** link (NR-OV-03). With no player picked yet, the tables, caption and Override are hidden; the switch and allowance stay. Tokens only, Light and Dark. |
 | NR-HC-03 | Allowance is a 0–100 whole percentage, default `lastAllowance` (first time 85). The slider snaps to 85 within ±3 percentage points, with one injected selection haptic on entering the detent. Invalid/nonfinite input is ignored; endpoints clamp to the valid range. |
 | NR-HC-04 | Stroke and individual match show the allowance. Scramble hides it and retains the preference without applying it. |
 | NR-HC-05 | Scramble side captions: Full handicap (one); Team handicap = 35% low + 15% high (two); Team handicap = 20% low + 15% middle + 10% high (three). Rows preserve side/card order; shared arithmetic ranks/rounds shares and sums/zeroes teams. |

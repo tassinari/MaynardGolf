@@ -34,13 +34,13 @@ struct MatchLeaderboardTests {
     func singlesLeaderOnlyAndReferenceSide(referenceB: Bool) throws {
         let context = try makeInMemoryContext()
         let round = try make(in: context, referenceB: referenceB)
-        #expect(try board(round).tag(for: 0) == "AS" && board(round).tag(for: 1) == "AS")
+        #expect(try board(round).tag(for: 0) == "All square" && board(round).tag(for: 1) == "All square")
         try score(round, hole: 1, winner: 0)
-        #expect(try board(round).tag(for: 0) == "1 UP" && board(round).tag(for: 1) == nil)
+        #expect(try board(round).tag(for: 0) == "1UP" && board(round).tag(for: 1) == nil)
         try score(round, hole: 2, winner: 1)
-        #expect(try board(round).tag(for: 0) == "AS")
+        #expect(try board(round).tag(for: 0) == "All square")
         try score(round, hole: 3, winner: 1)
-        #expect(try board(round).tag(for: 1) == "1 UP" && board(round).tag(for: 0) == nil)
+        #expect(try board(round).tag(for: 1) == "1UP" && board(round).tag(for: 0) == nil)
     }
 
     @Test(arguments: [TeamFormat.bestBall, .scramble])
@@ -48,12 +48,12 @@ struct MatchLeaderboardTests {
         let context = try makeInMemoryContext()
         let round = try make(in: context, count: 4, team: team, referenceB: true)
         try score(round, hole: 1, winner: 0)
-        #expect(try board(round).tag(for: 0) == "1 UP" && board(round).tag(for: 1) == "1 DN")
+        #expect(try board(round).tag(for: 0) == "1UP" && board(round).tag(for: 1) == "1DN")
         for (i, winner) in [1, 0, 1, 0, 0, 0].enumerated() { try score(round, hole: i + 2, winner: winner) }
-        #expect(try board(round).tag(for: 0) == "3 & 2" && board(round).tag(for: 1) == nil)
+        #expect(try board(round).tag(for: 0) == "3&2" && board(round).tag(for: 1) == nil)
         try score(round, hole: 8, winner: 1)
         try score(round, hole: 9, winner: 1)
-        #expect(try board(round).tag(for: 0) == "3 & 2" && board(round).tag(for: 1) == nil)
+        #expect(try board(round).tag(for: 0) == "3&2" && board(round).tag(for: 1) == nil)
     }
 
     @Test(arguments: [3, 4], [false, true])
@@ -64,20 +64,20 @@ struct MatchLeaderboardTests {
         #expect(try board(round).sharedTeamTag == "All square")
         #expect(try board(round).teamTag(for: 0) == nil && board(round).teamTag(for: 1) == nil)
         try score(round, hole: 1, winner: 1)
-        #expect(try board(round).teamTag(for: 1) == "1 UP" && board(round).teamTag(for: 0) == nil)
+        #expect(try board(round).teamTag(for: 1) == "1UP" && board(round).teamTag(for: 0) == nil)
         #expect(try board(round).sharedTeamTag == nil)
         try score(round, hole: 2, winner: 0)
         #expect(try board(round).sharedTeamTag == "All square")
         for hole in 3...7 { try score(round, hole: hole, winner: 0) }
-        #expect(try board(round).teamTag(for: 0) == "4 & 3" && board(round).teamTag(for: 1) == nil)
+        #expect(try board(round).teamTag(for: 0) == "4&3" && board(round).teamTag(for: 1) == nil)
         #expect(try board(round).sharedTeamTag == nil)
         for hole in 1...8 { try score(round, hole: hole, winner: nil) }
         try score(round, hole: 9, winner: 1)
-        #expect(try board(round).teamTag(for: 1) == "1 UP" && board(round).teamTag(for: 0) == nil)
+        #expect(try board(round).teamTag(for: 1) == "1UP" && board(round).teamTag(for: 0) == nil)
         #expect(try board(round).sharedTeamTag == nil)
         try score(round, hole: 9, winner: nil)
         #expect(try board(round).teamTag(for: 0) == nil && board(round).teamTag(for: 1) == nil)
-        #expect(try board(round).sharedTeamTag == "Half")
+        #expect(try board(round).sharedTeamTag == "Halfed")
     }
 
     @Test func halvedLastHoleAndStrokeFallback() throws {
@@ -85,9 +85,9 @@ struct MatchLeaderboardTests {
         let round = try make(in: context)
         for hole in 1...8 { try score(round, hole: hole, winner: nil) }
         try score(round, hole: 9, winner: 1)
-        #expect(try board(round).tag(for: 1) == "1 UP" && board(round).tag(for: 0) == nil)
+        #expect(try board(round).tag(for: 1) == "1UP" && board(round).tag(for: 0) == nil)
         try score(round, hole: 9, winner: nil)
-        #expect(try board(round).tag(for: 0) == "Half" && board(round).tag(for: 1) == "Half")
+        #expect(try board(round).tag(for: 0) == "Halfed" && board(round).tag(for: 1) == "Halfed")
         round.referenceSide = nil
         #expect(try board(round).match.referenceSide == .a)
         round.referenceSide = 99

@@ -31,7 +31,7 @@ A short summary shown once, when a round finishes: the date and round facts, eac
 |----|-------------|
 | RC-MP-01 | Show one row per side, side A then B. Singles have one avatar/name per row; teams have overlapping avatars and a localized side name in card order ("Mark & Scottie"). Keep both sides in setup order. |
 | RC-MP-02 | Only the winning side receives a green check beside its name and its final "n UP" or "n & left" result at the trailing edge, using frozen-net MatchScoring/MatchFormatter. No gross or to-par on individual match rows. A scramble row additionally shows its authoritative team gross (and net when enabled), never empty individual card totals. |
-| RC-MP-03 | Halved matches show "Half" on both rows and no winning check. *The two result labels follow #341's explicit requirement.* |
+| RC-MP-03 | Halved matches show "Halfed" on both rows and no winning check. *The two result labels follow #341's explicit requirement.* |
 | RC-MP-04 | Close-out is fixed at the deciding hole, but Round complete still appears only after all authoritative cards have all holes scored. Later gross scores cannot change the result; edits to earlier scores recompute it. A surviving scramble side keeps its shared score without a match winner. Mixed tees never become "Mixed tees tees". |
 
 ## 4. Data and testing

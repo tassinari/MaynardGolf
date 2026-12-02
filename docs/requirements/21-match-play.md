@@ -69,8 +69,8 @@ Let `N` be 9 or 18, `h` the hole's handicap rank in `1…N`, and `S` the **effec
 | MP-SC-02 | A best-ball/1v1 hole is **decided only after every player** has a gross score; a scramble hole only after **both sides** do. A missing partner score cannot be ignored just because another score is low enough to appear to win. There are no concession, picked-up-hole or penalty-result inputs in this version: enter the required gross scores. |
 | MP-SC-03 | Walk decided holes in **numerical hole order**, skipping gaps. After `d` decided holes, `margin = reference-side hole wins − other-side hole wins`, `left = N − d`, and **thru = d**, not the greatest hole number played. Before any scores the match is all square thru 0. Return an undecided result and no running margin for an undecided hole. |
 | MP-SC-04 | While open, margin `0` is `allSquare`; a nonzero margin is `up(leadingSide, abs(margin))`. A halved hole still advances thru and reduces left; a missing hole does neither. **Dormie** (`abs(margin) == left`, with holes left) is still open, not a close-out or a separate text state. |
-| MP-SC-05 | **Close-out:** after each decided hole, if `left > 0` and `abs(margin) > left`, return `closed(winner, lead: abs(margin), left)` and `isFinal = true`, displayed **{lead} & {left}**. Use the first such point in the numerical evaluation order. The closing hole has a running margin; later decided holes retain their own hole result but have **nil running match margin** and cannot extend/change that result. |
-| MP-SC-06 | When `left == 0` without an earlier close-out, nonzero margin gives `wonOnLast(winner, abs(margin))`, displayed **{lead} UP**, including **1 UP** and **2 UP**. Zero margin gives `halved`, displayed **Half**, with `isFinal = true`. Do not manufacture “1 & 0” or “0 UP”, or extend a halved round to extra holes. |
+| MP-SC-05 | **Close-out:** after each decided hole, if `left > 0` and `abs(margin) > left`, return `closed(winner, lead: abs(margin), left)` and `isFinal = true`, displayed **{lead}&{left}**. Use the first such point in the numerical evaluation order. The closing hole has a running margin; later decided holes retain their own hole result but have **nil running match margin** and cannot extend/change that result. |
+| MP-SC-06 | When `left == 0` without an earlier close-out, nonzero margin gives `wonOnLast(winner, abs(margin))`, displayed **{lead}UP**, including **1UP** and **2UP**. Zero margin gives `halved`, displayed **Halfed**, with `isFinal = true`. Do not manufacture “1&0” or “0UP”, or extend a halved round to extra holes. |
 | MP-SC-07 | Out-of-order scoring uses the same decided-count test: an unplayed earlier hole is still a hole left, not an assumed half. Rebuilding from the same score arrays always produces the same result regardless of save/sync arrival order; there is no stored “first seen closed” flag. Adding scores on holes **numerically after** the closing hole cannot change the match result. |
 | MP-SC-08 | An edit, removal or late fill of a gap **in/before the evaluated closing prefix** recomputes the match from hole 1, including whether and where it closes; it may reopen the match or change its final result. Filling an earlier gap is a prefix edit for this rule, even if saved after the screen first showed a close-out. This resolves out-of-order gaps without requiring persisted event chronology. Setup and handicap snapshots stay fixed. |
 | MP-SC-09 | A close-out ends the **match**, not the round's score entry. Everyone keeps playing; round completion and Round complete occur only after the final required hole scores are entered, as today. Continue storing gross/net scores and updating eligible individual totals after close-out. Round **thru** continues counting all decided holes, including post-close-out holes; the closed result's lead/left remain the values at closure, not `N − current thru`. A partial round with a final match result remains an in-progress round. |
@@ -83,10 +83,10 @@ Let `N` be 9 or 18, `h` the hole's handicap rank in `1…N`, and `S` the **effec
 | ID | Requirement |
 |----|-------------|
 | MP-TX-01 | Every new interface string goes through the String Catalog (X-01) and the pure shared `MatchFormatter` (#322), with locale supplied for tests. Leading/winning side chips and shared tie chips use `MatchFormatter.sideTag` / `sharedTag` in both Hole play and Round detail. Score cells keep their existing gross score names; matching text never changes gross scores or ranks players. |
-| MP-TX-02 | The reference side's live tag is **{n} UP** when ahead, **{n} DN** when behind, **AS** at zero. The scorecard's +/− column is **+{n}**, **−{n}** (Unicode minus) or **E** respectively. These are hole-win margins, not strokes or net-to-par. An undecided or post-close-out running cell is empty, not E. |
-| MP-TX-03 | Result text is **{lead} & {left}**, **{lead} UP**, or **Half**, using MP-SC-05/06. The result gives the winning side's positive lead even if the reference side lost; identify the winner separately. Match results may show the artboard's winning-side check mark, never a stroke-play winner or trophy. |
+| MP-TX-02 | Every match margin uses **{n}UP** when ahead, **{n}DN** when behind, and **All square** at zero, including scorecard running holes and subtotals. These are hole-win margins, not strokes. Final ties show **Halfed** (the requested label in #368); early wins use compact **3&2** format. Undecided holes show a dot and post-close-out cells remain empty. |
+| MP-TX-03 | Result text is **{lead}&{left}**, **{lead}UP**, or **Halfed**, using MP-SC-05/06. The result gives the winning side's positive lead even if the reference side lost; identify the winner separately. Match results may show the artboard's winning-side check mark, never a stroke-play winner or trophy. |
 | MP-TX-04 | A side name is its players' **first names in card order**, using Foundation's locale-aware list formatting (`ListFormatter`; the short-width `.list(type: .and, width: .short)` style supplies the compact English ampersand). `en_US` short-width examples: one “Mark”; two “Mark & Scottie”; three “Mark, Scottie, & Tiger”. Punctuation, including the serial comma, follows the locale rather than a literal artboard separator. Do not hard-code a separator or replace a translated conjunction. Names come from player values; side order does not change with the winner. The stored side identity, not its potentially duplicated name, identifies it. |
-| MP-TX-05 | Live lines: **{side} {n UP} thru {d}** names the side leading (which can be the non-reference side); tied is **All square thru {d}**. Final lines: **{side} won {result}** or **Match halved**. These same words apply to a closed match whose round is still being played. A final result is not appended with a misleading whole-round thru count. |
+| MP-TX-05 | Live lines: **{side} {nUP} thru {d}** names the side leading (which can be the non-reference side); tied is **All square thru {d}**. Final lines: **{side} won {result}** or **Match halved**. These same words apply to a closed match whose round is still being played. A final result is not appended with a misleading whole-round thru count. |
 | MP-TX-06 | Mixed-tee labels are localized **Mixed tees**, or **MIXED TEES** through the label's existing caps styling. A single tee name is used only when all entries agree. Individual tee labels remain available; a scramble side with mixed tees must not borrow one player's tee as its shared tee. |
 | MP-TX-07 | Planned strings introduced by the screen/calculation stories: **Stroke**, **Match**, **Best ball**, **Scramble**, **Handicaps**, **No index**, **Strokes**, **Zeroed**, **Team**, **Override**, **Reset**, the state/result/live-line templates above, **NET** / **NET {score name}**, and **Mixed tees**. This requirements-only issue adds no runtime catalog entries; the implementing PR lists and catalogs its actual new/reused strings. |
 
@@ -183,19 +183,19 @@ Ranges below refer to **handicap rank**, not physical hole number; rank vectors 
 | Best ball 2v1, net A [4, nil], B [5] | Undecided; thru does not advance |
 | Scramble, side gross A 5 / B 5, hole allocations A 0 / B 1 | Net 5 / 4; B wins one hole |
 | 1v1, net A 4 / B 4 | Halved hole; unchanged margin, thru advances |
-| 9 holes: W, H, L | All square thru 3; AS; scorecard E; `isFinal = false` |
-| 9 holes: W, L, W, L, W, W, W | Margin +3, left 2; closed **3 & 2** for reference side |
-| 9 holes: L, W, L, W, L, L, L | Margin −3, left 2; other side won **3 & 2** |
-| 18 holes: eleven W followed by five L (16 scored) | First closes after ten W with lead 10 and left 8: **10 & 8**; later scores do not move it to 6 & 2 |
-| 18 holes: [W, L] × 5, then W × 3, then H × 3 | Margin +3 after 16 decided; first close-out **3 & 2** |
-| 9 holes: [W, L] × 3, W, H, H | +1 after all 9; **1 UP**, no earlier close-out |
-| 9 holes: [W, L] × 3, W, H, W | +2 after all 9; **2 UP**, no earlier close-out |
-| 9 holes: H × 9 | Final **Half**; live/final line **Match halved** |
-| 9 holes: W, H, H, H, H, H, W | +2 with two undecided; dormie, still **2 UP**, not closed |
+| 9 holes: W, H, L | All square thru 3; All square; scorecard All square; `isFinal = false` |
+| 9 holes: W, L, W, L, W, W, W | Margin +3, left 2; closed **3&2** for reference side |
+| 9 holes: L, W, L, W, L, L, L | Margin −3, left 2; other side won **3&2** |
+| 18 holes: eleven W followed by five L (16 scored) | First closes after ten W with lead 10 and left 8: **10&8**; later scores do not move it to 6&2 |
+| 18 holes: [W, L] × 5, then W × 3, then H × 3 | Margin +3 after 16 decided; first close-out **3&2** |
+| 9 holes: [W, L] × 3, W, H, H | +1 after all 9; **1UP**, no earlier close-out |
+| 9 holes: [W, L] × 3, W, H, W | +2 after all 9; **2UP**, no earlier close-out |
+| 9 holes: H × 9 | Final **Halfed**; live/final line **Match halved** |
+| 9 holes: W, H, H, H, H, H, W | +2 with two undecided; dormie, still **2UP**, not closed |
 | Only physical holes 2, 5 and 9 decided: W, H, L | All square **thru 3**, six holes left, regardless of save order |
-| 9 holes, before close-out: [W, L] × 2, then W × 3 | +3 with two left: **3 & 2**; further losses on holes 8 and 9 cannot alter it |
-| Edit hole 7 in the preceding row from W to L (holes 8/9 absent) | +1 with two left: match reopens, **1 UP thru 7**, `isFinal = false` |
-| Holes 3…9 first scored as [W, L] × 2, W, W, W; holes 1/2 absent | Seven decided, +3: **3 & 2**; entering hole 1 as L is an earlier-prefix edit, recomputes to +2 with one left: **2 & 1** |
+| 9 holes, before close-out: [W, L] × 2, then W × 3 | +3 with two left: **3&2**; further losses on holes 8 and 9 cannot alter it |
+| Edit hole 7 in the preceding row from W to L (holes 8/9 absent) | +1 with two left: match reopens, **1UP thru 7**, `isFinal = false` |
+| Holes 3…9 first scored as [W, L] × 2, W, W, W; holes 1/2 absent | Seven decided, +3: **3&2**; entering hole 1 as L is an earlier-prefix edit, recomputes to +2 with one left: **2&1** |
 | Same side wins, reference side changed in a separate setup | Winner/result magnitude unchanged; live tag and scorecard margin switch UP/+ to DN/− |
 
 ## 7. Delivery boundaries and verification

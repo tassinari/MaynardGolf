@@ -43,6 +43,34 @@ struct MatchResultsTests {
         }
     }
 
+    /// HOME-RR-04, #376: sides keep membership and order; only best ball is outlined; a live match with no leader
+    /// shows one shared "All square" instead of no status.
+    @Test(arguments: [
+        (Fixture.matchBestBallFinished, true, false), (.matchScrambleFinished, false, false), (.matchHalved, false, false),
+        (.matchClosedEarly, false, false), (.matchBestBallAllSquare, true, true), (.strokeNetFinished, false, false),
+    ])
+    func rowGroupsPreserveSidesAndResults(fixture: Fixture, outlined: Bool, liveLevel: Bool) throws {
+        let (d, round, course, players) = try values(fixture)
+        defer { withExtendedLifetime(d) {} }
+        let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course)
+        let groups = summary.rowMatchSides { _, _ in nil }
+        if fixture == .strokeNetFinished {
+            #expect(groups.isEmpty)
+            return
+        }
+        #expect(groups.map(\.id) == summary.sides.map(\.id))
+        #expect(groups.allSatisfy { $0.isOutlined == outlined })
+        if liveLevel {
+            #expect(summary.sides.allSatisfy { $0.result == nil })
+            #expect(groups.map(\.result) == ["All square", "All square"])
+        } else {
+            #expect(groups.map(\.result) == summary.sides.map(\.result))
+        }
+        for (group, side) in zip(groups, summary.sides) {
+            #expect(group.scores.map(\.id) == (summary.usesTeamCards ? [try #require(side.cardID)] : side.members.map(\.playerID)))
+        }
+    }
+
     @Test func strokeNetUsesFrozenStrokesWithoutAWinner() throws {
         let (d, round, course, players) = try values(.strokeNetFinished)
         defer { withExtendedLifetime(d) {} }

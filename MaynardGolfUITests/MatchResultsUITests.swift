@@ -71,6 +71,19 @@ final class MatchResultsUITests: MaynardUITestCase {
         assertExists("roundDetail.match")
     }
 
+    /// HOME-RR-04, #376: the result chip sits under the winning side; a tie or a level live match shows one
+    /// shared chip instead.
+    func testRoundRowsDrawTheirResultChips() {
+        for (seed, side, shared) in [(Seed.matchBestBallFinished, 1, 0), (.matchHalved, 0, 1), (.matchBestBallAllSquare, 0, 1)] {
+            launch(Options(seed: seed, route: "allRounds"))
+            waitForCount("roundRow.match.", 1)
+            waitForCount("roundRow.result.shared.", shared)
+            XCTAssertEqual(elements(prefix: "roundRow.result.a.").count + elements(prefix: "roundRow.result.b.").count, side,
+                           "\(seed.rawValue): side result chips")
+            capture("All rounds result chips — \(seed.rawValue)")
+        }
+    }
+
     func testPlayerHistoryIncludesScrambleAndBestBallResult() {
         for seed in [Seed.matchScrambleFinished, .matchBestBallFinished] {
             launch(Options(seed: seed, route: "playerCard"))

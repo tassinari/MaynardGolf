@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F37600000000000000000003 /* RoundMatchSideChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37600000000000000000004 /* RoundMatchSideChips.swift */; };
+		F37600000000000000000001 /* RoundMatchChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37600000000000000000002 /* RoundMatchChips.swift */; };
 		E5631FCBE7DE42BEBA093C3E /* RoundResultTeamsLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B4EB07990B43759D7FB914 /* RoundResultTeamsLayout.swift */; };
 		FC45DC7F04E147E6BB515351 /* RoundMatchResultsStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5617DA0C6E9424793C1DDD2 /* RoundMatchResultsStrip.swift */; };
 		3E83E034DA6A4FF190101968 /* RoundResultTeam.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C1B7DFA6C8D40598CB9905B /* RoundResultTeam.swift */; };
@@ -422,6 +424,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		F37600000000000000000004 /* RoundMatchSideChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSideChips.swift; sourceTree = "<group>"; };
+		F37600000000000000000002 /* RoundMatchChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchChips.swift; sourceTree = "<group>"; };
 		83B4EB07990B43759D7FB914 /* RoundResultTeamsLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundResultTeamsLayout.swift; sourceTree = "<group>"; };
 		A5617DA0C6E9424793C1DDD2 /* RoundMatchResultsStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchResultsStrip.swift; sourceTree = "<group>"; };
 		8C1B7DFA6C8D40598CB9905B /* RoundResultTeam.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundResultTeam.swift; sourceTree = "<group>"; };
@@ -1060,6 +1064,8 @@
 			isa = PBXGroup;
 			children = (
 				6401BAF2977DA42A9EC38821 /* Containers.swift */,
+				F37600000000000000000002 /* RoundMatchChips.swift */,
+				F37600000000000000000004 /* RoundMatchSideChips.swift */,
 				6B8BD4A87D48A10FE2CA68F6 /* PlayerSummaryCard.swift */,
 			);
 			name = Containers;
@@ -2533,6 +2539,8 @@
 				1765760128EC42A580699493 /* PlayerAvatarStack.swift in Sources */,
 				3B5874453591057950E3B1CB /* DistanceFormatting.swift in Sources */,
 				7DCF762A47483AFA252308D0 /* Containers.swift in Sources */,
+				F37600000000000000000001 /* RoundMatchChips.swift in Sources */,
+				F37600000000000000000003 /* RoundMatchSideChips.swift in Sources */,
 				5E73070B30953343909268F6 /* PlayerSummaryCard.swift in Sources */,
 				CCF8229A586D215F784B3D3D /* Forms.swift in Sources */,
 				CC53EEBD34E795034D8CFB8C /* Navigation.swift in Sources */,

@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Match" : {
+      "comment" : "Round row format chip for match play.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match"
+          }
+        }
+      }
+    },
     "Pin" : {
       "comment" : "VoiceOver: the placeable pin on the hole map."
     },

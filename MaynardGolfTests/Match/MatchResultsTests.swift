@@ -15,12 +15,12 @@ struct MatchResultsTests {
     }
 
     @Test(arguments: [
-        (Fixture.matchBestBallFinished, "Match: Mark & Scottie 3 & 2", "Mark & Scottie won 3 & 2"),
-        (.matchScrambleFinished, "Match: Mark & Scottie 3 & 2", "Mark & Scottie won 3 & 2"),
-        (.matchHalved, "Match: Half", "Match halved"),
-        (.matchClosedEarly, "Match: Mark 5 & 4", "Mark won 5 & 4"),
+        (Fixture.matchBestBallFinished, "Match: Mark & Scottie 3&2", "Mark & Scottie won 3&2"),
+        (.matchScrambleFinished, "Match: Mark & Scottie 3&2", "Mark & Scottie won 3&2"),
+        (.matchHalved, "Match: Halfed", "Match halved"),
+        (.matchClosedEarly, "Match: Mark 5&4", "Mark won 5&4"),
         (.matchBestBallAllSquare, "Match: All square thru 3", "All square thru 3"),
-        (.matchSingles, "Match: Mark 1 UP thru 3", "Mark 1 UP thru 3"),
+        (.matchSingles, "Match: Mark 1UP thru 3", "Mark 1UP thru 3"),
     ])
     func resultsTravelAcrossSurfaces(fixture: Fixture, rowLine: String, liveLine: String) throws {
         let (d, round, course, players) = try values(fixture)
@@ -98,7 +98,7 @@ struct MatchResultsTests {
         #expect(summary.sides.map(\.name) == ["Mark & Scottie", "Tiger & Phil"])
         #expect(summary.sides.map(\.suffix) == ["a", "b"])
         #expect(summary.sides.map(\.isWinner) == [true, false])
-        #expect(summary.sides.map(\.result) == ["3 & 2", nil])
+        #expect(summary.sides.map(\.result) == ["3&2", nil])
         if fixture == .matchScrambleFinished {
             #expect(summary.players.allSatisfy { $0.gross == 0 })
             #expect(summary.sides.map(\.gross) == [38, 41])
@@ -119,14 +119,14 @@ struct MatchResultsTests {
         for entry in round.sortedEntries where !round.usesTeamCards {
             try entry.setStrokes(entry.side == 0 ? 12 : 1, forHole: 9)
         }
-        #expect(RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course).matchLine == "Match: Mark & Scottie 3 & 2")
+        #expect(RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course).matchLine == "Match: Mark & Scottie 3&2")
     }
 
     @Test func halfHasNoWinnerOrChecks() throws {
         let (d, round, course, players) = try values(.matchHalved)
         defer { withExtendedLifetime(d) {} }
         let complete = RoundCompleteContent.make(round: RoundSnapshot(round), players: players, course: course)
-        #expect(complete.sides.map(\.result) == ["Half", "Half"])
+        #expect(complete.sides.map(\.result) == ["Halfed", "Halfed"])
         #expect(complete.sides.allSatisfy { !$0.isWinner })
     }
 
@@ -205,7 +205,7 @@ struct MatchResultsTests {
             for entry in round.sortedEntries { try entry.setStrokes(entry.side == 0 ? 5 : 4, forHole: hole) }
         }
         let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course)
-        #expect(summary.matchLine == "Match: Tiger & Phil 5 & 4")
+        #expect(summary.matchLine == "Match: Tiger & Phil 5&4")
         #expect(summary.sides.map(\.isWinner) == [false, true])
     }
 }

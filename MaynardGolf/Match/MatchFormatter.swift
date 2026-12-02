@@ -1,23 +1,22 @@
 import Foundation
-import MaynardUI
 
 /// Shared, localized match text (MP-TX-01…05, #322). Side names stay in card order; identities determine wins.
 enum MatchFormatter {
-    /// The reference side's compact live tag, including a true distinction between UP, DN and AS.
+    /// The reference side's compact live tag, including a true distinction between UP, DN and All square.
     static func tag(margin: Int, locale: Locale = .current) -> String {
-        if margin == 0 { return String(localized: "AS", locale: locale, comment: "Match tag: all square.") }
+        if margin == 0 { return String(localized: "All square", locale: locale, comment: "Match tag: all square.") }
         if margin > 0 { return up(margin, locale: locale) }
-        return String(localized: "\(-margin) DN", locale: locale, comment: "Match tag: the reference side is down this many holes.")
+        return String(localized: "\(-margin)DN", locale: locale, comment: "Match tag: the reference side is down this many holes.")
     }
 
-    static func scorecard(margin: Int) -> String { ScoreFormatter.toPar(margin) }
+    static func scorecard(margin: Int) -> String { tag(margin: margin) }
 
     /// No final-result text while the match remains open (MP-TX-03).
     static func result(_ state: MatchScoring.State, locale: Locale = .current) -> String? {
         switch state {
         case let .closed(_, lead, left): closed(lead, left: left, locale: locale)
         case let .wonOnLast(_, lead): up(lead, locale: locale)
-        case .halved: String(localized: "Half", locale: locale, comment: "Match result: tied after all holes.")
+        case .halved: String(localized: "Halfed", locale: locale, comment: "Match result: tied after all holes.")
         case .allSquare, .up: nil
         }
     }
@@ -71,7 +70,7 @@ enum MatchFormatter {
     static func rowLine(_ match: MatchScoring, sideA: [String], sideB: [String], locale: Locale = .current) -> String {
         let text: String
         switch match.state {
-        case .halved: return String(localized: "Match: Half", locale: locale, comment: "Round row: a final tied match.")
+        case .halved: return String(localized: "Match: Halfed", locale: locale, comment: "Round row: a final tied match.")
         case .closed(let winner, let lead, let left):
             let name = sideName(winner == .a ? sideA : sideB, locale: locale)
             text = "\(name) \(closed(lead, left: left, locale: locale))"
@@ -85,11 +84,11 @@ enum MatchFormatter {
     }
 
     private static func up(_ lead: Int, locale: Locale) -> String {
-        String(localized: "\(lead) UP", locale: locale, comment: "Match tag or result: a lead of this many holes.")
+        String(localized: "\(lead)UP", locale: locale, comment: "Match tag or result: a lead of this many holes.")
     }
 
     private static func closed(_ lead: Int, left: Int, locale: Locale) -> String {
-        String(localized: "\(lead) & \(left)", locale: locale, comment: "Match close-out result: holes ahead and holes left, e.g. 3 & 2.")
+        String(localized: "\(lead)&\(left)", locale: locale, comment: "Match close-out result: holes ahead and holes left, e.g. 3&2.")
     }
 
     private static func won(_ side: String, result: String, locale: Locale) -> String {

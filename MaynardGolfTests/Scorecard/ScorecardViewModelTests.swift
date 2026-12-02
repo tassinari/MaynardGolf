@@ -114,7 +114,7 @@ struct ScorecardViewModelTests {
     @Test func handicapCellAndMatchLabels() {
         #expect(ScorecardViewModel.cellLabel(player: "Mark", hole: 1, cell: .init(gross: 5, net: 4, strokes: 1, isWinning: true), par: 4) == "Mark, hole 1, 5, Bogey, net 4, 1 handicap stroke")
         #expect(ScorecardViewModel.cellLabel(player: "Mark", hole: 1, cell: .init(gross: nil, net: nil, strokes: 0, isWinning: false), par: 4) == "Mark, hole 1, not played")
-        #expect(ScorecardViewModel.matchLabel(hole: 1, reference: "Mark", state: "+1") == "after hole 1, Mark +1")
+        #expect(ScorecardViewModel.matchLabel(hole: 1, reference: "Mark", state: "1UP") == "after hole 1, Mark 1UP")
         #expect(ScorecardViewModel.matchLabel(hole: 1, reference: "", state: "·") == "after hole 1, ·")
     }
 

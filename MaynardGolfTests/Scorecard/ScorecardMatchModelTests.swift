@@ -74,7 +74,7 @@ struct ScorecardMatchModelTests {
         #expect(card.cell(column: a.id, hole: 1) == .init(gross: 5, net: 3, strokes: 2, isWinning: true))
         #expect(card.cell(column: b.id, hole: 1)?.isWinning == false)
         #expect(card.cell(column: a.id, hole: 1)?.dots == 2)
-        #expect(card.matchText(for: card.displayRows[0]) == "+1" && card.matchMargin(for: card.displayRows[0]) == 1)
+        #expect(card.matchText(for: card.displayRows[0]) == "1UP" && card.matchMargin(for: card.displayRows[0]) == 1)
         #expect(card.referenceName == "P0")
     }
 
@@ -111,14 +111,14 @@ struct ScorecardMatchModelTests {
         let winners = holes == .nine ? [0, 1, 0, 1, 0, 0, 0] : Array(repeating: 0, count: 10)
         for (i, winner) in winners.enumerated() { try score(round, hole: i + 1, winner: winner) }
         let card = try model(round, players)
-        #expect(card.matchText(for: .total(.tot, par: 0, sums: [])) == (holes == .nine ? "3 & 2" : "10 & 8"))
+        #expect(card.matchText(for: .total(.tot, par: 0, sums: [])) == (holes == .nine ? "3&2" : "10&8"))
         #expect(card.matchText(for: card.displayRows.first { $0.id == "hole.\(winners.count + 1)" }!) == "")
         #expect(card.matchText(for: .total(.net, par: 0, sums: [])) == "")
         #expect(card.matchMargin(for: .total(.net, par: 0, sums: [])) == nil)
         #expect(card.matchMargin(for: .total(.tot, par: 0, sums: [])) == (holes == .nine ? 3 : 10))
         if holes == .eighteen {
-            #expect(card.matchText(for: .total(.out, par: 0, sums: [])) == "+9")
-            #expect(card.matchText(for: .total(.in, par: 0, sums: [])) == "+10")
+            #expect(card.matchText(for: .total(.out, par: 0, sums: [])) == "9UP")
+            #expect(card.matchText(for: .total(.in, par: 0, sums: [])) == "10UP")
             #expect(card.matchMargin(for: .total(.out, par: 0, sums: [])) == 9)
         }
     }
@@ -128,7 +128,7 @@ struct ScorecardMatchModelTests {
         let (round, players) = try make(context, sides: [0, 0, 0, 1], team: .scramble, enabled: false)
         for hole in 1...9 { try score(round, hole: hole) }
         let tied = try model(round, players)
-        #expect(tied.matchText(for: .total(.tot, par: 0, sums: [])) == "Half")
+        #expect(tied.matchText(for: .total(.tot, par: 0, sums: [])) == "Halfed")
         try ModelDeletion.apply(players[3], in: context, at: TestDates.teeOff)
         let card = try model(round, Array(players.prefix(3)))
         #expect(card.usesTeamCards && card.match == nil && card.thru == 9)

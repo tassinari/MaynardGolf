@@ -175,10 +175,11 @@ private struct RoundPDFCell: View {
             .foregroundStyle(Color.ds.textSecondary)
             .overlay { if winning { RoundedRectangle(cornerRadius: 3).strokeBorder(Color.ds.success, lineWidth: 0.6) } }
         case .text(let text):
-            Text(verbatim: text)
+            Text(verbatim: row == .match ? text.replacingOccurrences(of: " ", with: "\n") : text)
                 .font(.system(size: size, weight: weight))
                 .foregroundStyle(row == .yards || row == .par ? (column.isTotal ? Color.ds.textPrimary : Color.ds.textSecondary) : Color.ds.textPrimary)
-                .lineLimit(1)
+                .lineLimit(row == .match ? 2 : 1)
+                .multilineTextAlignment(row == .match ? .center : .leading)
                 .minimumScaleFactor(0.6)
         }
     }
@@ -187,7 +188,9 @@ private struct RoundPDFCell: View {
         switch row {
         case .player, .blank: metrics.totalSize
         case .yards: metrics.yardsSize
-        case .hole, .par, .hcp, .match: metrics.numberSize
+        case .hole, .par, .hcp: metrics.numberSize
+        // Match labels can contain two words, unlike numeric PAR/HCP cells (MP-TX-02, #368).
+        case .match: metrics.numberSize * 0.65
         }
     }
 

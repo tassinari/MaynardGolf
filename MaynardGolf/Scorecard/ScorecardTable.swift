@@ -16,7 +16,8 @@ struct ScorecardTable: View {
     private static let holeWidth: CGFloat = 40
     private static let parWidth: CGFloat = 34
     private static let hcpWidth: CGFloat = 28
-    private static let matchWidth: CGFloat = 34
+    /// Wide enough for "square" on the second line of "All square" at caption size (SC-PT-MP-01, #368).
+    private static let matchWidth: CGFloat = 40
 
     var body: some View {
         switch layout {
@@ -184,7 +185,10 @@ struct ScorecardTable: View {
                 if card.match != nil, column.side == 1, (index == 0 || card.scoreColumns[index - 1].side != 1) {
                     GridRow {
                         landscapeLabel(Text("+/−"))
-                        ForEach(card.displayRows) { row in matchCell(row).frame(maxWidth: .infinity, minHeight: 30) }
+                        ForEach(card.displayRows) { row in
+                            // Capped like the portrait column, so "All square" wraps instead of widening its hole.
+                            matchCell(row).frame(maxWidth: Self.matchWidth).frame(maxWidth: .infinity, minHeight: 30)
+                        }
                     }.accessibilityIdentifier("scorecard.match.row").background(Color.ds.surfaceRaised)
                 }
                 GridRow {
@@ -219,10 +223,13 @@ struct ScorecardTable: View {
         }
     }
 
+    /// The +/− cell. "All square" wraps onto two centered lines rather than shrinking to fit one line of a
+    /// narrow column; compact tags such as "1UP" or "3&2" stay on one line (SC-PT-MP-01, #368).
     private func matchCell(_ row: ScorecardModel.Row) -> some View {
         let value = card.matchText(for: row) ?? ""
         let margin = card.matchMargin(for: row) ?? 0
-        return Text(verbatim: value).dsFont(.caption).monospacedDigit().minimumScaleFactor(0.45).lineLimit(1)
+        return Text(verbatim: value).dsFont(.caption).monospacedDigit()
+            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
             .foregroundStyle(margin > 0 ? Color.ds.emphasis : margin < 0 ? Color.ds.matchBehind : Color.ds.textPrimary)
             .accessibilityLabel(Text(verbatim: holeNumber(row).map { ScorecardViewModel.matchLabel(hole: $0, reference: card.referenceName, state: value) } ?? value))
             .accessibilityIdentifier(value.isEmpty ? "" : holeNumber(row).map { "scorecard.match.\($0)" } ?? "scorecard.match.\(row.id)")

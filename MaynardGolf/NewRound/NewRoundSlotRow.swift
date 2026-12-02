@@ -6,7 +6,8 @@ struct NewRoundSlotRow: View {
     let model: NewRoundViewModel
     let card: PlayerSlots.Player
     let index: Int
-    @Binding var isReordering: Bool
+    /// The table's edit mode, from the cell's configuration state (NR-TEE-03).
+    let isReordering: Bool
     @Binding var isDragging: Bool
 
     var body: some View {
@@ -67,7 +68,7 @@ private func previewSlot(reordering: Bool = false, dragging: Bool = false, dark:
     return CardContainer {
         if let card = model.slots.players.first {
             NewRoundSlotRow(model: model, card: card, index: 0,
-                            isReordering: .constant(reordering), isDragging: .constant(dragging))
+                            isReordering: reordering, isDragging: .constant(dragging))
         }
     }
     .padding(DSSpacing.gutter)

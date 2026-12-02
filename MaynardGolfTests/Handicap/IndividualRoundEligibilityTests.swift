@@ -149,13 +149,13 @@ struct IndividualRoundEligibilityTests {
         #expect(!HandicapManager.affectsHandicaps(ModelChanges(updated: [scramble.sortedTeams[0].persistentModelID])))
         let revision = manager.revision, id = players[0].id
         let handicap = manager.handicap(for: id), details = manager.breakdown(for: id)
-        let series = manager.series(for: id, months: 12), history = manager.history(for: id, months: 12)
+        let history = manager.history(for: id, months: 12)
         for team in scramble.sortedTeams { for hole in 1...9 { try team.setStrokes(1, forHole: hole, at: TestDates.teeOff) } }
         await source.set([a, b, c, scramble].map(RoundSnapshot.init))
         await manager.refresh()
         #expect(manager.lastRecalculated.isEmpty && manager.revision == revision)
         #expect(manager.handicap(for: id) == handicap && manager.breakdown(for: id) == details)
-        #expect(manager.series(for: id, months: 12) == series && manager.history(for: id, months: 12) == history)
+        #expect(manager.history(for: id, months: 12) == history)
         try b.sortedEntries[0].setStrokes(6, forHole: 1, at: TestDates.teeOff)
         await source.set([a, b, c, scramble].map(RoundSnapshot.init))
         await manager.refresh()

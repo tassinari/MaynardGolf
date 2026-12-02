@@ -9,7 +9,7 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
     var parent: NewRoundPlayerTable
     var content: NewRoundTableContent
     private var refreshScheduled = false
-    /// UIKit requests items before hasActiveDrag becomes true; keep rows stable from that first callback.
+    /// Only a confirmed session enters drag state; an abandoned lift must not block refreshes.
     private(set) var hasActiveDragSession = false
 
     init(parent: NewRoundPlayerTable) {
@@ -136,12 +136,15 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
                    at indexPath: IndexPath) -> [UIDragItem] {
         guard !parent.model.isTeeingOff,
               case .player(let player) = content.row(section: indexPath.section, row: indexPath.row) else { return [] }
-        hasActiveDragSession = true
-        parent.isDragging = true
         let item = UIDragItem(itemProvider: NSItemProvider(object: player.id.uuidString as NSString))
         item.localObject = player.id
         session.localContext = self
         return [item]
+    }
+
+    func tableView(_ tableView: UITableView, dragSessionWillBegin session: any UIDragSession) {
+        hasActiveDragSession = true
+        parent.isDragging = true
     }
 
     func tableView(_ tableView: UITableView, dragSessionAllowsMoveOperation session: any UIDragSession) -> Bool { true }

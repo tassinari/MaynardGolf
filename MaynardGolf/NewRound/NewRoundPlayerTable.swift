@@ -41,6 +41,13 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         let coordinator = context.coordinator
         let table = controller.tableView!
         coordinator.parent = self
+        // Keep observation dependencies on every update, even when native movement defers UIKit mutations.
+        _ = model.isTeeingOff
+        _ = model.slots
+        _ = model.loadError
+        _ = model.players
+        _ = model.handicapSection
+        _ = model.marqueePlayerID
         // A hosting-header replacement during a native move can cancel UIKit's transaction.
         // Rows observe tee visibility directly; defer controller changes until the session settles.
         if coordinator.hasActiveDragSession || table.hasActiveDrag || table.hasActiveDrop || table.hasUncommittedUpdates {
@@ -51,12 +58,6 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         controller.header.rootView = header
         controller.scrollSafeAreaInsets = scrollSafeAreaInsets
         controller.view.setNeedsLayout()
-        // Read observable state here, including tees and captions hosted inside UIKit cells.
-        _ = model.slots
-        _ = model.loadError
-        _ = model.players
-        _ = model.handicapSection
-        _ = model.marqueePlayerID
         coordinator.refreshIfIdle(table)
         // Hosted rows observe the model themselves. Value-only changes (for example dragging
         // the allowance slider) must not replace their cells and interrupt active controls.

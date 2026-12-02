@@ -37,7 +37,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-TM-02 | Best ball / Scramble appears as the third Setup row in Match, including singles, matching the artboard. The choice applies to RoundSetup and is remembered (`lastTeamFormat`) only with more than two players; singles keep their existing individual scoring. First choice is Best ball; a pending choice remains available when a team grows. |
 | NR-TEE-01 | Tees belong to each filled player slot; there is no round-wide Tees grid. |
 | NR-TEE-02 | Each filled slot has inline buttons for the course’s available tees, ordered Red, Yellow, White, Blue. |
-| NR-TEE-03 | Each tee button shows a colored dot; the selected dot has an outer ring (dark for White, tee-colored otherwise), with a clear gap around the dot. Reorder mode hides the whole tee selector until Done; native long-press dragging also hides selectors until the drag/drop settles or is cancelled. |
+| NR-TEE-03 | Each tee button shows a colored dot; the selected dot has an outer ring (dark for White, tee-colored otherwise), with a clear gap around the dot. Reorder mode hides the whole tee selector until Done; confirmed native long-press drag sessions also hide selectors until the drag/drop settles or is cancelled. Releasing an unstarted lift never latches the hidden state or blocks later format changes. |
 | NR-TEE-04 | Changing a slot's tee changes only that player. Reordering and switching formats preserve it. |
 | NR-TEE-05 | Newly filled slots use Settings › Default tees, or the first course tee when unavailable. |
 | NR-TEE-06 | Per-tee yardage and rating remain course-derived for the chosen hole count. No shared tee is persisted at tee off. |

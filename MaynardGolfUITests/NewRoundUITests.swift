@@ -96,6 +96,14 @@ final class NewRoundUITests: MaynardUITestCase {
         dragHandle(3, to: 0)
         XCTAssertEqual(element("newRound.slot.0").staticTexts.firstMatch.label, firstName)
         assertMissing("newRound.slot.0.tee.blue")
+        // Format must still regroup the native table while Reorder remains active.
+        tap("newRound.format.match")
+        assertExists("newRound.vs")
+        waitForCount("newRound.side.a.player.", 2)
+        waitForCount("newRound.side.b.player.", 2)
+        tap("newRound.format.stroke")
+        assertMissing("newRound.vs")
+        waitForCount("newRound.player.", 4)
         tap("newRound.reorder")
         tap("newRound.slot.0.tee.blue")
         XCTAssertTrue(element("newRound.slot.0.tee.blue").isSelected)
@@ -118,6 +126,27 @@ final class NewRoundUITests: MaynardUITestCase {
         dragHandle(0, to: 2)
         XCTAssertEqual(players(on: "a"), 1)
         XCTAssertEqual(players(on: "b"), 3)
+    }
+
+    func testLongPressReleaseRestoresTeesAndFormatUpdates() {
+        open(.twoPlayersMarquee)
+        fill(1)
+        let firstTee = element("newRound.slot.0.tee").label
+        let secondTee = element("newRound.slot.1.tee").label
+        let avatar = element("newRound.slot.0").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5))
+        // Release the lift in place without beginning a row move.
+        avatar.press(forDuration: 0.8)
+        assertExists("newRound.slot.0.tee.blue")
+        assertExists("newRound.slot.1.tee.blue")
+        XCTAssertEqual(element("newRound.slot.0.tee").label, firstTee)
+        XCTAssertEqual(element("newRound.slot.1.tee").label, secondTee)
+        tap("newRound.format.match")
+        assertExists("newRound.vs")
+        waitForCount("newRound.side.a.player.", 1)
+        waitForCount("newRound.side.b.player.", 1)
+        tap("newRound.format.stroke")
+        assertMissing("newRound.vs")
+        waitForCount("newRound.player.", 2)
     }
 
     func testNativeLongPressMoveAndCancelledDrag() {

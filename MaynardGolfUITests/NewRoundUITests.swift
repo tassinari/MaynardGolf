@@ -128,6 +128,43 @@ final class NewRoundUITests: MaynardUITestCase {
         XCTAssertEqual(players(on: "b"), 3)
     }
 
+    /// NR-TEE-03: Done brings every row's tees back at once, without touching a row. XCUITest lists the tee buttons
+    /// even while they aren't drawn, so this samples the screenshot at the Blue dot instead of trusting the element.
+    func testDoneRestoresTeesWithoutTouchingARow() {
+        open(.twoPlayersMarquee)
+        fill(1)
+        assertExists("newRound.slot.0.tee.blue")
+        XCTAssertTrue(isDrawn("newRound.slot.0.tee.blue"))
+        tap("newRound.reorder")
+        assertMissing("newRound.slot.0.tee.blue")
+        tap("newRound.reorder")
+        assertExists("newRound.slot.0.tee.blue")
+        XCTAssertTrue(isDrawn("newRound.slot.0.tee.blue"), "Row 1's tees aren't drawn after Done")
+        XCTAssertTrue(isDrawn("newRound.slot.1.tee.blue"), "Row 2's tees aren't drawn after Done")
+    }
+
+    /// Whether the pixel at the element's center differs from the card's near-white background, after a short settle.
+    private func isDrawn(_ id: String) -> Bool {
+        let target = element(id)
+        let deadline = Date().addingTimeInterval(2)
+        repeat {
+            let shot = app.screenshot().image
+            let scale = shot.scale
+            if let cg = shot.cgImage, target.exists {
+                let x = Int(target.frame.midX * scale), y = Int(target.frame.midY * scale)
+                var pixel = [UInt8](repeating: 0, count: 4)
+                let space = CGColorSpaceCreateDeviceRGB()
+                if let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                    context.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+                    if Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) < 600 { return true }
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return false
+    }
+
     func testLongPressReleaseRestoresTeesAndFormatUpdates() {
         open(.twoPlayersMarquee)
         fill(1)

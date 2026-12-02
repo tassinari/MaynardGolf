@@ -39,15 +39,22 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         background.backgroundColor = UIColor(Color.ds.surfaceCard)
         cell.backgroundConfiguration = background
         cell.showsReorderControl = true
+        cell.configurationUpdateHandler = nil
         switch content.row(section: indexPath.section, row: indexPath.row) {
         case .player(let player):
             let index = content.slots.positions.firstIndex { $0?.id == player.id } ?? 0
             cell.accessibilityIdentifier = "newRound.slot.\(index)"
-            cell.contentConfiguration = UIHostingConfiguration {
-                NewRoundSlotRow(model: parent.model, card: player, index: index,
-                                isReordering: parent.$isReordering, isDragging: parent.$isDragging)
-                    .accessibilityIdentifier(player.side.map { "newRound.side.\($0 == 0 ? "a" : "b").player.\(player.id)" } ?? "newRound.player.\(player.id)")
-            }.margins(.horizontal, DSSpacing.ml).margins(.vertical, 0)
+            let model = parent.model, isDragging = parent.$isDragging
+            // Reorder mode comes from the cell's own configuration state, which UIKit updates and redraws whenever
+            // edit mode changes. A captured SwiftUI binding updated the row's accessibility tree on Done but left its
+            // pixels stale until the cell was touched (NR-TEE-03).
+            cell.configurationUpdateHandler = { cell, state in
+                cell.contentConfiguration = UIHostingConfiguration {
+                    NewRoundSlotRow(model: model, card: player, index: index,
+                                    isReordering: state.isEditing, isDragging: isDragging)
+                        .accessibilityIdentifier(player.side.map { "newRound.side.\($0 == 0 ? "a" : "b").player.\(player.id)" } ?? "newRound.player.\(player.id)")
+                }.margins(.horizontal, DSSpacing.ml).margins(.vertical, 0)
+            }
         case .add(let destination):
             switch destination {
             case .slot(let index): cell.accessibilityIdentifier = "newRound.slot.\(index)"

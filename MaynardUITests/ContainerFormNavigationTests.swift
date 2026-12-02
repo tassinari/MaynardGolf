@@ -186,9 +186,15 @@ struct ContainerFormNavigationSmokeTests {
     func sideAvatarChipsRender(count: Int) {
         let members = (0..<count).map { PlayerAvatarStack.Member(id: UUID(), name: "P\($0)", color: .lake) }
         let side = RoundRow.Score(id: UUID(), name: "Mark & Scottie", score: 38, avatars: members)
+        let opponent = RoundRow.Score(id: UUID(), name: "Phil", score: 41)
+        let groups: [RoundRow.MatchSide] = count == 1 ? [.init(id: 0, scores: [side], result: nil)] : [
+            .init(id: 0, scores: [side], result: count == 3 ? "Half" : "3 & 2"),
+            .init(id: 1, scores: [opponent], result: count == 3 ? "Half" : nil),
+        ]
         let view = VStack {
             PlayerAvatarStack(members: members, size: .l)
-            RoundRow(date: .now, meta: "9 holes · Mixed tees", scores: [side], matchLine: "Match: Mark & Scottie 3 & 2")
+            RoundRow(date: .now, meta: "9 holes · Mixed tees", scores: [side, opponent],
+                     matchLine: "Match: Mark & Scottie 3 & 2", matchSides: groups)
         }.frame(width: 320)
         #expect(ImageRenderer(content: view).uiImage != nil)
     }

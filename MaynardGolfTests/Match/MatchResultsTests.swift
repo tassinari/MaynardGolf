@@ -43,6 +43,23 @@ struct MatchResultsTests {
         }
     }
 
+    @Test(arguments: [Fixture.matchBestBallFinished, .matchScrambleFinished, .matchHalved, .strokeNetFinished])
+    func rowGroupsPreserveSidesAndResults(fixture: Fixture) throws {
+        let (d, round, course, players) = try values(fixture)
+        defer { withExtendedLifetime(d) {} }
+        let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course)
+        let groups = summary.rowMatchSides { _, _ in nil }
+        if fixture == .strokeNetFinished {
+            #expect(groups.isEmpty)
+        } else {
+            #expect(groups.map(\.id) == summary.sides.map(\.id))
+            #expect(groups.map(\.result) == summary.sides.map(\.result))
+            for (group, side) in zip(groups, summary.sides) {
+                #expect(group.scores.map(\.id) == (summary.usesTeamCards ? [try #require(side.cardID)] : side.members.map(\.playerID)))
+            }
+        }
+    }
+
     @Test func strokeNetUsesFrozenStrokesWithoutAWinner() throws {
         let (d, round, course, players) = try values(.strokeNetFinished)
         defer { withExtendedLifetime(d) {} }

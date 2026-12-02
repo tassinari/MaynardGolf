@@ -210,6 +210,20 @@ public struct RoundRow: View {
         }
     }
 
+    /// A match side keeps its members together in setup order and owns one result chip.
+    public struct MatchSide: Identifiable {
+        public let id: Int
+        public let scores: [Score]
+        public let result: String?
+
+        public init(id: Int, scores: [Score], result: String?) {
+            self.id = id
+            self.scores = scores
+            self.result = result
+        }
+    }
+
+    private let matchSides: [MatchSide]
     private let date: Date
     private let meta: String
     private let scores: [Score]
@@ -221,7 +235,8 @@ public struct RoundRow: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     public init(date: Date, meta: String, scores: [Score], isInProgress: Bool = false, showsChevron: Bool = true,
-                matchLine: String? = nil, matchIdentifier: String = "") {
+                matchLine: String? = nil, matchIdentifier: String = "", matchSides: [MatchSide] = []) {
+        self.matchSides = matchSides
         self.date = date
         self.meta = meta
         self.scores = scores
@@ -243,11 +258,15 @@ public struct RoundRow: View {
                     HStack(alignment: .firstTextBaseline) { dateText; Spacer(minLength: DSSpacing.s); metaText }
                     VStack(alignment: .leading, spacing: 2) { dateText; metaText }
                 }
-                if let matchLine {
+                if let matchLine, matchSides.isEmpty {
                     Text(verbatim: matchLine).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
                         .accessibilityIdentifier(matchIdentifier)
                 }
-                chipRow(Self.ordered(scores))
+                if matchSides.isEmpty {
+                    chipRow(Self.ordered(scores))
+                } else {
+                    RoundMatchChips(sides: matchSides, usesTiles: scores.count > 2)
+                }
             }
             if showsChevron {
                 Image(systemName: "chevron.right").font(.system(size: chevronSize, weight: .semibold))
@@ -295,7 +314,16 @@ public struct RoundRow: View {
     }
 
     private var dateText: some View {
-        Text(verbatim: DisplayFormatting.roundDate(date)).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
+        HStack(spacing: DSSpacing.xs) {
+            Text(verbatim: DisplayFormatting.roundDate(date)).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
+            if !matchSides.isEmpty {
+                Text("Match", bundle: Bundle.maynardUI, comment: "Round row format chip for match play.")
+                    .dsFont(.caption).foregroundStyle(Color.ds.primaryAction)
+                    .padding(.horizontal, DSSpacing.xs)
+                    .background(Capsule().fill(Color.ds.primaryAction.opacity(0.12)))
+                    .accessibilityIdentifier(matchIdentifier)
+            }
+        }
     }
 
     @ViewBuilder private var metaText: some View {

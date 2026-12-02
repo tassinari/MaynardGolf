@@ -50,7 +50,8 @@ struct PlayerCardRoundsSection: View {
                         Button { openRound(round.id) } label: {
                             RoundRow(date: round.startedAt, meta: round.meta,
                                      scores: round.rowScores(avatar: avatar),
-                                     matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)")
+                                     matchLine: round.matchLine, matchIdentifier: "roundRow.match.\(round.id)",
+                                     matchSides: round.rowMatchSides(avatar: avatar))
                             .accessibilityLabel(Text(verbatim: round.accessibilityLabel(courseName: courseName)))
                         }
                         .buttonStyle(.plain)

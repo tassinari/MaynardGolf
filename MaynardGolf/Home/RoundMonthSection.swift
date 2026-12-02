@@ -46,6 +46,18 @@ enum RoundMonthGrouping {
 }
 
 extension RoundSummary {
+    /// Match rows preserve sides and member order; scramble still draws one authoritative score per side.
+    func rowMatchSides(avatar: (UUID, Data?) -> UIImage?) -> [RoundRow.MatchSide] {
+        guard matchLine != nil else { return [] }
+        let scores = rowScores(avatar: avatar)
+        return sides.map { side in
+            let ids = Set(side.members.map(\.playerID))
+            return RoundRow.MatchSide(id: side.id,
+                                      scores: scores.filter { usesTeamCards ? $0.id == side.cardID : ids.contains($0.id) },
+                                      result: side.result)
+        }
+    }
+
     /// The round's chips for the shared `RoundRow` (DS-CN-04), in card order (the row orders them by score). `avatar` gives a player's decoded photo
     /// from its owner's `AvatarCache`; it's asked only when the row draws avatars (one or two players), so a three- or
     /// four-player row decodes nothing.

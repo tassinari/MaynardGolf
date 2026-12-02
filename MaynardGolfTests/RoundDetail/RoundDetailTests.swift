@@ -104,21 +104,21 @@ struct RoundDetailTests {
         #expect(detail.teams.allSatisfy { $0.tag == nil })
         try score(1, winner: 1)
         detail = content(round)
-        #expect(detail.teams.map(\.tag) == [nil, "1 UP"])
+        #expect(detail.teams.map(\.tag) == [nil, "1UP"])
         #expect(detail.sharedMatchTag == nil)
         #expect(detail.teams.map(\.sharedGross) == (format == .scramble ? [5, 4] : [nil, nil]))
         // Individual entries remain empty in scramble; their totals must never reach the displayed total.
         if format == .scramble { #expect(round.sortedEntries.allSatisfy { $0.grossTotal == 0 }) }
         for hole in 2...5 { try score(hole, winner: 1) }
-        #expect(content(round).teams.map(\.tag) == [nil, "5 & 4"])
+        #expect(content(round).teams.map(\.tag) == [nil, "5&4"])
         for hole in 6...9 { try score(hole, winner: 0) }
-        #expect(content(round).teams.map(\.tag) == [nil, "5 & 4"])
+        #expect(content(round).teams.map(\.tag) == [nil, "5&4"])
         // Editing the closing holes can change the winner; later scores cannot change close-out.
         for hole in 1...8 { try score(hole, winner: nil) }
-        #expect(content(round).teams.map(\.tag) == ["1 UP", nil])
+        #expect(content(round).teams.map(\.tag) == ["1UP", nil])
         try score(9, winner: nil)
         #expect(content(round).teams.allSatisfy { $0.tag == nil })
-        #expect(content(round).sharedMatchTag == "Half")
+        #expect(content(round).sharedMatchTag == "Halfed")
         // A surviving scramble card still has its own shared score after the other side disappears.
         for entry in Array(round.sortedEntries.filter { $0.side == 1 }) {
             try ModelDeletion.apply(try #require(entry.player), in: context, at: TestDates.teeOff)
@@ -184,10 +184,10 @@ struct RoundDetailTests {
         #expect(entries.map(\.handicapStrokes) == [0, 18])
         try entries[0].setStrokes(4, forHole: 1)
         try entries[1].setStrokes(5, forHole: 1)
-        #expect(content(round).teams.map(\.tag) == [nil, "1 UP"])
+        #expect(content(round).teams.map(\.tag) == [nil, "1UP"])
         // Current player handicap changes must not replace the frozen entry strokes.
         try players[1].setHandicapIndex(0)
-        #expect(content(round).teams.map(\.tag) == [nil, "1 UP"])
+        #expect(content(round).teams.map(\.tag) == [nil, "1UP"])
         #expect(content(round).sharedMatchTag == nil)
     }
 

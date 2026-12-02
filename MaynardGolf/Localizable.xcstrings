@@ -12,57 +12,46 @@
         }
       }
     },
-    "AS" : {
-      "comment" : "Match tag: all square.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AS"
-          }
-        }
-      }
-    },
-    "%lld DN" : {
+    "%lldDN" : {
       "comment" : "Match tag: the reference side is down this many holes.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld DN"
+            "value" : "%lldDN"
           }
         }
       }
     },
-    "%lld UP" : {
+    "%lldUP" : {
       "comment" : "Match tag or result: a lead of this many holes.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld UP"
+            "value" : "%lldUP"
           }
         }
       }
     },
-    "%lld & %lld" : {
-      "comment" : "Match close-out result: holes ahead and holes left, e.g. 3 & 2.",
+    "%lld&%lld" : {
+      "comment" : "Match close-out result: holes ahead and holes left, e.g. 3&2.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld & %lld"
+            "value" : "%lld&%lld"
           }
         }
       }
     },
-    "Half" : {
+    "Halfed" : {
       "comment" : "Match result: tied after all holes.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Half"
+            "value" : "Halfed"
           }
         }
       }
@@ -2017,7 +2006,7 @@
     "Match: %@" : {
       "comment" : "Round row: the winning side/result or live match state."
     },
-    "Match: Half" : {
+    "Match: Halfed" : {
       "comment" : "Round row: a final tied match."
     },
     "Net %lld" : {

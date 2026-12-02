@@ -113,15 +113,15 @@ struct MatchScoringTests {
         #expect(MatchScoring.Side.a.opponent == .b && MatchScoring.Side.b.opponent == .a)
     }
 
-    @Test(arguments: [(-2, "2 DN", "−2"), (0, "AS", "E"), (2, "2 UP", "+2")])
+    @Test(arguments: [(-2, "2DN", "2DN"), (0, "All square", "All square"), (2, "2UP", "2UP")])
     func tagsAndScorecard(margin: Int, tag: String, scorecard: String) {
         #expect(MatchFormatter.tag(margin: margin, locale: en) == tag)
         #expect(MatchFormatter.scorecard(margin: margin) == scorecard)
     }
 
     @Test(arguments: [
-        (MatchScoring.State.closed(winner: .b, lead: 3, left: 2), "3 & 2"),
-        (.wonOnLast(winner: .a, 1), "1 UP"), (.wonOnLast(winner: .b, 2), "2 UP"), (.halved, "Half"),
+        (MatchScoring.State.closed(winner: .b, lead: 3, left: 2), "3&2"),
+        (.wonOnLast(winner: .a, 1), "1UP"), (.wonOnLast(winner: .b, 2), "2UP"), (.halved, "Halfed"),
     ])
     func resultText(state: MatchScoring.State, text: String) {
         #expect(MatchFormatter.result(state, locale: en) == text)
@@ -129,12 +129,12 @@ struct MatchScoringTests {
 
     @Test(arguments: [
         (MatchScoring.State.allSquare, nil, nil, "All square"),
-        (.up(.a, 2), "2 UP", nil, nil), (.up(.b, 1), nil, "1 UP", nil),
-        (.closed(winner: .a, lead: 3, left: 2), "3 & 2", nil, nil),
-        (.closed(winner: .b, lead: 5, left: 4), nil, "5 & 4", nil),
-        (.wonOnLast(winner: .a, 2), "2 UP", nil, nil),
-        (.wonOnLast(winner: .b, 1), nil, "1 UP", nil),
-        (.halved, nil, nil, "Half"),
+        (.up(.a, 2), "2UP", nil, nil), (.up(.b, 1), nil, "1UP", nil),
+        (.closed(winner: .a, lead: 3, left: 2), "3&2", nil, nil),
+        (.closed(winner: .b, lead: 5, left: 4), nil, "5&4", nil),
+        (.wonOnLast(winner: .a, 2), "2UP", nil, nil),
+        (.wonOnLast(winner: .b, 1), nil, "1UP", nil),
+        (.halved, nil, nil, "Halfed"),
     ] as [(MatchScoring.State, String?, String?, String?)])
     func sharedChipRules(state: MatchScoring.State, sideA: String?, sideB: String?, shared: String?) {
         #expect(MatchFormatter.sideTag(state, for: .a, locale: en) == sideA)
@@ -143,10 +143,10 @@ struct MatchScoringTests {
     }
 
     @Test(arguments: [
-        ("W", "Match: Mark & Scottie 1 UP thru 1"), ("L", "Match: Phil 1 UP thru 1"),
-        ("WHL", "Match: All square thru 3"), ("WLWLWWW", "Match: Mark & Scottie 3 & 2"),
-        ("LWLWLLL", "Match: Phil 3 & 2"), ("WLWLWLWHH", "Match: Mark & Scottie 1 UP"),
-        ("LHHHHHHHH", "Match: Phil 1 UP"), ("HHHHHHHHH", "Match: Half"),
+        ("W", "Match: Mark & Scottie 1UP thru 1"), ("L", "Match: Phil 1UP thru 1"),
+        ("WHL", "Match: All square thru 3"), ("WLWLWWW", "Match: Mark & Scottie 3&2"),
+        ("LWLWLLL", "Match: Phil 3&2"), ("WLWLWLWHH", "Match: Mark & Scottie 1UP"),
+        ("LHHHHHHHH", "Match: Phil 1UP"), ("HHHHHHHHH", "Match: Halfed"),
     ])
     func rowLines(sequence: String, expected: String) {
         #expect(MatchFormatter.rowLine(match(sequence), sideA: ["Mark", "Scottie"], sideB: ["Phil"], locale: en) == expected)
@@ -162,9 +162,9 @@ struct MatchScoringTests {
     }
 
     @Test(arguments: [
-        ("WHL", "All square thru 3"), ("W", "Mark & Scottie 1 UP thru 1"), ("L", "Phil 1 UP thru 1"),
-        ("WLWLWWW", "Mark & Scottie won 3 & 2"), ("LWLWLLL", "Phil won 3 & 2"),
-        ("WLWLWLWHH", "Mark & Scottie won 1 UP"), ("HHHHHHHHH", "Match halved"),
+        ("WHL", "All square thru 3"), ("W", "Mark & Scottie 1UP thru 1"), ("L", "Phil 1UP thru 1"),
+        ("WLWLWWW", "Mark & Scottie won 3&2"), ("LWLWLLL", "Phil won 3&2"),
+        ("WLWLWLWHH", "Mark & Scottie won 1UP"), ("HHHHHHHHH", "Match halved"),
     ])
     func liveLines(sequence: String, text: String) {
         #expect(MatchFormatter.liveLine(match(sequence), sideA: ["Mark", "Scottie"], sideB: ["Phil"], locale: en) == text)

@@ -84,7 +84,7 @@ struct HomePlayersSection: View {
                               photo: model.avatar(for: player.id, photo: player.photoData),
                               lastPlayed: player.lastPlayed, handicapIndex: model.handicap(for: player.id).index,
                               average: PlayerSummaryBuilder.text(player.average), best: PlayerSummaryBuilder.text(player.best),
-                              lastRound: PlayerSummaryBuilder.text(player.lastRound), chart: nil,
+                              lastRound: PlayerSummaryBuilder.text(player.lastRound),
                               accessibilitySummary: model.accessibilitySummary(for: player))
         }
         .buttonStyle(.plain)

@@ -26,8 +26,8 @@ public struct PlayerSummaryCard: View {
         }
     }
 
-    /// The compact handicap chart (HOME-PC-06, 07): the points, the "11.2 → 8.4" range and the month
-    /// labels (first, middle, last; first and last with only two points). The card draws it only with 2 points or more (HOME-PC-08).
+    /// The compact handicap chart (DS-CN-13; no screen supplies one since #370): the points, the "11.2 → 8.4" range and the month
+    /// labels (first, middle, last; first and last with only two points). The card draws it only with 2 points or more.
     public struct Chart: Sendable, Equatable {
         public let points: [HandicapPoint]
         public let range: String
@@ -124,7 +124,7 @@ public struct PlayerSummaryCard: View {
         StatTile(value: lastRound, caption: Text(verbatim: Self.lastRoundLabel))
     }
 
-    /// The chart under a hairline (HOME-PC-06, 07): title and range, the 70 pt line and area with a dot on
+    /// The chart under a hairline (DS-CN-13): title and range, the 70 pt line and area with a dot on
     /// the last point, then the first, middle and last month labels.
     private func chartSection(_ chart: Chart) -> some View {
         VStack(alignment: .leading, spacing: DSSpacing.s) {
@@ -207,7 +207,7 @@ public struct PlayerSummaryCard: View {
     public nonisolated static var lastRoundLabel: String {
         String(localized: "Last round", bundle: Bundle.maynardUI, comment: "Stat tile caption: score of the last round.")
     }
-    /// "HANDICAP · 12 MONTHS" over the chart (HOME-PC-06).
+    /// "HANDICAP · 12 MONTHS" over the chart (DS-CN-13).
     public nonisolated static var chartTitle: String {
         String(localized: "Handicap · 12 months", bundle: Bundle.maynardUI, comment: "Title over the 12-month handicap chart on the player summary card.")
     }

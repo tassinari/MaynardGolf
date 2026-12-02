@@ -183,17 +183,6 @@ final class HandicapManager {
         }
     }
 
-    /// The calculated index at the end of each of the last `months` months, oldest first, using only rounds
-    /// played by then (HC-MG-06). The current month ends now. Months without enough rounds give no point.
-    /// Always calculated, never the starting index itself, for Home's chart (HOME-PC-06); the starting
-    /// index seeds the early rounds as it does for the current index (HC-CA-14).
-    func series(for playerID: UUID, months: Int) -> [PlayerSummaryCard.HandicapPoint] {
-        guard let calculator, let player = inputs[playerID], months > 0 else { return [] }
-        return Self.monthEnds(months, before: clock.now, calendar: calendar).compactMap { end in
-            calculator.calculatedIndex(startingIndex: player.startingIndex, rounds: player.rounds, upTo: end).map { PlayerSummaryCard.HandicapPoint(date: end, index: $0) }
-        }
-    }
-
     /// The calculated index after each day the player posted a usable round in the last `months` months, oldest
     /// first, for the Player card's Handicap History (HC-MG-09, PC-HC-04). Each point is that day's end (now for
     /// today), from the history the background pass built, so this only windows it on the main actor (HC-MG-04).
@@ -207,14 +196,5 @@ final class HandicapManager {
         let carried = played.last { $0.date <= start }.map { PlayerSummaryCard.HandicapPoint(date: start, index: $0.index) }
         return [carried].compactMap(\.self)
             + played.filter { $0.date > start }.map { PlayerSummaryCard.HandicapPoint(date: min($0.date, now), index: $0.index) }
-    }
-
-    /// The last instant of each of the last `count` months, oldest first; the current month's is `now`.
-    nonisolated static func monthEnds(_ count: Int, before now: Date, calendar: Calendar) -> [Date] {
-        guard let thisMonth = calendar.dateInterval(of: .month, for: now)?.start else { return [] }
-        let earlier = (1..<max(count, 1)).reversed().compactMap { back in
-            calendar.date(byAdding: .month, value: -back + 1, to: thisMonth)?.addingTimeInterval(-1)
-        }
-        return earlier + [now]
     }
 }

@@ -175,50 +175,9 @@ struct PlayerSummaryBuilderTests {
         #expect(PlayerSummaryBuilder.stats(for: PlayerSnapshot(mark), rounds: rounds).mainHoleCount == .eighteen)
     }
 
-    /// HOME-PC-06…08: the chart needs 2 points; the range and the first / middle / last months.
-    @Test func chart() throws {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
-        let en = Locale(identifier: "en_US")
-        func point(_ month: Int, _ index: Double) -> PlayerSummaryCard.HandicapPoint {
-            PlayerSummaryCard.HandicapPoint(date: utc.date(from: DateComponents(year: 2026, month: month, day: 15))!, index: index)
-        }
-        #expect(PlayerSummaryBuilder.chart([], locale: en, calendar: utc) == nil)
-        #expect(PlayerSummaryBuilder.chart([point(1, 11.2)], locale: en, calendar: utc) == nil)
-        let chart = try #require(PlayerSummaryBuilder.chart([point(1, 11.2), point(2, 10.1), point(3, 9), point(4, -0.4)],
-                                                            locale: en, calendar: utc))
-        #expect(chart.range == "11.2 → +0.4")
-        #expect(chart.monthLabels == ["Jan", "Mar", "Apr"])
-        #expect(chart.points.count == 4)
-        let moved = try #require(PlayerSummaryBuilder.chart([point(1, 11.2), point(2, 10.1), point(3, 9.5), point(4, -0.4)],
-                                                            locale: en, calendar: utc))
-        #expect(chart != moved) // same range and months, a different point
-        #expect(chart.card == PlayerSummaryCard.Chart(points: chart.points, range: "11.2 → +0.4", monthLabels: ["Jan", "Mar", "Apr"]))
-        #expect(chart.accessibilitySummary == "Handicap index fell from 11.2 in January to +0.4 this April")
-        // Two points: no middle label, so the last month isn't repeated.
-        let two = try #require(PlayerSummaryBuilder.chart([point(5, 28.1), point(6, 28.1)], locale: en, calendar: utc))
-        #expect(two.monthLabels == ["May", "Jun"])
-    }
-
-    /// PC-HC-05: fell / rose / stayed (at one decimal, as shown), "last {month}" across a year end.
-    @Test func chartSummaries() {
-        var utc = Calendar(identifier: .gregorian)
-        utc.timeZone = TimeZone(identifier: "UTC")!
-        let en = Locale(identifier: "en_US")
-        func point(_ year: Int, _ month: Int, _ index: Double) -> PlayerSummaryCard.HandicapPoint {
-            PlayerSummaryCard.HandicapPoint(date: utc.date(from: DateComponents(year: year, month: month, day: 15))!, index: index)
-        }
-        func summary(_ first: PlayerSummaryCard.HandicapPoint, _ last: PlayerSummaryCard.HandicapPoint) -> String {
-            PlayerSummaryBuilder.chartSummary(from: first, to: last, locale: en, calendar: utc)
-        }
-        #expect(summary(point(2025, 12, 11.2), point(2026, 11, 8.4)) == "Handicap index fell from 11.2 last December to 8.4 this November")
-        #expect(summary(point(2026, 3, 8.4), point(2026, 11, 11.2)) == "Handicap index rose from 8.4 in March to 11.2 this November")
-        #expect(summary(point(2025, 12, 8.41), point(2026, 11, 8.44)) == "Handicap index stayed at 8.4 from last December to this November")
-    }
-
     /// HOME-PC-04: one sentence for the card, "calculated" only for a calculated index, the stats left
-    /// out with no completed round, and the chart's summary when the chart shows.
-    @Test func cardSummaries() throws {
+    /// out with no completed round, and no chart summary (HOME-PC-08).
+    @Test func cardSummaries() {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = TimeZone(identifier: "UTC")!
         let en = Locale(identifier: "en_US")
@@ -228,19 +187,14 @@ struct PlayerSummaryBuilderTests {
                                 lastPlayed: played, average: 78.94, best: 74, lastRound: 77, mainHoleCount: .eighteen)
         let fresh = PlayerStats(id: id, firstName: "Mark", fullName: "Mark Tassinari", color: .lake, photoData: nil,
                                 lastPlayed: nil, average: nil, best: nil, lastRound: nil, mainHoleCount: .eighteen)
-        func summary(_ stats: PlayerStats, _ handicap: PlayerHandicap, chart: HandicapChart? = nil) -> String {
-            PlayerSummaryBuilder.accessibilitySummary(stats, handicap: handicap, chart: chart, locale: en, calendar: utc)
+        func summary(_ stats: PlayerStats, _ handicap: PlayerHandicap) -> String {
+            PlayerSummaryBuilder.accessibilitySummary(stats, handicap: handicap, locale: en, calendar: utc)
         }
         #expect(summary(stats, PlayerHandicap(index: 8.4, source: .calculated, roundsUsed: 20))
                 == "Mark Tassinari, handicap index 8.4, calculated, last played November 8. Average 78.9, best 74, last round 77.")
         #expect(summary(stats, PlayerHandicap(index: -2.1, source: .starting, roundsUsed: 0))
                 == "Mark Tassinari, handicap index +2.1, last played November 8. Average 78.9, best 74, last round 77.")
         #expect(summary(fresh, .none) == "Mark Tassinari, no handicap index, no rounds yet.")
-        let chart = try #require(PlayerSummaryBuilder.chart(
-            [PlayerSummaryCard.HandicapPoint(date: utc.date(from: DateComponents(year: 2025, month: 12, day: 1))!, index: 11.2),
-             PlayerSummaryCard.HandicapPoint(date: played, index: 8.4)], locale: en, calendar: utc))
-        #expect(summary(fresh, .none, chart: chart)
-                == "Mark Tassinari, no handicap index, no rounds yet. Handicap index fell from 11.2 last December to 8.4 this November")
     }
 
     /// HOME-PLY-03: by the last round of any kind (newest first), then the rest A–Z by first name, then

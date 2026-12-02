@@ -31,9 +31,9 @@ final class HomeViewModel {
     /// The Players section, chosen by marquee selection first, then player count (01-home §1).
     enum PlayersLayout: Equatable {
         case empty
-        /// One summary card, without a handicap chart (§4.2).
+        /// One summary card (§4.2).
         case one(PlayerStats)
-        /// Two summary cards, without the chart (§4.3).
+        /// Two summary cards (§4.3).
         case two(PlayerStats, PlayerStats)
         /// Up to 4 rows (§4). Rows show no stats, so these hold only the names and colors.
         case list([PlayerStats])
@@ -104,7 +104,7 @@ final class HomeViewModel {
 
     /// What VoiceOver reads for a summary card (HOME-PC-04), without a chart summary (#370).
     func accessibilitySummary(for stats: PlayerStats) -> String {
-        PlayerSummaryBuilder.accessibilitySummary(stats, handicap: handicap(for: stats.id), chart: nil)
+        PlayerSummaryBuilder.accessibilitySummary(stats, handicap: handicap(for: stats.id))
     }
 
     /// Deletes a round in progress after the user confirmed Discard round (HOME-IPR-08). Home redraws

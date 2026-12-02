@@ -48,13 +48,13 @@ struct MatchResultsTests {
         }
     }
 
-    /// HOME-RR-04, #376: sides keep membership and order; only best ball is outlined; a live match with no leader
+    /// HOME-RR-04, #376: sides keep membership and order; a live match with no leader
     /// shows one shared "All square" instead of no status.
     @Test(arguments: [
-        (Fixture.matchBestBallFinished, true, false), (.matchScrambleFinished, false, false), (.matchHalved, false, false),
-        (.matchClosedEarly, false, false), (.matchBestBallAllSquare, true, true), (.strokeNetFinished, false, false),
+        (Fixture.matchBestBallFinished, false), (.matchScrambleFinished, false), (.matchHalved, false),
+        (.matchClosedEarly, false), (.matchBestBallAllSquare, true), (.strokeNetFinished, false),
     ])
-    func rowGroupsPreserveSidesAndResults(fixture: Fixture, outlined: Bool, liveLevel: Bool) throws {
+    func rowGroupsPreserveSidesAndResults(fixture: Fixture, liveLevel: Bool) throws {
         let (d, round, course, players) = try values(fixture)
         defer { withExtendedLifetime(d) {} }
         let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course)
@@ -64,7 +64,6 @@ struct MatchResultsTests {
             return
         }
         #expect(groups.map(\.id) == summary.sides.map(\.id))
-        #expect(groups.allSatisfy { $0.isOutlined == outlined })
         if liveLevel {
             #expect(summary.sides.allSatisfy { $0.result == nil })
             #expect(groups.map(\.result) == ["All square", "All square"])

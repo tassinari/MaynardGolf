@@ -215,14 +215,13 @@ public struct RoundRow: View {
         public let id: Int
         public let scores: [Score]
         public let result: String?
-        /// Best-ball sides are outlined; singles and scramble sides are plain wide chips (#376).
-        public let isOutlined: Bool
+        /// Real members determine history box widths, including a scramble's single authoritative score (#385).
+        var memberCount: Int { scores.reduce(0) { $0 + max(1, $1.avatars.count) } }
 
-        public init(id: Int, scores: [Score], result: String?, isOutlined: Bool = false) {
+        public init(id: Int, scores: [Score], result: String?) {
             self.id = id
             self.scores = scores
             self.result = result
-            self.isOutlined = isOutlined
         }
     }
 
@@ -271,7 +270,7 @@ public struct RoundRow: View {
                 if matchSides.isEmpty {
                     chipRow(Self.ordered(scores))
                 } else {
-                    RoundMatchChips(sides: matchSides, usesTiles: ChipLayout.forPlayers(scores.count) == .tiles,
+                    RoundMatchChips(sides: matchSides, usesTiles: ChipLayout.forPlayers(matchSides.reduce(0) { $0 + $1.memberCount }) == .tiles,
                                     resultIdentifier: resultIdentifier)
                 }
             }

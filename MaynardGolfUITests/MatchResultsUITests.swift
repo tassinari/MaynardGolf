@@ -84,6 +84,29 @@ final class MatchResultsUITests: MaynardUITestCase {
         }
     }
 
+    /// #385: one box per side, proportional team widths, and the result centered on its bottom edge.
+    func testTeamHistoryBoxesAndResultOverlap() {
+        for seed in [Seed.matchBestBallFinished, .matchScrambleFinished, .matchScrambleThreeVsOne] {
+            launch(Options(seed: seed, route: "allRounds"))
+            waitForCount("roundRow.match.", 1)
+            waitForCount("box.roundRow.result.", 2)
+            let boxes = elements(prefix: "box.roundRow.result.")
+            let first = boxes.element(boundBy: 0), second = boxes.element(boundBy: 1)
+            XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1)
+            XCTAssertLessThanOrEqual(first.frame.height, 56, "Team rows have names/scores, without avatars")
+            if seed == .matchScrambleThreeVsOne {
+                XCTAssertEqual(first.frame.width / second.frame.width, 3, accuracy: 0.1)
+            } else {
+                XCTAssertEqual(first.frame.width, second.frame.width, accuracy: 1)
+            }
+            let result = elements(prefix: "roundRow.result.a.").firstMatch
+            XCTAssertTrue(result.exists)
+            XCTAssertEqual(result.frame.midX, first.frame.midX, accuracy: 1)
+            XCTAssertEqual(result.frame.midY, first.frame.maxY, accuracy: 1)
+            capture("Single team boxes — \(seed.rawValue)")
+        }
+    }
+
     func testPlayerHistoryIncludesScrambleAndBestBallResult() {
         for seed in [Seed.matchScrambleFinished, .matchBestBallFinished] {
             launch(Options(seed: seed, route: "playerCard"))

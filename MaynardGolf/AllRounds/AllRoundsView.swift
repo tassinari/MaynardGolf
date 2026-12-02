@@ -202,6 +202,10 @@ private func allRounds(_ fixture: Fixture, query: String = "", isTrash: Bool = f
 #Preview("Every round, multiple months") { allRounds(.fullHistory) }
 #Preview("One month") { allRounds(.twoPlayers) }
 #Preview("Several in progress") { allRounds(.twoInProgress) }
+#Preview("Best ball — one box per side") { allRounds(.matchBestBallFinished) }
+#Preview("Scramble — shared team scores") { allRounds(.matchScrambleFinished) }
+#Preview("Scramble — three versus one") { allRounds(.matchScrambleThreeVsOne) }
+#Preview("Team boxes — Dark") { allRounds(.matchScrambleThreeVsOne).preferredColorScheme(.dark) }
 #Preview("Empty") { allRounds(.freshInstall) }
 #Preview("Filtered") { allRounds(.fullHistory, query: "sc") }
 #Preview("No results") { allRounds(.fullHistory, query: "zzz") }

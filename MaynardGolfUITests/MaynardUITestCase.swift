@@ -153,6 +153,32 @@ class MaynardUITestCase: XCTestCase {
         XCTAssertEqual(result, .completed, "\(id) never read \"\(expected)\"", file: file, line: line)
     }
 
+    /// Whether the element is actually drawn: the screenshot pixel at its center is darker than a near-white card,
+    /// sampled until it is or 2 s pass. XCUITest lists elements that aren't drawn (a hosted cell with stale
+    /// pixels, NR-TEE-03; hidden score board pages, #209), so `exists` can't show it. Assumes Light appearance
+    /// and an element whose center isn't white (a tee dot, an icon).
+    func isDrawn(_ id: String) -> Bool {
+        let target = element(id)
+        let deadline = Date().addingTimeInterval(2)
+        repeat {
+            let shot = app.screenshot().image
+            let scale = shot.scale
+            if let cg = shot.cgImage, target.exists {
+                let x = Int(target.frame.midX * scale), y = Int(target.frame.midY * scale)
+                var pixel = [UInt8](repeating: 0, count: 4)
+                let space = CGColorSpaceCreateDeviceRGB()
+                if let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+                    // Draw the screenshot shifted so the target pixel lands on the 1×1 context (bottom-left origin).
+                    context.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
+                    if Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) < 600 { return true }
+                }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return false
+    }
+
     /// Whether the system is showing an alert (a permission prompt) over the app.
     func systemAlertIsShown(within seconds: TimeInterval = 2) -> Bool {
         XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch.waitForExistence(timeout: seconds)

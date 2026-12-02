@@ -143,28 +143,6 @@ final class NewRoundUITests: MaynardUITestCase {
         XCTAssertTrue(isDrawn("newRound.slot.1.tee.blue"), "Row 2's tees aren't drawn after Done")
     }
 
-    /// Whether the pixel at the element's center differs from the card's near-white background, after a short settle.
-    private func isDrawn(_ id: String) -> Bool {
-        let target = element(id)
-        let deadline = Date().addingTimeInterval(2)
-        repeat {
-            let shot = app.screenshot().image
-            let scale = shot.scale
-            if let cg = shot.cgImage, target.exists {
-                let x = Int(target.frame.midX * scale), y = Int(target.frame.midY * scale)
-                var pixel = [UInt8](repeating: 0, count: 4)
-                let space = CGColorSpaceCreateDeviceRGB()
-                if let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
-                                           bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
-                    context.draw(cg, in: CGRect(x: -x, y: y - cg.height + 1, width: cg.width, height: cg.height))
-                    if Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2]) < 600 { return true }
-                }
-            }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        } while Date() < deadline
-        return false
-    }
-
     func testLongPressReleaseRestoresTeesAndFormatUpdates() {
         open(.twoPlayersMarquee)
         fill(1)
@@ -175,6 +153,8 @@ final class NewRoundUITests: MaynardUITestCase {
         avatar.press(forDuration: 0.8)
         assertExists("newRound.slot.0.tee.blue")
         assertExists("newRound.slot.1.tee.blue")
+        XCTAssertTrue(isDrawn("newRound.slot.0.tee.blue"), "Row 1's tees aren't drawn after a released lift")
+        XCTAssertTrue(isDrawn("newRound.slot.1.tee.blue"), "Row 2's tees aren't drawn after a released lift")
         XCTAssertEqual(element("newRound.slot.0.tee").label, firstTee)
         XCTAssertEqual(element("newRound.slot.1.tee").label, secondTee)
         tap("newRound.format.match")
@@ -198,9 +178,24 @@ final class NewRoundUITests: MaynardUITestCase {
         source.press(forDuration: 0.8, thenDragTo: outsideTable)
         XCTAssertEqual(element("newRound.slot.0.tee").label, first)
         XCTAssertEqual(element("newRound.slot.1.tee").label, second)
+        // NR-TEE-03: a cancelled drag changes no rows, so nothing reloads them; the tees must still be drawn.
+        XCTAssertTrue(isDrawn("newRound.slot.0.tee.blue"), "Row 1's tees aren't drawn after a cancelled drag")
+        XCTAssertTrue(isDrawn("newRound.slot.1.tee.blue"), "Row 2's tees aren't drawn after a cancelled drag")
         source.press(forDuration: 0.8, thenDragTo: element("newRound.slot.1").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.9)))
         XCTAssertEqual(element("newRound.slot.1.tee").label, first)
         XCTAssertEqual(element("newRound.slot.0.tee").label, second)
+    }
+
+    /// NR-TEE-03: swiping a row to show Remove keeps its tees, and cancelling the swipe leaves them drawn.
+    func testCancelledSwipeKeepsTees() {
+        open(.twoPlayersMarquee)
+        fill(1)
+        element("newRound.slot.0").swipeLeft()
+        XCTAssertTrue(isDrawn("newRound.slot.0.tee.blue"), "The swiped row's tees aren't drawn while Remove shows")
+        element("newRound.slot.1").coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).tap()
+        assertExists("newRound.slot.0.tee.blue")
+        XCTAssertTrue(isDrawn("newRound.slot.0.tee.blue"), "Row 1's tees aren't drawn after a cancelled swipe")
+        XCTAssertTrue(isDrawn("newRound.slot.1.tee.blue"))
     }
 
     func testNativeSwipeRemovalLeavesFillableSlot() {

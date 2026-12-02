@@ -1,7 +1,7 @@
 import MaynardUI
 import SwiftUI
 
-/// Entry's own tee/yardage and positive stroke dots beside the hole number (HP-ES-HC-01).
+/// Entry identity and hole-only subtitle with received-stroke dots (HP-ES-HC-01, #384).
 struct EntryScoreHeader: View {
     let model: HolePlayViewModel
     let card: HolePlayViewModel.Card
@@ -27,22 +27,15 @@ struct EntryScoreHeader: View {
                         Text(verbatim: card.firstName).dsFont(.section).foregroundStyle(Color.ds.onImagery).lineLimit(2)
                     } else { BoardName(name: card.firstName, spot: .header) }
                 }.accessibilityIdentifier(isShown ? "score.playerName" : "")
-                if let hole = model.hole {
+                if model.hole != nil {
                     HStack(spacing: DSSpacing.xxs) {
-                        Text("Hole \(hole.number)")
+                        Text(verbatim: model.holeSubtitle)
                         if let handicap, handicap.dotCount > 0 {
-                            HStack(spacing: 2) {
-                                ForEach(0..<handicap.dotCount, id: \.self) { _ in Circle().frame(width: 4, height: 4) }
-                            }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Text(verbatim: handicap.dotLabel))
-                            .accessibilityIdentifier(isShown ? "enterScore.strokeDots" : "")
+                            HandicapStrokeDots(count: handicap.dotCount)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text(verbatim: handicap.dotLabel))
+                                .accessibilityIdentifier(isShown ? "enterScore.strokeDots" : "")
                         }
-                        if card.hasMixedTees {
-                            Text("· Par \(hole.par)")
-                            Text(verbatim: "·")
-                            Text("Mixed tees")
-                        } else { Text("· Par \(hole.par) · \(hole.source.yards(from: card.tee)) yds") }
                     }
                     .dsFont(.label).foregroundStyle(Color.ds.onImagerySecondary)
                 }

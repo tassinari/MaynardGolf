@@ -207,10 +207,13 @@ public struct HoleScoreChip: View {
 
     private let score: Int?
     private let size: Size
+    private let handicapStrokes: Int
 
-    public init(score: Int?, size: Size = .card) {
+    /// Positive frozen per-hole strokes add dots beneath the score or unscored plus (#384).
+    public init(score: Int?, size: Size = .card, handicapStrokes: Int = 0) {
         self.score = score
         self.size = size
+        self.handicapStrokes = handicapStrokes
     }
 
     public var body: some View {
@@ -230,6 +233,12 @@ public struct HoleScoreChip: View {
                     .frame(width: size.side, height: size.side)
                     .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
             }
+        }
+        // Keep the square as the layout box so mixed allocations align with names, totals and other chips.
+        .overlay(alignment: .bottom) {
+            HandicapStrokeDots(count: handicapStrokes)
+                .fixedSize()
+                .alignmentGuide(.bottom) { $0[.top] - 3 }
         }
         .contentShape(shape)
         .accessibilityElement()

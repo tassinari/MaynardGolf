@@ -17,7 +17,7 @@ struct BestBallLeaderboard: View {
                                 VStack(spacing: DSSpacing.xxs) {
                                     Text(verbatim: card.firstName)
                                         .dsFont(.caption).fontWeight(.semibold).lineLimit(1)
-                                    HoleScoreChip(score: model.score(card), size: .grid)
+                                    HoleScoreChip(score: model.score(card), size: .grid, handicapStrokes: model.handicapDotCount(for: card))
                                 }
                                 .frame(maxWidth: .infinity)
                                 .accessibilityElement(children: .ignore)

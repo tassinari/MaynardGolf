@@ -164,7 +164,7 @@ final class HolePlayViewModel {
     /// "Hole 3", the Players page's title (HP-PS-02).
     var holeTitle: String {
         guard let hole else { return "" }
-        return String(localized: "Hole \(hole.number)", comment: "Players sheet title: the hole shown, e.g. 'Hole 3'.")
+        return String(localized: "Hole \(hole.number)", comment: "Players and Enter score headers: the displayed hole number, e.g. 'Hole 3'.")
     }
 
     /// "Par 4", shown in caps under the Players page's title (HP-PS-02).
@@ -173,12 +173,8 @@ final class HolePlayViewModel {
         return String(localized: "Par \(hole.par)", comment: "Players sheet: the hole's par under its title, e.g. 'Par 4'. Shown in caps.")
     }
 
-    /// "Hole 3 · Par 4 · 385 yds", shown in caps under Enter score's title (HP-ES-02).
-    var holeSubtitle: String {
-        guard let hole else { return "" }
-        return String(localized: "Hole \(hole.number) · Par \(hole.par) · \(yards) yds",
-                      comment: "Enter score sheet: the hole, its par and length, e.g. 'Hole 3 · Par 4 · 385 yds'. Shown in caps.")
-    }
+    /// Entry's hole-only subtitle; allocations are drawn separately (HP-ES-02, #384).
+    var holeSubtitle: String { holeTitle }
 
     /// Settings › Show to-par scores (HP-LB-06).
     var showToPar: Bool { settings.showToPar }
@@ -541,6 +537,13 @@ final class HolePlayViewModel {
     var scoringCard: Card? {
         guard case .entering(let id, _) = board else { return nil }
         return cards.first { $0.id == id }
+    }
+
+    /// Positive frozen strokes on the visible hole, even before gross entry (HP-LB-05, HP-PS-03; #384).
+    func handicapDotCount(for card: Card) -> Int {
+        guard let hole else { return 0 }
+        return max(0, StrokeAllocation.strokes(onHoleRanked: hole.handicap,
+                                               handicapStrokes: card.handicapStrokes, holes: holes.count))
     }
 
     /// Frozen playing/team strokes, never a current index or newly applied allowance (HP-ES-HC-02).

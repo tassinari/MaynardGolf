@@ -329,6 +329,19 @@ struct PushedSample: View {
 struct GolfSamples: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpacing.m) {
+            // Mixed allocations at every call-site size expose score-square alignment regressions (#386).
+            ForEach([HoleScoreChip.Size.card, .grid, .players], id: \.side) { size in
+                HStack(spacing: DSSpacing.l) {
+                    HoleScoreChip(score: 4, size: size, handicapStrokes: 2)
+                        .accessibilityIdentifier("catalog.golf.receiving.\(Int(size.side))")
+                    HoleScoreChip(score: 4, size: size)
+                        .accessibilityIdentifier("catalog.golf.zero.\(Int(size.side))")
+                    HoleScoreChip(score: nil, size: size, handicapStrokes: 1)
+                        .accessibilityIdentifier("catalog.golf.unscored.\(Int(size.side))")
+                }
+                .padding(DSSpacing.m)
+                .background(Color.ds.imageryBackdrop)
+            }
             Grid(horizontalSpacing: DSSpacing.xxs, verticalSpacing: DSSpacing.xs) {
                 ForEach([3, 4, 5], id: \.self) { par in
                     GridRow {
@@ -361,12 +374,12 @@ struct GolfSamples: View {
                 AerialSample()
                 HStack(spacing: DSSpacing.m) {
                     ForEach([-1, 0, 2], id: \.self) { ToParText(value: $0, surface: .imagery, style: .title) }
-                    HoleScoreChip(score: 4)
-                    HoleScoreChip(score: nil, size: .grid)
-                    HoleScoreChip(score: 3, size: .players)
+                    HoleScoreChip(score: 4, handicapStrokes: 2)
+                    HoleScoreChip(score: nil, size: .grid, handicapStrokes: 1)
+                    HoleScoreChip(score: 3, size: .players, handicapStrokes: 2)
                 }
             }
-            .frame(height: 56)
+            .frame(height: 64)
             .clipShape(RoundedRectangle(cornerRadius: DSRadius.card))
             FlowLayout(spacing: DSSpacing.xs) {
                 ForEach(ScoreFormatter.ScoreName.allCases, id: \.self) { ScoreNameBadge($0) }

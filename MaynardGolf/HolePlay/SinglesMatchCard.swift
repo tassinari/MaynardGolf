@@ -55,7 +55,7 @@ struct SinglesMatchCard: View {
     }
 
     private var score: some View {
-        HoleScoreChip(score: model.score(card))
+        HoleScoreChip(score: model.score(card), handicapStrokes: model.handicapDotCount(for: card))
             .accessibilityIdentifier(isShown ? "leaderboard.holeScore.\(card.id)" : "")
     }
 

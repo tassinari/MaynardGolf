@@ -18,8 +18,11 @@ struct ScoreEntryHandicap: Equatable, Sendable {
     var netLabel: String {
         String(localized: "NET \(name.title)", comment: "Enter score: net score name below the gross score name.").localizedUppercase
     }
-    var dotLabel: String {
-        String(localized: "\(dotCount) handicap strokes on this hole", comment: "Enter score: number of handicap strokes received on this hole.")
+    var dotLabel: String { Self.dotLabel(for: dotCount) }
+
+    /// Shared spoken label for received strokes next to any score-board name.
+    static func dotLabel(for count: Int) -> String {
+        String(localized: "\(count) handicap strokes on this hole", comment: "Enter score: number of handicap strokes received on this hole.")
     }
 
     init?(gross: Int, hole: Int, holes: [RoundHole], handicapStrokes: Int?) {

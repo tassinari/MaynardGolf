@@ -1,7 +1,7 @@
 import MaynardUI
 import SwiftUI
 
-/// Entry identity and hole-only subtitle with received-stroke dots (HP-ES-HC-01, #384).
+/// Entry identity with received-stroke dots beside the name and a hole-only subtitle (HP-ES-HC-01).
 struct EntryScoreHeader: View {
     let model: HolePlayViewModel
     let card: HolePlayViewModel.Card
@@ -22,22 +22,17 @@ struct EntryScoreHeader: View {
                     .accessibilityIdentifier(isShown ? "score.playerAvatar" : "")
             }
             VStack(alignment: .leading, spacing: 2) {
-                Group {
+                HandicapName(strokes: handicap?.dotCount ?? 0,
+                             nameIdentifier: isShown ? "score.playerName" : "",
+                             dotsIdentifier: isShown ? "enterScore.strokeDots" : "") {
                     if model.usesTeamCards {
                         Text(verbatim: card.firstName).dsFont(.section).foregroundStyle(Color.ds.onImagery).lineLimit(2)
                     } else { BoardName(name: card.firstName, spot: .header) }
-                }.accessibilityIdentifier(isShown ? "score.playerName" : "")
+                }
                 if model.hole != nil {
-                    HStack(spacing: DSSpacing.xxs) {
-                        Text(verbatim: model.holeSubtitle)
-                        if let handicap, handicap.dotCount > 0 {
-                            HandicapStrokeDots(count: handicap.dotCount)
-                                .accessibilityElement(children: .ignore)
-                                .accessibilityLabel(Text(verbatim: handicap.dotLabel))
-                                .accessibilityIdentifier(isShown ? "enterScore.strokeDots" : "")
-                        }
-                    }
-                    .dsFont(.label).foregroundStyle(Color.ds.onImagerySecondary)
+                    Text(verbatim: model.holeSubtitle)
+                        .dsFont(.label).foregroundStyle(Color.ds.onImagerySecondary)
+                        .accessibilityIdentifier(isShown ? "score.holeSubtitle" : "")
                 }
             }
             Spacer(minLength: DSSpacing.s)

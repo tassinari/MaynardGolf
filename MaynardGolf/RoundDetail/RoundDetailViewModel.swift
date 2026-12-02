@@ -65,7 +65,7 @@ struct RoundDetailContent: Equatable, Sendable {
 
     static func make(round: RoundSnapshot, players: [PlayerSnapshot], course: Course,
                      locale: Locale = .current, calendar: Calendar = .current) -> RoundDetailContent {
-        let summary = RoundSummaryBuilder.summary(of: round, players: players, course: course)
+        let summary = RoundSummaryBuilder.summary(of: round, players: players, course: course, abbreviatesAllSquare: true)
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
         let day = round.startedAt.formatted(style.weekday(.abbreviated).month(.abbreviated).day())
         let time = round.startedAt.formatted(style.hour().minute())
@@ -98,7 +98,7 @@ struct RoundDetailContent: Equatable, Sendable {
             return TeamResult(id: side, players: members, sharedGross: sharedGross, tag: tag,
                               sharedNet: round.usesTeamCards && round.usesHandicaps ? scorecard.scoreColumns.first { $0.side == side }?.netTotals.total : nil)
         } : []
-        let sharedTag = scorecard.match.flatMap { MatchFormatter.sharedTag($0.state) }
+        let sharedTag = scorecard.match.flatMap { MatchFormatter.sharedTag($0.state, abbreviatesAllSquare: true, locale: locale) }
         return RoundDetailContent(
             courseName: course.name,
             metaLine: meta.joined(separator: " · "),

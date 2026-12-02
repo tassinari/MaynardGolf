@@ -113,10 +113,10 @@ struct MatchScoringTests {
         #expect(MatchScoring.Side.a.opponent == .b && MatchScoring.Side.b.opponent == .a)
     }
 
-    @Test(arguments: [(-2, "2DN", "2DN"), (0, "All square", "All square"), (2, "2UP", "2UP")])
+    @Test(arguments: [(-2, "2DN", "2DN"), (0, "All square", "AS"), (2, "2UP", "2UP")])
     func tagsAndScorecard(margin: Int, tag: String, scorecard: String) {
         #expect(MatchFormatter.tag(margin: margin, locale: en) == tag)
-        #expect(MatchFormatter.scorecard(margin: margin) == scorecard)
+        #expect(MatchFormatter.scorecard(margin: margin, locale: en) == scorecard)
     }
 
     @Test(arguments: [
@@ -140,6 +140,7 @@ struct MatchScoringTests {
         #expect(MatchFormatter.sideTag(state, for: .a, locale: en) == sideA)
         #expect(MatchFormatter.sideTag(state, for: .b, locale: en) == sideB)
         #expect(MatchFormatter.sharedTag(state, locale: en) == shared)
+        #expect(MatchFormatter.sharedTag(state, abbreviatesAllSquare: true, locale: en) == (state == .allSquare ? "AS" : shared))
     }
 
     @Test(arguments: [
@@ -168,5 +169,7 @@ struct MatchScoringTests {
     ])
     func liveLines(sequence: String, text: String) {
         #expect(MatchFormatter.liveLine(match(sequence), sideA: ["Mark", "Scottie"], sideB: ["Phil"], locale: en) == text)
+        let compact = sequence == "WHL" ? "AS thru 3" : text
+        #expect(MatchFormatter.liveLine(match(sequence), sideA: ["Mark", "Scottie"], sideB: ["Phil"], abbreviatesAllSquare: true, locale: en) == compact)
     }
 }

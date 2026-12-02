@@ -22,6 +22,16 @@ final class RoundDetailUITests: MaynardUITestCase {
         assertExists("home.settings")
     }
 
+    /// The compact tied status is wired to the detail header and its embedded scorecard.
+    func testAllSquareUsesAS() {
+        launch(Options(seed: .matchBestBallAllSquare, route: "roundDetail"))
+        assertExists("roundDetail.matchTag.shared")
+        XCTAssertEqual(element("roundDetail.matchTag.shared").label, "AS")
+        XCTAssertTrue(element("roundDetail.match").label.contains("AS thru 3"))
+        XCTAssertFalse(element("roundDetail.match").label.contains("All square"))
+        captureHeader("AS match detail")
+    }
+
     /// RD-PL-04: a player opens their Player card.
     func testAPlayerOpensTheirCard() {
         launch(Options(seed: .onePlayer, route: "roundDetail"))

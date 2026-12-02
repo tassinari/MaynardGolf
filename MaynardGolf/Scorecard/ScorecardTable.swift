@@ -16,7 +16,7 @@ struct ScorecardTable: View {
     private static let holeWidth: CGFloat = 40
     private static let parWidth: CGFloat = 34
     private static let hcpWidth: CGFloat = 28
-    /// Wide enough for "square" on the second line of "All square" at caption size (SC-PT-MP-01, #368).
+    /// Retains room for match margins and final results at caption size (SC-PT-MP-01).
     private static let matchWidth: CGFloat = 40
 
     var body: some View {
@@ -186,7 +186,7 @@ struct ScorecardTable: View {
                     GridRow {
                         landscapeLabel(Text("+/−"))
                         ForEach(card.displayRows) { row in
-                            // Capped like the portrait column, so "All square" wraps instead of widening its hole.
+                            // Capped like the portrait column so match results do not widen a hole.
                             matchCell(row).frame(maxWidth: Self.matchWidth).frame(maxWidth: .infinity, minHeight: 30)
                         }
                     }.accessibilityIdentifier("scorecard.match.row").background(Color.ds.surfaceRaised)
@@ -223,8 +223,7 @@ struct ScorecardTable: View {
         }
     }
 
-    /// The +/− cell. "All square" wraps onto two centered lines rather than shrinking to fit one line of a
-    /// narrow column; compact tags such as "1UP" or "3&2" stay on one line (SC-PT-MP-01, #368).
+    /// The +/− cell uses compact AS/UP/DN notation; longer final results may wrap (SC-PT-MP-01).
     private func matchCell(_ row: ScorecardModel.Row) -> some View {
         let value = card.matchText(for: row) ?? ""
         let margin = card.matchMargin(for: row) ?? 0

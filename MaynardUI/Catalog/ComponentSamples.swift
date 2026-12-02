@@ -361,9 +361,9 @@ struct GolfSamples: View {
                 AerialSample()
                 HStack(spacing: DSSpacing.m) {
                     ForEach([-1, 0, 2], id: \.self) { ToParText(value: $0, surface: .imagery, style: .title) }
-                    HoleScoreChip(score: 4)
-                    HoleScoreChip(score: nil, size: .grid)
-                    HoleScoreChip(score: 3, size: .players)
+                    HoleScoreChip(score: 4, handicapStrokes: 2)
+                    HoleScoreChip(score: nil, size: .grid, handicapStrokes: 1)
+                    HoleScoreChip(score: 3, size: .players, handicapStrokes: 2)
                 }
             }
             .frame(height: 56)

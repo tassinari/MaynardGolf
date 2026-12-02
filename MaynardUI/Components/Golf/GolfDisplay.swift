@@ -207,29 +207,35 @@ public struct HoleScoreChip: View {
 
     private let score: Int?
     private let size: Size
+    private let handicapStrokes: Int
 
-    public init(score: Int?, size: Size = .card) {
+    /// Positive frozen per-hole strokes add dots beneath the score or unscored plus (#384).
+    public init(score: Int?, size: Size = .card, handicapStrokes: Int = 0) {
         self.score = score
         self.size = size
+        self.handicapStrokes = handicapStrokes
     }
 
     public var body: some View {
         let shape = RoundedRectangle(cornerRadius: size.cornerRadius, style: .continuous)
-        Group {
-            if let score {
-                Text(verbatim: "\(score)")
-                    .font(.system(size: size.numeral, weight: .bold))
-                    .foregroundStyle(Color.ds.onImagerySecondary)
-                    .frame(width: size.side, height: size.side)
-                    .background(shape.fill(Color.ds.onImageryAccent.opacity(0.16)))
-                    .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.22), lineWidth: 1))
-            } else {
-                Text(verbatim: "+")
-                    .font(.system(size: size.plus, weight: .medium))
-                    .foregroundStyle(Color.ds.onImageryAccent.opacity(0.5))
-                    .frame(width: size.side, height: size.side)
-                    .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+        VStack(spacing: 3) {
+            Group {
+                if let score {
+                    Text(verbatim: "\(score)")
+                        .font(.system(size: size.numeral, weight: .bold))
+                        .foregroundStyle(Color.ds.onImagerySecondary)
+                        .frame(width: size.side, height: size.side)
+                        .background(shape.fill(Color.ds.onImageryAccent.opacity(0.16)))
+                        .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.22), lineWidth: 1))
+                } else {
+                    Text(verbatim: "+")
+                        .font(.system(size: size.plus, weight: .medium))
+                        .foregroundStyle(Color.ds.onImageryAccent.opacity(0.5))
+                        .frame(width: size.side, height: size.side)
+                        .overlay(shape.strokeBorder(Color.ds.onImageryAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                }
             }
+            if handicapStrokes > 0 { HandicapStrokeDots(count: handicapStrokes) }
         }
         .contentShape(shape)
         .accessibilityElement()

@@ -1,6 +1,10 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Enter gross score, net is calculated." : {
+      "comment" : "Enter score guidance above the gross numeral, only on a hole receiving handicap strokes.",
+      "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter gross score, net is calculated." } } }
+    },
     "Setup" : {
       "comment" : "New round section containing format, holes and team format.",
       "extractionState" : "manual",
@@ -736,10 +740,7 @@
       "comment" : "Scorecard column title, shown in caps."
     },
     "Hole %lld" : {
-      "comment" : "Players sheet title: the hole shown, e.g. 'Hole 3'."
-    },
-    "Hole %lld · Par %lld · %lld yds" : {
-      "comment" : "Enter score sheet: the hole, its par and length, e.g. 'Hole 3 · Par 4 · 385 yds'. Shown in caps."
+      "comment" : "Players and Enter score headers: the displayed hole number, e.g. 'Hole 3'."
     },
     "Hole %lld of %lld" : {
       "comment" : "In-progress card: the hole being played and the round's hole count, e.g. 'Hole 3 of 9'."
@@ -1885,18 +1886,6 @@
         }
       }
     },
-    "· Par %lld · %lld yds" : {
-      "comment" : "New round handicap setup (#328).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· Par %lld · %lld yds"
-          }
-        }
-      }
-    },
     "%lld handicap strokes on this hole" : {
       "comment" : "Entry: handicap strokes received on this hole.",
       "extractionState" : "manual",
@@ -1917,18 +1906,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "· Par %lld" : {
-      "comment" : "New round handicap setup (#328).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "· Par %lld"
           }
         }
       }

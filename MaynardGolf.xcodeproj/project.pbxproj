@@ -91,6 +91,7 @@
 		FD01B91D8FA14A66C4C9AD63 /* OutsideScoreRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = C49F4C3949998C650C5B463C /* OutsideScoreRules.swift */; };
 		263B16C9A98F8E2EAE9047FA /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AA6D8C08D8C9DEE58B78DB5 /* SettingsStore.swift */; };
 		290EA55DC22FE41C60D8A4E0 /* GolfDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A80ECD4339665DAADFE41A27 /* GolfDisplay.swift */; };
+		72210398889049B4A7CFE031 /* HandicapStrokeDots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 441DEA2E63FF460191B295C1 /* HandicapStrokeDots.swift */; };
 		2B22A6B59A8F707945CB5289 /* Router.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8756C1ED1E4FA213C6D0DAA /* Router.swift */; };
 		307FD9AD61A33DF961687FB5 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7973E9E20E349F3913DEAA2 /* SettingsTests.swift */; };
 		316890C77DDC82A9D8F00B53 /* ModelDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22B48A268528E1B627FB7075 /* ModelDeletion.swift */; };
@@ -617,6 +618,7 @@
 		3621936CB1C8D5CD5F5E2FE8 /* ScorecardMatchModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScorecardMatchModelTests.swift; sourceTree = "<group>"; };
 		A566127563A9944B3BAD3A5D /* PhotoLoading.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoLoading.swift; sourceTree = "<group>"; };
 		A80ECD4339665DAADFE41A27 /* GolfDisplay.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GolfDisplay.swift; sourceTree = "<group>"; };
+		441DEA2E63FF460191B295C1 /* HandicapStrokeDots.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandicapStrokeDots.swift; sourceTree = "<group>"; };
 		A8756C1ED1E4FA213C6D0DAA /* Router.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Router.swift; sourceTree = "<group>"; };
 		AA2A8CC1216DE5DD1F98F1F6 /* PersistenceController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PersistenceController.swift; sourceTree = "<group>"; };
 		AEF6126970C29FD5433D65E9 /* DistanceFormatting.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DistanceFormatting.swift; sourceTree = "<group>"; };
@@ -1615,6 +1617,7 @@
 			isa = PBXGroup;
 			children = (
 				A80ECD4339665DAADFE41A27 /* GolfDisplay.swift */,
+				441DEA2E63FF460191B295C1 /* HandicapStrokeDots.swift */,
 			);
 			name = Golf;
 			path = Golf;
@@ -2546,6 +2549,7 @@
 				CC53EEBD34E795034D8CFB8C /* Navigation.swift in Sources */,
 				76F08494D3A2F45665E8A2F2 /* DisplayFormatting.swift in Sources */,
 				290EA55DC22FE41C60D8A4E0 /* GolfDisplay.swift in Sources */,
+				72210398889049B4A7CFE031 /* HandicapStrokeDots.swift in Sources */,
 				BAB4B10E0BBD1C92627DC7A9 /* CourseOverlays.swift in Sources */,
 				D8F11C155666C7C159E17D1F /* ScoreFormatter.swift in Sources */,
 			);

@@ -42,7 +42,7 @@ struct MatchLeaderboardPage: View {
                 }
                 Spacer(minLength: DSSpacing.s)
                 if let tag = model.matchTag(for: card) { MatchTag(text: tag, side: card.side, isShown: isShown) }
-                HoleScoreChip(score: model.score(card))
+                HoleScoreChip(score: model.score(card), handicapStrokes: model.handicapDotCount(for: card))
             }
             .foregroundStyle(Color.ds.onImagery).padding(DSSpacing.sm).frame(maxWidth: .infinity, minHeight: 56)
             .background(RoundedRectangle(cornerRadius: DSRadius.card).fill(Color.ds.onImagery.opacity(0.08)))

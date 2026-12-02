@@ -8,6 +8,13 @@ struct ScoreEntryHandicap: Equatable, Sendable {
     let netScore: Int
     let name: ScoreFormatter.ScoreName
     var dotCount: Int { max(0, strokes) }
+    /// Gross-entry guidance is shown only when strokes are received on this hole (HP-ES-HC-04; #384).
+    var grossScoreHint: String? {
+        guard dotCount > 0 else { return nil }
+        return String(localized: "Enter gross score, net is calculated.",
+                      comment: "Enter score guidance above the gross numeral, only on a hole receiving handicap strokes.")
+    }
+
     var netLabel: String {
         String(localized: "NET \(name.title)", comment: "Enter score: net score name below the gross score name.").localizedUppercase
     }

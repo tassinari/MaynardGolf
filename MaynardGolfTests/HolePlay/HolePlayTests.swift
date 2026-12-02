@@ -183,7 +183,7 @@ struct HolePlayViewModelTests {
         #expect(model.currentHole == 12)
         #expect(model.hole?.source.number == 3) // hole 12 replays hole 3
         #expect(model.yards == model.hole?.source.yards(from: .blue))
-        #expect(model.holeSubtitle == "Hole 12 · Par \(model.hole!.par) · \(model.yards) yds")
+        #expect(model.holeSubtitle == "Hole 12")
         #expect(model.holeTitle == "Hole 12")
         #expect(model.parSubtitle == "Par \(model.hole!.par)")
         #expect(model.cards.map(\.firstName) == ["Mark", "Phil"])
@@ -1222,5 +1222,54 @@ extension HolePlayViewModelTests {
             #expect(value.scoringCard?.id == card.id)
             value.closeBoard()
         }
+    }
+}
+
+
+extension HolePlayViewModelTests {
+    @Test(arguments: [(.nine, nil, 1, 0), (.nine, 0, 1, 0), (.nine, 1, 1, 1), (.nine, 1, 9, 0),
+                      (.nine, 9, 9, 1), (.nine, 18, 1, 2), (.nine, -1, 9, 0), (.nine, -9, 1, 0),
+                      (.eighteen, 18, 18, 1), (.eighteen, 36, 1, 2), (.eighteen, 1, 18, 0),
+                      (.eighteen, 1, 1, 1)] as [(HoleCount, Int?, Int, Int)])
+    func dotsUseReceivedStrokesBeforeAndAfterScoring(holeCount: HoleCount, strokes: Int?, rank: Int, expected: Int) throws {
+        let player = ModelFixtures.player("Mark", in: context)
+        let course = try BundleCourseProvider().course(id: "MaynardGC")
+        var overrides = PlayingHandicaps.Overrides()
+        if let strokes { overrides.set(.strokes(strokes), for: player.id) }
+        let setup = try RoundSetup(players: [.init(id: player.id, tee: .white)], course: course,
+                                   holeCount: holeCount, usesHandicaps: strokes != nil, overrides: overrides)
+        let played = try Round.start(in: context, setup: setup)
+        let entry = try #require(played.sortedEntries.first)
+        let value = model(played)
+        let hole = try #require(value.holes.first { $0.handicap == rank })
+        value.show(hole: hole.number)
+        let card = try #require(value.cards.first)
+        #expect(value.score(card) == nil)
+        #expect(value.handicapDotCount(for: card) == expected)
+        try entry.player?.setHandicapIndex(40)
+        #expect(value.handicapDotCount(for: card) == expected)
+        try entry.setStrokes(12, forHole: hole.number)
+        value.load()
+        #expect(value.handicapDotCount(for: try #require(value.cards.first)) == expected)
+        // A not-yet-loaded board has no current allocation to draw.
+        let unloaded = HolePlayViewModel(roundID: played.id, rounds: store, courses: BundleCourseProvider(),
+                                         settings: .inMemory(), haptics: haptics, courseImagery: images, location: FakeLocation())
+        #expect(unloaded.handicapDotCount(for: card) == 0)
+    }
+}
+
+
+extension HolePlayViewModelTests {
+    @Test func scrambleDotsUseTheTeamCard() throws {
+        try Fixture.matchScramble.populate(context)
+        let played = try #require(try store.inProgress().first)
+        played.sortedTeams[0].handicapStrokes = 18
+        played.sortedTeams[1].handicapStrokes = 0
+        for entry in played.sortedEntries { entry.handicapStrokes = 0 }
+        let value = model(played)
+        value.show(hole: 9)
+        #expect(value.usesTeamCards && value.cards.count == 2)
+        #expect(value.handicapDotCount(for: value.cards[0]) == 2)
+        #expect(value.handicapDotCount(for: value.cards[1]) == 0)
     }
 }

@@ -192,7 +192,7 @@ struct PlayersPage: View {
                     MatchTag(text: tag, side: card.side, isShown: isShown)
                 }
                 // The bottom card's chip at 44 pt: the score, or a dashed "+" (HP-PS-03, 04), on the panel's glass.
-                HoleScoreChip(score: model.score(card), size: .players)
+                HoleScoreChip(score: model.score(card), size: .players, handicapStrokes: model.handicapDotCount(for: card))
             }
             .frame(minHeight: 72)
             .contentShape(Rectangle())
@@ -237,6 +237,10 @@ struct EnterScorePage: View {
         VStack(spacing: DSSpacing.xl) {
             EntryScoreHeader(model: model, card: card, handicap: model.entryHandicap(for: card, gross: entry.value),
                              namespace: namespace, floatsAvatars: floatsAvatars, isShown: isShown)
+            if let hint = model.entryHandicap(for: card, gross: entry.value)?.grossScoreHint {
+                Text(verbatim: hint).dsFont(.caption).foregroundStyle(Color.ds.onImagerySecondary)
+                    .accessibilityIdentifier(isShown ? "enterScore.grossHint" : "")
+            }
             HStack {
                 stepButton(Text("Decrease score", comment: "Enter score: the minus button."), image: "minus",
                            id: "score.decrease", enabled: entry.canDecrease, action: model.decrease)

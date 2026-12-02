@@ -4,6 +4,7 @@
 //
 
 import CoreLocation
+import Foundation
 import SwiftUI
 import Testing
 import UIKit
@@ -218,6 +219,25 @@ struct GolfDisplayTests {
         #expect(xxxl > 28)
         #expect(ScoreMark.scaledSide(28, category: .accessibilityExtraExtraExtraLarge) == xxxl)
         #expect(ScoreMark.ringGap(for: 28) == 3)
+    }
+
+    /// Received strokes occupy space beneath a saved score or an unscored plus, never for given-back strokes.
+    @Test(arguments: [HoleScoreChip.Size.card, .grid, .players])
+    func receivedStrokeDotsExtendTheChip(size: HoleScoreChip.Size) throws {
+        let plain = try #require(ImageRenderer(content: HoleScoreChip(score: 4, size: size)).uiImage)
+        let receiving = try #require(ImageRenderer(content: HoleScoreChip(score: 4, size: size, handicapStrokes: 2)).uiImage)
+        let unplayed = try #require(ImageRenderer(content: HoleScoreChip(score: nil, size: size, handicapStrokes: 2)).uiImage)
+        let givingBack = try #require(ImageRenderer(content: HoleScoreChip(score: 4, size: size, handicapStrokes: -1)).uiImage)
+        #expect(receiving.size.height > plain.size.height)
+        #expect(unplayed.size == receiving.size)
+        #expect(givingBack.size == plain.size)
+        let sample = HStack(spacing: DSSpacing.l) {
+            HoleScoreChip(score: 4, size: size, handicapStrokes: 2)
+            HoleScoreChip(score: nil, size: size, handicapStrokes: 2)
+            HoleScoreChip(score: 4, size: size)
+        }.padding(DSSpacing.l).background(Color.ds.imageryBackdrop)
+        let image = try #require(ImageRenderer(content: sample).uiImage)
+        Attachment.record(try #require(image.pngData()), named: "received-stroke-chips-\(Int(size.side)).png")
     }
 
     /// Smoke tests: the samples render in both appearances and at AX3 (they don't check layout).

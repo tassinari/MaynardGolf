@@ -84,7 +84,7 @@ private struct OnePlayerCard: View {
                 Text(verbatim: card.fullName).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.onImagery).lineLimit(2)
             }
             Spacer(minLength: DSSpacing.s)
-            HoleScoreChip(score: model.score(card))
+            HoleScoreChip(score: model.score(card), handicapStrokes: model.handicapDotCount(for: card))
         }
         .padding(DSSpacing.m)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.ds.onImagery.opacity(0.08)))
@@ -112,7 +112,7 @@ private struct TwoPlayerCard: View {
             LeaderboardTotalText(total: model.leaderboardTotal(card), style: .chipNumeral)
                 .fixedSize()
                 .frame(maxWidth: .infinity, alignment: .leading)
-            HoleScoreChip(score: model.score(card))
+            HoleScoreChip(score: model.score(card), handicapStrokes: model.handicapDotCount(for: card))
         }
         .padding(DSSpacing.sm)
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.ds.onImagery.opacity(0.08)))
@@ -138,7 +138,7 @@ private struct GridColumn: View {
                     .truncationMode(.tail)
                 LeaderboardTotalText(total: model.leaderboardTotal(card), style: .scoreNumeral).fixedSize()
             }
-            HoleScoreChip(score: model.score(card), size: .grid)
+            HoleScoreChip(score: model.score(card), size: .grid, handicapStrokes: model.handicapDotCount(for: card))
         }
         .frame(width: 84)
         .accessibilityElement(children: .ignore)

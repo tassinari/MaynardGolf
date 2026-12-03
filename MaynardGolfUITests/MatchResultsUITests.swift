@@ -84,8 +84,8 @@ final class MatchResultsUITests: MaynardUITestCase {
         }
     }
 
-    /// #385: one box per side, proportional team widths, and the result centered on its bottom edge.
-    func testTeamHistoryBoxesAndResultOverlap() {
+    /// #389: one box per side, proportional team widths, and the result centered 4 pt below it.
+    func testTeamHistoryBoxesAndResultBelow() {
         for seed in [Seed.matchBestBallFinished, .matchScrambleFinished, .matchScrambleThreeVsOne] {
             launch(Options(seed: seed, route: "allRounds"))
             waitForCount("roundRow.match.", 1)
@@ -102,7 +102,7 @@ final class MatchResultsUITests: MaynardUITestCase {
             let result = elements(prefix: "roundRow.result.a.").firstMatch
             XCTAssertTrue(result.exists)
             XCTAssertEqual(result.frame.midX, first.frame.midX, accuracy: 1)
-            XCTAssertEqual(result.frame.midY, first.frame.maxY, accuracy: 1)
+            XCTAssertEqual(result.frame.minY, first.frame.maxY + 4, accuracy: 1)
             capture("Single team boxes — \(seed.rawValue)")
         }
     }

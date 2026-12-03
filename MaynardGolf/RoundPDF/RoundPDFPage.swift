@@ -97,7 +97,8 @@ private struct RoundPDFRow: View {
                 .padding(.leading, 8)
                 .frame(width: metrics.labelWidth * scale.width, alignment: .leading)
             ForEach(Array(zip(columns, row.cells).enumerated()), id: \.offset) { _, pair in
-                RoundPDFCell(cell: pair.1, column: pair.0, row: row.kind, metrics: metrics)
+                RoundPDFCell(cell: pair.1, column: pair.0, row: row.kind, metrics: metrics,
+                             markSize: min(metrics.markSize, max(0, metrics.height(of: row.kind) * scale.height - 4)))
                     .frame(width: metrics.width(of: pair.0) * scale.width)
                     .frame(maxHeight: .infinity)
                     .background(background(pair.0))
@@ -156,24 +157,26 @@ private struct RoundPDFCell: View {
     let column: RoundPDFModel.Column
     let row: RoundPDFModel.RowKind
     let metrics: RoundPDFMetrics
+    /// Keep a 2 pt inset above and below a mark when handicap/match rows compress the fixed page.
+    let markSize: CGFloat
 
     var body: some View {
         switch cell {
         case .empty:
             Color.clear
         case .score(let score, let style):
-            PrintScoreMark(score: score, style: style, size: metrics.markSize)
-        case .handicapScore(let score, let style, let dots, let net, let winning):
-            ZStack {
-                PrintScoreMark(score: score, style: style, size: metrics.markSize)
-                HStack(alignment: .bottom, spacing: 1) {
-                    HStack(spacing: 1) { ForEach(0..<dots, id: \.self) { _ in Circle().frame(width: 2, height: 2) } }
-                    Spacer(minLength: 0)
-                    if let net { Text(verbatim: String(net)).font(.system(size: 7, weight: .semibold)) }
-                }.padding(2).frame(maxHeight: .infinity, alignment: .bottom)
-            }
-            .foregroundStyle(Color.ds.textSecondary)
-            .overlay { if winning { RoundedRectangle(cornerRadius: 3).strokeBorder(Color.ds.success, lineWidth: 0.6) } }
+            PrintScoreMark(score: score, style: style, size: markSize)
+        case .handicapScore(let score, let style, let dots):
+            PrintScoreMark(score: score, style: style, size: markSize)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .trailing) {
+                    VStack(spacing: 1) {
+                        ForEach(0..<dots, id: \.self) { _ in
+                            Circle().fill(Color.ds.textPrimary).frame(width: 3, height: 3)
+                        }
+                    }
+                    .padding(.trailing, 1)
+                }
         case .text(let text):
             Text(verbatim: row == .match ? text.replacingOccurrences(of: " ", with: "\n") : text)
                 .font(.system(size: size, weight: weight))
@@ -214,20 +217,21 @@ struct RoundPDFMetrics: Equatable {
     static let designWidth: CGFloat = 742
 
     var labelWidth: CGFloat { layout == .eighteen ? 86 : 110 }
-    var markSize: CGFloat { hasNet ? 18 : layout == .eighteen ? 25 : 27 }
+    var markSize: CGFloat { layout == .eighteen ? 25 : 27 }
     var nameSize: CGFloat { layout == .eighteen ? 14 : 16 }
     var totalSize: CGFloat { layout == .eighteen ? 18 : 21 }
     var numberSize: CGFloat { layout == .eighteen ? 15 : 17 }
     var yardsSize: CGFloat { layout == .eighteen ? 12 : 14 }
 
-    /// OUT / IN 36, TOT / +/− 40 (18 holes); TOT / +/− 64 (9 holes); holes share what's left.
+    /// OUT / IN 36, TOT 40 (18 holes); TOT 64 (9 holes); holes share what's left.
     func width(of column: RoundPDFModel.Column) -> CGFloat {
         switch (layout, column) {
         case (.eighteen, .out), (.eighteen, .in): 36
-        case (.eighteen, .tot), (.eighteen, .toPar), (.eighteen, .net): 40
-        case (.nine, .out), (.nine, .in), (.nine, .tot), (.nine, .toPar), (.nine, .net): 64
-        case (.eighteen, .hole): (Self.designWidth - 86 - 36 * 2 - 40 * 2 - (hasNet ? 40 : 0)) / 18
-        case (.nine, .hole): (Self.designWidth - 110 - 64 * 2 - (hasNet ? 64 : 0)) / 9
+        case (.eighteen, .tot): 40
+        case (.eighteen, .net): 44
+        case (.nine, .out), (.nine, .in), (.nine, .tot), (.nine, .net): 64
+        case (.eighteen, .hole): (Self.designWidth - 86 - 36 * 2 - 40 - (hasNet ? 44 : 0)) / 18
+        case (.nine, .hole): (Self.designWidth - 110 - 64 - (hasNet ? 64 : 0)) / 9
         }
     }
 

@@ -60,6 +60,10 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case matchStatusBackground
     /// Dark green text on the match status chip (#364).
     case matchStatusText
+    /// Solid deep green result badge below history score cards (#389).
+    case historyMatchResultBackground
+    /// White result text on history badges (#389).
+    case historyMatchResultText
     /// Success marks and glyphs.
     case success
     /// `StatusPill` fill (IN PROGRESS).
@@ -351,6 +355,8 @@ public struct DSColors: Sendable {
     public var tintedText: Color { Color(DSColorToken.tintedText) }
     public var hazardFill: Color { Color(DSColorToken.hazardFill) }
     public var matchStatusBackground: Color { Color(DSColorToken.matchStatusBackground) }
+    public var historyMatchResultBackground: Color { Color(DSColorToken.historyMatchResultBackground) }
+    public var historyMatchResultText: Color { Color(DSColorToken.historyMatchResultText) }
     public var matchStatusText: Color { Color(DSColorToken.matchStatusText) }
     public var success: Color { Color(DSColorToken.success) }
     public var statusFill: Color { Color(DSColorToken.statusFill) }

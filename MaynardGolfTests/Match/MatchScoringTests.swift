@@ -18,6 +18,20 @@ struct MatchScoringTests {
     }
 
     @Test(arguments: [
+        (MatchScoring.State.allSquare, "All square" as String?, "All square" as String?),
+        (.up(.a, 2), "2 UP", nil), (.up(.b, 1), nil, "1 UP"),
+        (.wonOnLast(winner: .a, 1), "1 UP", nil), (.wonOnLast(winner: .b, 2), nil, "2 UP"),
+        (.closed(winner: .a, lead: 3, left: 2), "3&2", nil),
+        (.closed(winner: .b, lead: 4, left: 3), nil, "4&3"),
+        (.halved, "Half", "Half"),
+    ])
+    func historyBadgeText(state: MatchScoring.State, a: String?, b: String?) {
+        let locale = Locale(identifier: "en_US")
+        #expect(MatchFormatter.historyTag(state, for: .a, locale: locale) == a)
+        #expect(MatchFormatter.historyTag(state, for: .b, locale: locale) == b)
+    }
+
+    @Test(arguments: [
         ([4], [4], MatchScoring.Result.halved), ([4, 6], [5], .won(.a)),
         ([4, 6], [5, 7], .won(.a)), ([6, 4, 5], [5], .won(.a)), ([5], [6, 4, 5], .won(.b)),
     ])

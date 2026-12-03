@@ -57,6 +57,8 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
     case profileName
     /// Compact link 14, semibold: a text button in a card header, "Show 9 holes" (DS-BT-08, PC-LS-01).
     case linkCompact
+    /// History result badge 12, bold, +0.04 em tracking: "1 UP", "3&2", "Half" (#389).
+    case historyMatchResult
 
     /// Point size at the default (Large) content size.
     public var size: CGFloat {
@@ -81,12 +83,13 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
         case .chipScoreWide: 20
         case .profileName: 22
         case .linkCompact: 14
+        case .historyMatchResult: 12
         }
     }
 
     public var weight: Font.Weight {
         switch self {
-        case .display, .titleXL, .title, .section, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeNumeral, .chipScore, .chipScoreWide: .bold
+        case .display, .titleXL, .title, .section, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeNumeral, .chipScore, .chipScoreWide, .historyMatchResult: .bold
         case .numeral, .label, .labelSmall, .bodyEmphasized, .cardName, .holeYards, .holeHandicap, .labelMicro, .profileName, .linkCompact: .semibold
         case .body, .caption: .regular
         }
@@ -104,7 +107,7 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
         case .holeHandicap: .headline
         case .labelMicro: .caption2
         case .section: .title2
-        case .label, .labelSmall, .caption: .caption1
+        case .label, .labelSmall, .caption, .historyMatchResult: .caption1
         case .body, .bodyEmphasized, .scoreNumeral, .chipScore: .body
         }
     }
@@ -114,7 +117,7 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
     public var tracking: CGFloat? {
         switch self {
         case .section: -0.015
-        case .label, .labelSmall, .labelMicro: 0.04
+        case .label, .labelSmall, .labelMicro, .historyMatchResult: 0.04
         default: nil
         }
     }

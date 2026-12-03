@@ -64,7 +64,7 @@ struct RoundPDFFidelityTests {
         #expect(text.split(separator: " ").contains("OUT") && text.split(separator: " ").contains("IN"))
     }
 
-    /// Every row label and every cell's text (numbers, totals, "E", "+/−") must appear on the page as a
+    /// Every row label and every cell's text (numbers, totals and match margins) must appear on the page as a
     /// whole word at least as often as the table holds it: a dropped or wrong total lowers a count, even
     /// when the same number shows up elsewhere (a par of 35, a yardage). Returns what's short.
     static func missingTokens(of model: RoundPDFModel, in text: String) -> [String: Int] {
@@ -77,9 +77,8 @@ struct RoundPDFFidelityTests {
                 case .text(let value):
                     for word in value.split(separator: " ") { expected[String(word), default: 0] += 1 }
                 case .score(let score, _): expected["\(score)", default: 0] += 1
-                case .handicapScore(let score, _, _, let net, _):
+                case .handicapScore(let score, _, _):
                     expected["\(score)", default: 0] += 1
-                    if let net { expected["\(net)", default: 0] += 1 }
                 }
             }
         }
@@ -216,7 +215,7 @@ struct RoundPDFFidelityTests {
                         if case .hole(let n, let par, _, _) = row, n == hole { return par }
                         return nil
                     }.first)
-                    #expect(row.cells[index] == .handicapScore(gross, ScoreFormatter.markStyle(score: gross, par: par), dots: cell.dots, net: cell.net, winning: cell.isWinning))
+                    #expect(row.cells[index] == .handicapScore(gross, ScoreFormatter.markStyle(score: gross, par: par), dots: cell.dots))
                 }
             }
         }

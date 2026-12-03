@@ -36,6 +36,21 @@ enum MatchFormatter {
         }
     }
 
+    /// History badges follow All rounds: spaced UP margins, compact Half, and unchanged close-outs (#389).
+    static func historyTag(_ state: MatchScoring.State, for side: MatchScoring.Side, locale: Locale = .current) -> String? {
+        switch state {
+        case .up(let leader, let lead), .wonOnLast(let leader, let lead):
+            guard side == leader else { return nil }
+            return String(localized: "\(lead) UP", locale: locale, comment: "Round history badge: the leading or winning side's hole margin.")
+        case .halved:
+            return String(localized: "Half", locale: locale, comment: "Round history badge: a tied match.")
+        case .allSquare:
+            return sharedTag(state, locale: locale)
+        case .closed:
+            return sideTag(state, for: side, locale: locale)
+        }
+    }
+
     /// Tied match chips belong above both sides in Hole play and Round detail.
     static func sharedTag(_ state: MatchScoring.State, abbreviatesAllSquare: Bool = false, locale: Locale = .current) -> String? {
         switch state {

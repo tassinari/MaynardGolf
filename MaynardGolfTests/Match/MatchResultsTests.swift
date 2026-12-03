@@ -68,7 +68,7 @@ struct MatchResultsTests {
             #expect(summary.sides.allSatisfy { $0.result == nil })
             #expect(groups.map(\.result) == ["All square", "All square"])
         } else {
-            #expect(groups.map(\.result) == summary.sides.map(\.result))
+            #expect(groups.map(\.result) == summary.sides.map { $0.rowResult ?? $0.result })
         }
         for (group, side) in zip(groups, summary.sides) {
             #expect(group.scores.map(\.id) == (summary.usesTeamCards ? [try #require(side.cardID)] : side.members.map(\.playerID)))

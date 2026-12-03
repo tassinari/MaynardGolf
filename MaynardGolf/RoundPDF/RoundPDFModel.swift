@@ -10,7 +10,7 @@ import MaynardUI
 /// columns and the rows with their cells, already formatted. A pure value built by `RoundPDFModelBuilder`
 /// from value snapshots, so the page view only draws it and every rule is unit-tested without rendering.
 struct RoundPDFModel: Equatable, Sendable {
-    /// 18 holes (OUT / IN / TOT / +/−) or 9 holes (TOT / +/−, larger type) (RP-TB-01, RP-TB-02).
+    /// 18 holes (OUT / IN / TOT) or 9 holes (TOT, larger type) (RP-TB-01, RP-TB-02).
     enum Layout: Equatable, Sendable {
         case eighteen, nine
     }
@@ -31,9 +31,9 @@ struct RoundPDFModel: Equatable, Sendable {
     enum Column: Equatable, Sendable, Identifiable {
         /// A hole, by its number in the round (1…18).
         case hole(Int)
-        case out, `in`, tot, toPar, net
+        case out, `in`, tot, net
 
-        /// OUT / IN / TOT / +/− cells are shaded as totals (RP-TB-03, 05, 09).
+        /// OUT / IN / TOT cells are shaded as totals (RP-TB-03, 05, 09).
         var isTotal: Bool {
             if case .hole = self { return false }
             return true
@@ -45,7 +45,6 @@ struct RoundPDFModel: Equatable, Sendable {
             case .out: "out"
             case .in: "in"
             case .tot: "tot"
-            case .toPar: "toPar"
             case .net: "net"
             }
         }
@@ -59,9 +58,8 @@ struct RoundPDFModel: Equatable, Sendable {
         case text(String)
         /// A hole score and how it's marked (RP-TB-07).
         case score(Int, ScoreFormatter.MarkStyle)
-        /// Gross print mark with allocation/net corners and a contributing-winner outline (RP-TB-HC/MP).
-        /// Gross matches use zero dots and nil net; winner metadata remains available.
-        case handicapScore(Int, ScoreFormatter.MarkStyle, dots: Int, net: Int?, winning: Bool)
+        /// Gross print mark with trailing allocation dots (RP-TB-HC/MP).
+        case handicapScore(Int, ScoreFormatter.MarkStyle, dots: Int)
     }
 
     /// Which row a row is, which decides its colors, type and height (RP-TB-03…06, RP-TB-11).
@@ -156,18 +154,18 @@ enum RoundPDFModelBuilder {
 
     // MARK: Table
 
-    /// Holes 1–9, OUT, 10–18, IN, TOT, +/− for 18 holes; holes 1–9, TOT, +/− for 9 (RP-TB-01, RP-TB-02).
+    /// Holes 1–9, OUT, 10–18, IN, TOT for 18 holes; holes 1–9, TOT for 9 (RP-TB-01, RP-TB-02).
     static func columns(holeCount: Int) -> [RoundPDFModel.Column] {
         let holes = (0..<holeCount).map { RoundPDFModel.Column.hole($0 + 1) }
-        guard holeCount > 9 else { return holes + [.tot, .toPar] }
-        return holes.prefix(9) + [.out] + holes.dropFirst(9) + [.in, .tot, .toPar]
+        guard holeCount > 9 else { return holes + [.tot] }
+        return holes.prefix(9) + [.out] + holes.dropFirst(9) + [.in, .tot]
     }
 
     private static func tableRows(holes: [RoundHole], tee: Tee?, scorecard: ScorecardModel, columns: [RoundPDFModel.Column],
                                   locale: Locale) -> [RoundPDFModel.Row] {
         let number = IntegerFormatStyle<Int>.number.grouping(.automatic).locale(locale)
         /// The value of each column for a row of per-hole numbers: the holes, then OUT / IN / TOT sums.
-        func line(_ values: [Int?], toPar: RoundPDFModel.Cell, net: RoundPDFModel.Cell = .empty, hole: (Int) -> RoundPDFModel.Cell) -> [RoundPDFModel.Cell] {
+        func line(_ values: [Int?], net: RoundPDFModel.Cell = .empty, hole: (Int) -> RoundPDFModel.Cell) -> [RoundPDFModel.Cell] {
             let totals = ScoreFormatter.totals(values)
             return columns.map { column in
                 switch column {
@@ -175,7 +173,6 @@ enum RoundPDFModelBuilder {
                 case .out: text(totals.out)
                 case .in: text(totals.in)
                 case .tot: text(totals.total)
-                case .toPar: toPar
                 case .net: net
                 }
             }
@@ -191,7 +188,6 @@ enum RoundPDFModelBuilder {
             case .in: .text(caps(String(localized: "In", comment: "Scorecard: the back nine's total, shown in caps."), locale))
             case .tot: .text(caps(String(localized: "Tot", comment: "Scorecard: the round's total, shown in caps."), locale))
             case .net: .text(String(localized: "NET"))
-            case .toPar: .text(String(localized: "+/−", comment: "Round PDF: the to-par column's title."))
             }
         }
         var rows: [RoundPDFModel.Row] = [
@@ -199,10 +195,10 @@ enum RoundPDFModelBuilder {
                   label: caps(String(localized: "Hole", comment: "Scorecard column title, shown in caps."), locale), cells: headerCells),
             .init(id: "yards", kind: .yards,
                   label: caps(String(localized: "Yards", comment: "Round PDF: the yardage row's title. Shown in caps."), locale),
-                  cells: line(yards, toPar: .empty) { text(yards[$0]) }),
+                  cells: line(yards) { text(yards[$0]) }),
             .init(id: "par", kind: .par,
                   label: caps(String(localized: "Par", comment: "Scorecard column title, shown in caps."), locale),
-                  cells: line(pars, toPar: .empty) { text(pars[$0]) }),
+                  cells: line(pars) { text(pars[$0]) }),
         ]
         if scorecard.usesHandicaps {
             rows.append(.init(id: "hcp", kind: .hcp, label: String(localized: "HCP"), cells: columns.map {
@@ -212,25 +208,24 @@ enum RoundPDFModelBuilder {
         }
         for (index, player) in scorecard.scoreColumns.enumerated() {
             if player.side == 1 && (index == 0 || scorecard.scoreColumns[index - 1].side != 1), scorecard.match != nil {
-                rows.append(.init(id: "match", kind: .match, label: String(localized: "+/−"), cells: columns.map { column in
+                rows.append(.init(id: "match", kind: .match, label: String(localized: "Match").uppercased(with: locale), cells: columns.map { column in
                     let row: ScorecardModel.Row?
                     switch column {
                     case .hole(let n): row = scorecard.displayRows.first { $0.id == "hole.\(n)" }
                     case .out: row = scorecard.displayRows.first { $0.id == "total.out" }
                     case .in: row = scorecard.displayRows.first { $0.id == "total.in" }
                     case .tot: row = scorecard.displayRows.first { $0.id == "total.tot" }
-                    case .toPar, .net: row = nil
+                    case .net: row = nil
                     }
                     guard let row, let value = scorecard.matchText(for: row), !value.isEmpty else { return .empty }
                     return .text(value)
                 }))
             }
-            let toPar: RoundPDFModel.Cell = player.totals.total == nil ? .empty : .text(ScoreFormatter.toPar(player.toPar))
-            let cells = line(player.scores, toPar: toPar, net: text(player.netTotals.total)) { index in
+            let cells = line(player.scores, net: text(player.netTotals.total)) { index in
                 guard let score = player.scores[index] else { return .empty }
                 let style = ScoreFormatter.markStyle(score: score, par: pars[index])
-                if scorecard.usesHandicaps || scorecard.match != nil, let cell = scorecard.cell(column: player.id, hole: index + 1) {
-                    return .handicapScore(score, style, dots: cell.dots, net: cell.net, winning: cell.isWinning)
+                if scorecard.usesHandicaps, let cell = scorecard.cell(column: player.id, hole: index + 1) {
+                    return .handicapScore(score, style, dots: cell.dots)
                 }
                 return .score(score, style)
             }

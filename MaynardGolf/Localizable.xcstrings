@@ -39,6 +39,17 @@
         }
       }
     },
+    "%lld UP" : {
+      "comment" : "Round history badge: the leading or winning side's hole margin.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld UP"
+          }
+        }
+      }
+    },
     "%lldDN" : {
       "comment" : "Match tag: the reference side is down this many holes.",
       "localizations" : {
@@ -68,6 +79,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld&%lld"
+          }
+        }
+      }
+    },
+    "Half" : {
+      "comment" : "Round history badge: a tied match.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half"
           }
         }
       }

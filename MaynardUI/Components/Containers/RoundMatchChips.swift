@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Match sides in single boxes, with a result centered on the winning box's bottom edge (DS-CN-04, #385).
+/// Match sides in single boxes, with a result centered below the winning box (DS-CN-04, #385).
 /// A tie or level live match shares one result between the sides; a surviving side keeps its own result.
 struct RoundMatchChips: View {
     let sides: [RoundRow.MatchSide]
@@ -8,7 +8,6 @@ struct RoundMatchChips: View {
     /// The identifier for a side's result chip (`"a"`, `"b"`) or the shared one (`"shared"`).
     let resultIdentifier: (String) -> String
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var resultSpace: CGFloat = 8
 
     private var sharedResult: String? {
         guard sides.count > 1, let result = sides.first?.result,
@@ -18,12 +17,10 @@ struct RoundMatchChips: View {
 
     var body: some View {
         if let sharedResult {
-            sideGroups
-                .overlay(alignment: .bottom) {
-                    RoundMatchResultChip(text: sharedResult, identifier: resultIdentifier("shared"))
-                        .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }
-                }
-                .padding(.bottom, resultSpace)
+            VStack(spacing: DSSpacing.xxs) {
+                sideGroups
+                RoundMatchResultChip(text: sharedResult, identifier: resultIdentifier("shared"))
+            }
         } else {
             sideGroups
         }

@@ -11,6 +11,8 @@ struct RoundSideSummary: Equatable, Sendable, Identifiable {
     let net: Int?
     let result: String?
     let isWinner: Bool
+    /// History uses spaced UP margins and the artboard's compact tie label (#389).
+    var rowResult: String? = nil
 
     var name: String { MatchFormatter.sideName(members.map(\.firstName)) }
     var suffix: String { id == 0 ? "a" : "b" }

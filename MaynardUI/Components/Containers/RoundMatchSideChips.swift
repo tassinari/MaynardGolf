@@ -7,19 +7,11 @@ struct RoundMatchSideChips: View {
     let usesTiles: Bool
     let showsResult: Bool
     let resultIdentifier: String
-    @ScaledMetric(relativeTo: .caption) private var resultSpace: CGFloat = 8
-
     var body: some View {
-        Group {
+        VStack(spacing: DSSpacing.xxs) {
+            chips
             if showsResult, let result = side.result {
-                chips
-                    .overlay(alignment: .bottom) {
-                        RoundMatchResultChip(text: result, identifier: resultIdentifier)
-                            .alignmentGuide(.bottom) { $0[VerticalAlignment.center] }
-                    }
-                    .padding(.bottom, resultSpace)
-            } else {
-                chips
+                RoundMatchResultChip(text: result, identifier: resultIdentifier)
             }
         }
         .frame(maxWidth: .infinity)
@@ -64,16 +56,17 @@ struct RoundMatchSideChips: View {
     }
 }
 
-/// The green result capsule; its caller aligns the capsule's center with the gray box's bottom edge (#385).
+/// Solid green history result, separated from its gray score box (#389).
 struct RoundMatchResultChip: View {
     let text: String
     let identifier: String
 
     var body: some View {
-        Text(verbatim: text).dsFont(.caption).fontWeight(.semibold)
-            .foregroundStyle(Color.ds.matchStatusText)
-            .padding(.horizontal, DSSpacing.s)
-            .background(Capsule().fill(Color.ds.matchStatusBackground))
+        Text(verbatim: text).dsFont(.historyMatchResult)
+            .foregroundStyle(Color.ds.historyMatchResultText)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 1)
+            .background(Capsule().fill(Color.ds.historyMatchResultBackground))
             .accessibilityIdentifier(identifier)
     }
 }

@@ -99,7 +99,8 @@ enum RoundSummaryBuilder {
                                     cardID: round.usesTeamCards ? card.scoreColumns.first { $0.side == side }?.id : nil,
                                     gross: round.usesTeamCards ? card.scoreColumns.first { $0.side == side }?.totals.total ?? 0 : nil,
                                     net: round.usesTeamCards && round.usesHandicaps ? card.scoreColumns.first { $0.side == side }?.netTotals.total : nil,
-                                    result: tag ?? shared, isWinner: match?.isFinal == true && tag != nil)
+                                    result: tag ?? shared, isWinner: match?.isFinal == true && tag != nil,
+                                    rowResult: match.flatMap { MatchFormatter.historyTag($0.state, for: side == 0 ? .a : .b) })
         } : []
         let a = sides.first { $0.id == 0 }?.members.map(\.firstName) ?? []
         let b = sides.first { $0.id == 1 }?.members.map(\.firstName) ?? []

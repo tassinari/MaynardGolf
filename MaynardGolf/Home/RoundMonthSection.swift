@@ -58,7 +58,7 @@ extension RoundSummary {
             let ids = Set(side.members.map(\.playerID))
             return RoundRow.MatchSide(id: side.id,
                                       scores: scores.filter { usesTeamCards ? $0.id == side.cardID : ids.contains($0.id) },
-                                      result: side.result ?? level)
+                                      result: side.rowResult ?? side.result ?? level)
         }
     }
 

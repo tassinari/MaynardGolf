@@ -124,6 +124,25 @@ struct ScorecardMatchModelTests {
         }
     }
 
+    @Test(arguments: [HoleCount.nine, .eighteen], [0, 1])
+    func lastHoleTotalKeepsReferencePerspective(holes: HoleCount, reference: Int) throws {
+        let context = try makeInMemoryContext()
+        let (round, players) = try make(context, sides: [0, 1], holes: holes, enabled: false)
+        round.referenceSide = reference
+        for hole in 1..<holes.rawValue { try score(round, hole: hole) }
+        for winner in [0, 1] {
+            try score(round, hole: holes.rawValue, winner: winner)
+            let card = try model(round, players)
+            let total = ScorecardModel.Row.total(.tot, par: 0, sums: [])
+            let expected = winner == reference ? "1UP" : "1DN"
+            #expect(card.matchText(for: total) == expected)
+            #expect(card.matchText(for: .hole(number: holes.rawValue, par: 4, scores: [], isCurrent: false)) == expected)
+            #expect(card.matchMargin(for: total) == (winner == reference ? 1 : -1))
+            // Winner-labelled result surfaces continue to describe the winner positively.
+            #expect(MatchFormatter.result(try #require(card.match).state) == "1UP")
+        }
+    }
+
     @Test func halvedAndSurvivingScrambleSide() throws {
         let context = try makeInMemoryContext()
         let (round, players) = try make(context, sides: [0, 0, 0, 1], team: .scramble, enabled: false)

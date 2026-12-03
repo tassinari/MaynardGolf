@@ -153,7 +153,7 @@ struct ScorecardModel: Equatable, Sendable {
         }
     }
 
-    /// Undecided holes show a dot; holes after close-out are empty. TOT uses the shared result text.
+    /// Undecided holes show a dot; holes after close-out are empty. Last-hole totals keep the reference-side direction.
     func matchText(for row: Row) -> String? {
         guard let match else { return nil }
         switch row {
@@ -164,7 +164,12 @@ struct ScorecardModel: Equatable, Sendable {
             return "·"
         case .total(let segment, _, _):
             if segment == .net { return "" }
-            if segment == .tot { return MatchFormatter.result(match.state) ?? MatchFormatter.scorecard(margin: match.margin) }
+            if segment == .tot {
+                // A result chip names its winner; this column names the reference side.
+                // Keep a last-hole loss DN, just like its running margins and semantic color.
+                if case .wonOnLast = match.state { return MatchFormatter.scorecard(margin: match.margin) }
+                return MatchFormatter.result(match.state) ?? MatchFormatter.scorecard(margin: match.margin)
+            }
             let end = segment == .out ? min(9, match.holes.count) : match.holes.count
             let start = segment == .out ? 0 : min(9, end)
             guard match.holes[start..<end].contains(where: { $0.result != .undecided }),

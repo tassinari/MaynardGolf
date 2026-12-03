@@ -270,6 +270,25 @@ struct RoundPDFModelTests {
         #expect(!fallen.header.teeLine.contains("MATCH"))
     }
 
+    /// RP-TB-HC, #391 review: allocation dots stay visibly separate from their own centered mark.
+    @Test(arguments: [RoundPDFModel.Layout.eighteen, .nine], [0, 1, 3])
+    func handicapMarksLeaveClearanceForDots(layout: RoundPDFModel.Layout, dots: Int) {
+        let kinds: [RoundPDFModel.RowKind] = [.hole, .yards, .par, .hcp, .player, .player, .match, .player, .player]
+        let metrics = RoundPDFMetrics(layout: layout, hasNet: true, rowKinds: kinds)
+        let scale = metrics.scale(for: CGSize(width: 756, height: 210))
+        let width = metrics.width(of: .hole(1)) * scale.width
+        let maximum = min(metrics.markSize, metrics.height(of: .player) * scale.height - 4)
+        let mark = metrics.handicapMarkSize(cellWidth: width, maximum: maximum, dots: dots)
+        #expect(mark > 0 && mark <= maximum)
+        if dots > 0 {
+            let markRight = (width + mark) / 2
+            let dotLeft = width - RoundPDFMetrics.dotTrailingInset - RoundPDFMetrics.dotDiameter
+            #expect(dotLeft - markRight >= RoundPDFMetrics.markDotGap - 0.0001)
+        } else {
+            #expect(mark == maximum)
+        }
+    }
+
     /// RP-PG-02/TB-11: HCP, margin and NET fit inside the same fixed table, at both lengths.
     @Test(arguments: [RoundPDFModel.Layout.eighteen, .nine])
     func enhancedMetricsFillTheTable(layout: RoundPDFModel.Layout) {

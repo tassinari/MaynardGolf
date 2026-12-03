@@ -98,7 +98,8 @@ private struct RoundPDFRow: View {
                 .frame(width: metrics.labelWidth * scale.width, alignment: .leading)
             ForEach(Array(zip(columns, row.cells).enumerated()), id: \.offset) { _, pair in
                 RoundPDFCell(cell: pair.1, column: pair.0, row: row.kind, metrics: metrics,
-                             markSize: min(metrics.markSize, max(0, metrics.height(of: row.kind) * scale.height - 4)))
+                             markSize: min(metrics.markSize, max(0, metrics.height(of: row.kind) * scale.height - 4)),
+                             cellWidth: metrics.width(of: pair.0) * scale.width)
                     .frame(width: metrics.width(of: pair.0) * scale.width)
                     .frame(maxHeight: .infinity)
                     .background(background(pair.0))
@@ -159,6 +160,7 @@ private struct RoundPDFCell: View {
     let metrics: RoundPDFMetrics
     /// Keep a 2 pt inset above and below a mark when handicap/match rows compress the fixed page.
     let markSize: CGFloat
+    let cellWidth: CGFloat
 
     var body: some View {
         switch cell {
@@ -167,15 +169,17 @@ private struct RoundPDFCell: View {
         case .score(let score, let style):
             PrintScoreMark(score: score, style: style, size: markSize)
         case .handicapScore(let score, let style, let dots):
-            PrintScoreMark(score: score, style: style, size: markSize)
+            PrintScoreMark(score: score, style: style,
+                           size: metrics.handicapMarkSize(cellWidth: cellWidth, maximum: markSize, dots: dots))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .trailing) {
                     VStack(spacing: 1) {
                         ForEach(0..<dots, id: \.self) { _ in
-                            Circle().fill(Color.ds.textPrimary).frame(width: 3, height: 3)
+                            Circle().fill(Color.ds.textPrimary)
+                                .frame(width: RoundPDFMetrics.dotDiameter, height: RoundPDFMetrics.dotDiameter)
                         }
                     }
-                    .padding(.trailing, 1)
+                    .padding(.trailing, RoundPDFMetrics.dotTrailingInset)
                 }
         case .text(let text):
             Text(verbatim: row == .match ? text.replacingOccurrences(of: " ", with: "\n") : text)
@@ -215,6 +219,19 @@ struct RoundPDFMetrics: Equatable {
 
     /// The table width the design's column widths add up to.
     static let designWidth: CGFloat = 742
+
+    static let dotDiameter: CGFloat = 3
+    static let dotTrailingInset: CGFloat = 1
+    /// Minimum visible clearance between a score mark and its allocation dots.
+    static let markDotGap: CGFloat = 1
+
+    /// Fit a centered mark inside the cell without touching its trailing allocation dots.
+    func handicapMarkSize(cellWidth: CGFloat, maximum: CGFloat, dots: Int) -> CGFloat {
+        guard dots > 0 else { return maximum }
+        // Marks stay centered, so reserve the trailing dot, inset and gap on both sides.
+        let clearance = Self.dotDiameter + Self.dotTrailingInset + Self.markDotGap
+        return min(maximum, max(0, cellWidth - 2 * clearance))
+    }
 
     var labelWidth: CGFloat { layout == .eighteen ? 86 : 110 }
     var markSize: CGFloat { layout == .eighteen ? 25 : 27 }

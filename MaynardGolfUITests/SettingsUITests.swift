@@ -61,7 +61,7 @@ final class SettingsUITests: MaynardUITestCase {
 
     /// LR-DT-04 (no auto-present): teeing off doesn't show the local rules.
     func testTeeOffDoesntShowTheRules() {
-        launch(seed: .twoPlayers) // the last round's players are preselected, so Tee off is enabled
+        launch(seed: .twoPlayersMarquee) // only the marquee is prefilled; enough to tee off
         tap("home.newRound")
         tap("newRound.teeOff")
         assertExists("hole.leaderboard")

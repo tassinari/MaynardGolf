@@ -22,3 +22,6 @@ INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait 
 // DS-BR-03: native full-bleed launch storyboard using the approved golf-ball/M artwork.
 INFOPLIST_KEY_UILaunchScreen_Generation = NO
 INFOPLIST_KEY_UILaunchStoryboardName = LaunchScreen
+
+// IC-EN-01: silent pushes wake the private CloudKit mirror.
+INFOPLIST_FILE = Config/Info.plist

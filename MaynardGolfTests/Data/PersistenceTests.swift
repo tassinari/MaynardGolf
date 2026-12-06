@@ -28,6 +28,15 @@ struct PersistenceTests {
         #expect(PersistenceController.Configuration.preview(.onePlayer).historyRetention == HistoryProcessor.localRetention)
     }
 
+    /// IC-TS-05: configuration inspection never opens the live store or calls iCloud.
+    @Test func cloudKitIsExplicitAndOnlyLive() throws {
+        let live = try PersistenceController.modelConfiguration(.live)
+        #expect(live.cloudKitContainerIdentifier == "iCloud.org.tassinari.MaynardGolf")
+        for configuration: PersistenceController.Configuration in [.inMemory, .file(URL(filePath: "/tmp/test.store")), .seeded(.freshInstall), .preview(.onePlayer)] {
+            #expect(try PersistenceController.modelConfiguration(configuration).cloudKitContainerIdentifier == nil)
+        }
+    }
+
     @Test func theLiveStoreIsInApplicationSupport() throws {
         let url = try PersistenceController.liveStoreURL()
         #expect(url.lastPathComponent == "MaynardGolf.store")

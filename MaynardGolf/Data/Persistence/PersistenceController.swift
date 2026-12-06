@@ -3,6 +3,7 @@
 //  MaynardGolf
 //
 
+import CoreData
 import Foundation
 import Observation
 import SwiftData
@@ -13,7 +14,7 @@ enum PersistenceController {
     /// Where the store lives and what it starts with.
     enum Configuration: Sendable {
         /// `MaynardGolf.store` in Application Support, synced to the user's private CloudKit database
-        /// when the iCloud entitlement is present (`.automatic`; 13-icloud-sync, #96).
+        /// explicitly (IC-DM-01).
         case live
         /// In memory, empty. Unit tests.
         case inMemory
@@ -46,6 +47,9 @@ enum PersistenceController {
     /// The store file name (DM-SC-03). Never the old `default.store`, so an earlier development store is never opened.
     static let storeFileName = "MaynardGolf.store"
 
+    /// Explicit private database shared by the entitlement and development schema (IC-DM-01).
+    static let cloudContainerID = "iCloud.org.tassinari.MaynardGolf"
+
     /// `MaynardGolf.store` in the app's Application Support folder.
     static func liveStoreURL(fileManager: FileManager = .default) throws -> URL {
         let support = try fileManager.url(for: .applicationSupportDirectory, in: .userDomainMask,
@@ -58,19 +62,12 @@ enum PersistenceController {
     @MainActor
     static func makeContainer(_ configuration: Configuration) throws -> ModelContainer {
         let schema = Schema(versionedSchema: MaynardSchemaV1.self)
-        let modelConfiguration: ModelConfiguration
-        switch configuration {
-        case .live:
-            modelConfiguration = ModelConfiguration(schema: schema, url: try liveStoreURL(), cloudKitDatabase: .automatic)
-        case .file(let url):
-            modelConfiguration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
-        case .inMemory:
-            modelConfiguration = inMemoryConfiguration(schema)
+        let modelConfiguration = try modelConfiguration(configuration)
         #if DEBUG
-        case .seeded, .preview:
-            modelConfiguration = inMemoryConfiguration(schema)
-        #endif
+        if case .live = configuration, ProcessInfo.processInfo.arguments.contains("-initializeCloudKitSchema") {
+            try initializeDevelopmentSchema(at: modelConfiguration.url)
         }
+        #endif
         let container = try ModelContainer(for: schema, migrationPlan: MaynardMigrationPlan.self,
                                            configurations: [modelConfiguration])
         #if DEBUG
@@ -83,6 +80,56 @@ enum PersistenceController {
         #endif
         return container
     }
+
+    /// Inspectable factory without opening a store or contacting iCloud (IC-TS-05).
+    static func modelConfiguration(_ configuration: Configuration) throws -> ModelConfiguration {
+        let schema = Schema(versionedSchema: MaynardSchemaV1.self)
+        let modelConfiguration: ModelConfiguration
+        switch configuration {
+        case .live:
+            modelConfiguration = ModelConfiguration(schema: schema, url: try liveStoreURL(), cloudKitDatabase: .private(cloudContainerID))
+        case .file(let url):
+            modelConfiguration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        case .inMemory:
+            modelConfiguration = inMemoryConfiguration(schema)
+        #if DEBUG
+        case .seeded, .preview:
+            modelConfiguration = inMemoryConfiguration(schema)
+        #endif
+        }
+        return modelConfiguration
+    }
+
+    #if DEBUG
+    /// Explicit developer-only launch step, before SwiftData opens the store (IC-DM-08).
+    /// Uses Apple's Core Data bridge; never enabled by a UI-test configuration or a release build.
+    private static func initializeDevelopmentSchema(at url: URL) throws {
+        try autoreleasepool {
+            guard let model = NSManagedObjectModel.makeManagedObjectModel(for: MaynardSchemaV1.models) else {
+                throw PersistenceError(underlying: "Could not build the CloudKit development schema")
+            }
+            let container = NSPersistentCloudKitContainer(name: "MaynardGolf", managedObjectModel: model)
+            let description = NSPersistentStoreDescription(url: url)
+            description.cloudKitContainerOptions = NSPersistentCloudKitContainerOptions(containerIdentifier: cloudContainerID)
+            description.shouldAddStoreAsynchronously = false
+            container.persistentStoreDescriptions = [description]
+            var loadError: Error?
+            container.loadPersistentStores { _, error in loadError = error }
+            if let loadError { throw loadError }
+            do {
+                try container.initializeCloudKitSchema()
+            } catch {
+                for store in container.persistentStoreCoordinator.persistentStores {
+                    try container.persistentStoreCoordinator.remove(store)
+                }
+                throw error
+            }
+            for store in container.persistentStoreCoordinator.persistentStores {
+                try container.persistentStoreCoordinator.remove(store)
+            }
+        }
+    }
+    #endif
 
     /// A uniquely named in-memory store, so two containers never share data (DM-TS-60).
     private static func inMemoryConfiguration(_ schema: Schema) -> ModelConfiguration {

@@ -60,11 +60,11 @@ enum PersistenceController {
     /// Makes a container for `configuration` with `MaynardSchemaV1` and the stage-less migration plan.
     /// Throws instead of crashing; the caller shows the error state (DM-SC-05).
     @MainActor
-    static func makeContainer(_ configuration: Configuration) throws -> ModelContainer {
+    static func makeContainer(_ configuration: Configuration, initializeCloudKitSchema: Bool = false) throws -> ModelContainer {
         let schema = Schema(versionedSchema: MaynardSchemaV1.self)
         let modelConfiguration = try modelConfiguration(configuration)
         #if DEBUG
-        if case .live = configuration, ProcessInfo.processInfo.arguments.contains("-initializeCloudKitSchema") {
+        if case .live = configuration, initializeCloudKitSchema {
             try initializeDevelopmentSchema(at: modelConfiguration.url)
         }
         #endif

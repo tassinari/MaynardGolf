@@ -28,6 +28,15 @@ struct PersistenceTests {
         #expect(PersistenceController.Configuration.preview(.onePlayer).historyRetention == HistoryProcessor.localRetention)
     }
 
+    @Test func hostedUnitTestsUseAnOfflineLaunch() {
+        let arguments = LaunchArguments.forAppLaunch(environment: ["XCTestConfigurationFilePath": "/test.xctestconfiguration"])
+        #expect(!LaunchArguments([]).initializeCloudKitSchema)
+        #expect(LaunchArguments(["-initializeCloudKitSchema"]).initializeCloudKitSchema)
+        #expect(arguments.isUITest)
+        #expect(arguments.seed == .freshInstall)
+        #expect(!LaunchArguments.forAppLaunch(environment: [:]).isUITest)
+    }
+
     /// IC-TS-05: configuration inspection never opens the live store or calls iCloud.
     @Test func cloudKitIsExplicitAndOnlyLive() throws {
         let live = try PersistenceController.modelConfiguration(.live)

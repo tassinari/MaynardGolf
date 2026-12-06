@@ -34,6 +34,8 @@ struct LaunchArguments: Equatable, Sendable {
     enum PDFMock: String, Sendable { case fail, slow }
     enum Appearance: String, Sendable { case light, dark }
 
+    /// Explicit debug-only CloudKit schema setup (IC-DM-08).
+    var initializeCloudKitSchema = false
     var isUITest = false
     #if DEBUG
     var seed: Fixture?
@@ -61,12 +63,23 @@ struct LaunchArguments: Equatable, Sendable {
 
     /// Parses the options in Debug builds. In Release every option is ignored, so test hooks can never
     /// touch the live store of a shipping build.
+    /// Hosted unit tests must not open a signed-in live store before tests start (IC-TS-05).
+    static func forAppLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) -> LaunchArguments {
+        #if DEBUG
+        if environment["XCTestConfigurationFilePath"] != nil {
+            return LaunchArguments(["-uiTestSeed", "freshInstall"])
+        }
+        #endif
+        return LaunchArguments()
+    }
+
     init(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
         #if DEBUG
         func value(after flag: String) -> String? {
             guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
             return arguments[index + 1]
         }
+        initializeCloudKitSchema = arguments.contains("-initializeCloudKitSchema")
         isUITest = arguments.contains { $0.hasPrefix("-uiTest") }
         seed = value(after: "-uiTestSeed").flatMap(Fixture.init(rawValue:))
         fixedDate = value(after: "-uiTestFixedDate").flatMap { try? Date($0, strategy: .iso8601) }

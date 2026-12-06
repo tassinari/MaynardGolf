@@ -1,8 +1,9 @@
+Privacy policy
+
 iCloud backup and sync
 
 Players, rounds, scores and player photos are stored locally and backed up automatically to your private iCloud account when available. The developer cannot read your private iCloud database. The app works offline and when signed out. Device preferences remain on each device.
 
-Privacy policy
 
 We respect your privacy and are committed to protecting it through our compliance with this privacy policy (“Policy”). This Policy describes the types of information we may collect from you or that you may provide (“Personal Information”) in the “Maynard Golf” mobile application (“Mobile Application” or “Service”) and any of its related products and services (collectively, “Services”), and our practices for collecting, using, maintaining, protecting, and disclosing that Personal Information. It also describes the choices available to you regarding our use of your Personal Information and how you can access and update it.
 

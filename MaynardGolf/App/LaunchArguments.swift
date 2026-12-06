@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// UI-test launch options (testing-standards TS-UI-02/03, #14). Any `-uiTest…` argument runs the app
+/// UI-test and development launch options (testing-standards TS-UI-02/03, #14). Any `-uiTest…` argument runs the app
 /// on an in-memory store, so UI tests never touch the real one. Parsed purely, so it's unit-tested.
 ///
 /// | Argument | Effect |
@@ -27,6 +27,7 @@ import Foundation
 /// | `-uiTestReduceTransparency` | Force Reduce Transparency for MaynardUI materials (DS-MT-04). |
 /// | `-uiTestAutoAdvance` | Start with Settings › Auto-advance holes on (SET-OPT-03); UI tests' settings are otherwise in-memory defaults. |
 /// | `-uiTestMockCourseRatings found\|tees\|layouts\|none\|limited\|quota\|fail\|slow` | Find course's rating lookup answers this way (`MockCourseRatingProvider.Behavior`, CS-RT-08). Without it a UI test gets `fail`: no UI test calls GolfCore. |
+/// | `-initializeCloudKitSchema` | Debug only: initialize the development CloudKit schema using the real live store. Never combined with UI-test flags; omitted from Release. |
 struct LaunchArguments: Equatable, Sendable {
     enum WeatherMock: String, Sendable { case success, fail }
     enum LocationMock: String, Sendable { case granted, denied, approximate }
@@ -34,6 +35,8 @@ struct LaunchArguments: Equatable, Sendable {
     enum PDFMock: String, Sendable { case fail, slow }
     enum Appearance: String, Sendable { case light, dark }
 
+    /// Explicit debug-only CloudKit schema setup (IC-DM-08).
+    var initializeCloudKitSchema = false
     var isUITest = false
     #if DEBUG
     var seed: Fixture?
@@ -59,6 +62,16 @@ struct LaunchArguments: Equatable, Sendable {
     /// `-uiTestMockCourseRatings`: the rating lookup's mock answer (CS-RT-08).
     var courseRatings: MockCourseRatingProvider.Behavior?
 
+    /// Hosted unit tests must not open a signed-in live store before tests start (IC-TS-05).
+    static func forAppLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) -> LaunchArguments {
+        #if DEBUG
+        if environment["XCTestConfigurationFilePath"] != nil {
+            return LaunchArguments(["-uiTestSeed", "freshInstall"])
+        }
+        #endif
+        return LaunchArguments()
+    }
+
     /// Parses the options in Debug builds. In Release every option is ignored, so test hooks can never
     /// touch the live store of a shipping build.
     init(_ arguments: [String] = ProcessInfo.processInfo.arguments) {
@@ -67,6 +80,7 @@ struct LaunchArguments: Equatable, Sendable {
             guard let index = arguments.firstIndex(of: flag), arguments.indices.contains(index + 1) else { return nil }
             return arguments[index + 1]
         }
+        initializeCloudKitSchema = arguments.contains("-initializeCloudKitSchema")
         isUITest = arguments.contains { $0.hasPrefix("-uiTest") }
         seed = value(after: "-uiTestSeed").flatMap(Fixture.init(rawValue:))
         fixedDate = value(after: "-uiTestFixedDate").flatMap { try? Date($0, strategy: .iso8601) }

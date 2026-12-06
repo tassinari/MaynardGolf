@@ -169,3 +169,15 @@ Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage ta
   the release helpers (`--help` on each).
 
 Their tests and fixture reports are in `scripts/tests/`.
+
+## CloudKit development schema (IC-DM-08, #92)
+
+Enable the iCloud CloudKit container `iCloud.org.tassinari.MaynardGolf` and push capability
+for the app ID in the Developer portal; regenerate signing profiles. Run a Debug build
+on a signed-in device with `-initializeCloudKitSchema` once, then remove the argument.
+The Core Data bridge unloads its store before SwiftData opens it. Release builds contain
+no schema initializer. Verify all six record types in CloudKit Console and deploy the
+development schema to Production before TestFlight / App Store release. Changes after
+release must be additive. Publish the updated repository privacy policy to the policy site.
+Two-device restore, offline edits, account changes, deletes and marquee races require
+the IC-TS-06/07 TestFlight checklist; simulator tests never contact iCloud.

@@ -58,10 +58,16 @@ final class HolePlayUITests: MaynardUITestCase {
         assertMissing("hole.panel")
     }
 
-    /// Starts a new round with the seed's last players (NR-PLY-04) and waits for Hole play.
+    /// Starts a round after explicitly picking the seed players; ordinary seeds have no marquee (NR-PLY-04).
     private func teeOff(_ seed: Seed) {
         launch(seed: seed)
         tap("home.newRound")
+        for slot in 0..<(seed == .twoPlayers ? 2 : 1) {
+            tap("newRound.slot.\(slot)")
+            let choice = elements(prefix: "pickPlayer.row.").matching(NSPredicate(format: "enabled == YES")).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: timeout))
+            choice.tap()
+        }
         tap("newRound.teeOff")
         assertExists("hole.leaderboard")
     }
@@ -171,10 +177,7 @@ final class HolePlayUITests: MaynardUITestCase {
     /// HM-TS-04, HM-TR-02, 08, 09: a short drag springs back; dragging toward a hole before 1 only stretches
     /// and springs back, staying on hole 1.
     func testAShortDragSpringsBack() {
-        launch(seed: .onePlayer)
-        tap("home.newRound")
-        tap("newRound.teeOff")
-        assertExists("hole.leaderboard")
+        teeOff(.onePlayer)
         let map = element("hole.map")
         let middle = map.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         middle.press(forDuration: 0.05, thenDragTo: map.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)),
@@ -217,10 +220,7 @@ final class HolePlayUITests: MaynardUITestCase {
     /// NR-CTA-03, HP-NAV-03, RC-TS-02 end to end: a one-player round from New round, every hole scored
     /// with Auto-advance off, Round complete, Round detail, then Home with no round in progress.
     func testPlayAWholeRound() {
-        launch(seed: .onePlayer)
-        tap("home.newRound")
-        tap("newRound.teeOff")
-        assertExists("hole.leaderboard")
+        teeOff(.onePlayer)
         for hole in 1...9 {
             tap("hole.leaderboard") // one player: straight to Enter score (HP-LB-07)
             tap("score.save")

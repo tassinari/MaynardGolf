@@ -6,6 +6,7 @@
 import CoreGraphics
 import Foundation
 import PhotosUI
+import SwiftData
 import SwiftUI
 import Testing
 import UIKit
@@ -119,6 +120,28 @@ struct PhotoCropModelTests {
 /// AP-PH-04: the stored photo is a square JPEG of at most 1024 px, never upscaled.
 @MainActor
 struct PhotoEncoderTests {
+    /// IC-TS-04: actual cropped JPEG bytes survive repository save/refetch, and removal persists nil.
+    @Test func croppedPhotoRoundTripsThroughTheRepository() throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let repository = SwiftDataPlayerRepository(context: context, tracker: ModelChangeTracker(context: context),
+                                                   clock: FixedClock(now: TestDates.teeOff))
+        let jpeg = try #require(PhotoEncoder.squareJPEG(from: MockPhotoLoader.samplePhoto,
+                                                       crop: CGRect(x: 200, y: 0, width: 1200, height: 1200)))
+        #expect(Array(jpeg.prefix(2)) == [0xFF, 0xD8])
+        let player = try repository.create(firstName: "Photo", lastName: "", color: .lake, photoData: jpeg, startingIndex: nil)
+        let readContext = ModelContext(container)
+        let saved = try #require(readContext.fetch(FetchDescriptor<Player>()).first)
+        #expect(saved.photoData == jpeg)
+        let savedData = try #require(saved.photoData)
+        let image = try #require(UIImage(data: savedData))
+        #expect(PhotoEncoder.pixelSize(of: image) == CGSize(width: 1024, height: 1024))
+        try repository.update(player) { $0.photoData = nil }
+        #expect(try ModelContext(container).fetch(FetchDescriptor<Player>()).first?.photoData == nil)
+        try repository.delete(player)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<Player>()) == 0)
+    }
+
     @Test func aLargeCropIsScaledTo1024() throws {
         let data = try #require(PhotoEncoder.squareJPEG(from: MockPhotoLoader.samplePhoto, crop: CGRect(x: 200, y: 0, width: 1200, height: 1200)))
         let image = try #require(UIImage(data: data))

@@ -180,6 +180,14 @@ private func home(_ fixture: Fixture, trashAll: Bool = false) -> some View {
 #Preview("Only trashed rounds, Dark") { home(.onePlayer, trashAll: true).preferredColorScheme(.dark) }
 #Preview("No round") { home(.noRound) }
 #Preview("In progress") { home(.inProgress) }
+#Preview("Restoring from iCloud") {
+    let dependencies = AppDependencies.preview(.freshInstall)
+    let model = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                              handicaps: dependencies.handicaps, courses: dependencies.courses,
+                              cloud: MockCloudAccountProvider(status: .syncing, isImporting: true))
+    let _ = model.refresh()
+    HomeView(model: model).environment(dependencies.router).environment(\.dependencies, dependencies)
+}
 #Preview("Two in progress") { home(.twoInProgress) }
 #Preview("One player") { home(.onePlayer) }
 #Preview("Two players") { home(.twoPlayers) }

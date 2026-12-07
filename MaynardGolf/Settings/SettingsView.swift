@@ -7,10 +7,11 @@ import MaynardUI
 import MessageUI
 import StoreKit
 import SwiftUI
+import UIKit
 
 /// Settings (02-settings): Options (toggles, Default tees and Marquee player), Local rules and About, pushed from
 /// Home's gear. Changes save at once through `SettingsStore` or the player repository (SET-DT-03, 04). The iCloud backup row
-/// (SET-AB-08) comes with sync (#96).
+/// observes the injected account provider (SET-AB-08, IC-ST-01).
 struct SettingsView: View {
     @State private var model: SettingsViewModel
     @Environment(Router.self) private var router
@@ -18,6 +19,7 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var composingFeedback = false
     @State private var noMail = false
+    @State private var cloudExplanation = false
 
     init(model: SettingsViewModel) {
         _model = State(initialValue: model)
@@ -51,6 +53,15 @@ struct SettingsView: View {
                 .ignoresSafeArea()
         }
 
+        .alert(Text("iCloud backup", comment: "Settings: backup status row and explanation title."), isPresented: $cloudExplanation) {
+            Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
+                Text("Open Settings", comment: "Opens the system Settings app for iCloud backup help.")
+            }
+            .accessibilityIdentifier("settings.cloud.openSettings")
+            Button(role: .cancel) {} label: { Text("OK", comment: "Dismisses an alert.") }
+        } message: {
+            Text(model.cloud.status.explanation)
+        }
         .alert(Text("Mail isn't set up", comment: "Settings: alert title when there's no way to send mail."), isPresented: $noMail) {
             Button(role: .cancel) {} label: { Text("OK", comment: "Dismisses an alert.") }
         } message: {
@@ -182,6 +193,16 @@ struct SettingsView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("settings.version")
                 DSDivider()
+                Button { cloudExplanation = model.cloud.status.opensExplanation } label: {
+                    SettingsRow(Text("iCloud backup", comment: "Settings: backup status row and explanation title.")) {
+                        Text(model.cloud.status.title).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("settings.cloud")
+                DSDivider()
                 actionRow(Text("Send feedback", comment: "Settings: opens a mail to the developer."), id: "settings.feedback", action: sendFeedback)
                 DSDivider()
                 actionRow(Text("Privacy policy", comment: "Settings: opens the privacy policy."), id: "settings.privacy") {
@@ -248,7 +269,7 @@ struct SettingsView: View {
 extension OpenURLAction {
     /// Web links in the in-app Safari view, `mailto:` in Mail (SET-AB-04, 05, 09). Set on Settings where it's
     /// created: a view reads the `openURL` of its parent, not one it sets on itself.
-    static let inAppBrowser = OpenURLAction { url in url.scheme == "mailto" ? .systemAction : .systemAction(prefersInApp: true) }
+    static let inAppBrowser = OpenURLAction { url in ["http", "https"].contains(url.scheme) ? .systemAction(prefersInApp: true) : .systemAction }
 }
 
 /// The system mail composer, addressed to support with the subject and body filled in (SET-AB-04).
@@ -284,9 +305,9 @@ struct MailComposeView: UIViewControllerRepresentable {
 
 #if DEBUG
 @MainActor
-private func settings(_ values: [SettingsStore.Key: Any] = [:], courses: CourseProvider = BundleCourseProvider()) -> some View {
+private func settings(_ values: [SettingsStore.Key: Any] = [:], courses: CourseProvider = BundleCourseProvider(), cloud: CloudBackupStatus = .on) -> some View {
     let dependencies = AppDependencies.preview(.freshInstall)
-    let model = SettingsViewModel(settings: .inMemory(values), players: dependencies.players, courses: courses, about: .preview, weather: dependencies.weather)
+    let model = SettingsViewModel(settings: .inMemory(values), players: dependencies.players, courses: courses, about: .preview, weather: dependencies.weather, cloud: MockCloudAccountProvider(status: cloud))
     return NavigationStack { SettingsView(model: model).environment(\.openURL, .inAppBrowser) }
         .environment(dependencies.router)
         .environment(\.dependencies, dependencies)
@@ -300,6 +321,11 @@ private struct NoRulesCourse: CourseProvider {
     }
 }
 
+#Preview("iCloud On") { settings(cloud: .on) }
+#Preview("iCloud Signed out") { settings(cloud: .signedOut) }
+#Preview("iCloud Storage full") { settings(cloud: .storageFull) }
+#Preview("iCloud Syncing") { settings(cloud: .syncing) }
+#Preview("iCloud Sync error") { settings(cloud: .syncError) }
 #Preview("Defaults") { settings() }
 #Preview("Every toggle off") { settings([.showToPar: false, .showShotLine: false, .autoAdvance: false]) }
 #Preview("Blue tees") { settings([.defaultTee: "blue"]) }

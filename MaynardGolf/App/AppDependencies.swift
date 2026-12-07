@@ -41,6 +41,8 @@ final class AppDependencies {
     /// Makes the round PDF for Round detail's Share (15-round-pdf §5).
     let pdf: RoundPDFExporter
     /// The app version and device, for Settings › About (SET-AB-02, 04).
+    let cloudStore: any CloudStoreReading
+    let cloud: any CloudAccountProvider
     let about: AboutInfo
     let router: Router
 
@@ -51,9 +53,10 @@ final class AppDependencies {
          weather: WeatherProviding, location: LocationProviding, haptics: HapticsProviding, clock: AppClock,
          settings: SettingsStore, photos: PhotoLoading = LivePhotoLoader(), courseImagery: CourseImageryLoading = BundleCourseImageryLoader(),
          pdf: RoundPDFExporter = RoundPDFExporter(), about: AboutInfo = .live, courseDirectory: CourseDirectorySearching? = nil,
-         courseRatings: CourseRatingProviding? = nil,
+         courseRatings: CourseRatingProviding? = nil, cloud: (any CloudAccountProvider)? = nil,
          failSaves: Bool = false, failMarqueeOnce: Bool = false, router: Router = Router()) {
         self.container = container
+        cloudStore = SwiftDataCloudStore(context: container.mainContext)
         tracker = ModelChangeTracker(context: container.mainContext)
         let store = BackgroundStore(modelContainer: container)
         history = HistoryProcessor(store: store, tracker: tracker,
@@ -75,6 +78,13 @@ final class AppDependencies {
         self.courseImagery = courseImagery
         self.pdf = pdf
         self.about = about
+        if let cloud {
+            self.cloud = cloud
+        } else if case .live = configuration {
+            self.cloud = LiveCloudAccountProvider()
+        } else {
+            self.cloud = MockCloudAccountProvider()
+        }
         self.router = router
         let calculator: HandicapCalculator?
         do {
@@ -142,6 +152,17 @@ final class AppDependencies {
         return nil
     }
 
+    /// UI tests get a fake even without an explicit state; they never call CloudKit.
+    static func cloudProvider(for arguments: LaunchArguments) -> (any CloudAccountProvider)? {
+        #if DEBUG
+        if arguments.isUITest {
+            return MockCloudAccountProvider(status: arguments.cloud.flatMap(CloudBackupStatus.init(rawValue:)) ?? (arguments.cloud == "importing" ? .syncing : .on),
+                                            isImporting: arguments.cloud == "importing")
+        }
+        #endif
+        return nil
+    }
+
     /// Live services, or UI-test mocks where launch arguments ask for them.
     static func make(container: ModelContainer, arguments: LaunchArguments) -> AppDependencies {
         let clock: AppClock = arguments.fixedDate.map { FixedClock(now: $0) } ?? SystemClock()
@@ -167,7 +188,7 @@ final class AppDependencies {
                                            haptics: haptics, clock: clock, settings: settings(for: arguments),
                                            photos: photoLoader(for: arguments),
                                            pdf: RoundPDFExporter(renderer: pdfRenderer(for: arguments)),
-                                           about: about(for: arguments), courseRatings: courseRatings(for: arguments),
+                                           about: about(for: arguments), courseRatings: courseRatings(for: arguments), cloud: cloudProvider(for: arguments),
                                            failSaves: arguments.failPersistence, failMarqueeOnce: arguments.failMarqueeOnce, router: router)
         // A share interrupted by the app quitting leaves its PDF behind; nothing is kept (RP-EX-03).
         dependencies.pdf.removeLeftovers()

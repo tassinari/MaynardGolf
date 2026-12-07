@@ -17,17 +17,19 @@ final class SettingsViewModel {
     /// The course, or nil when its data can't be loaded; the tee picker and local-rules row then hide.
     let course: Course?
     /// The version, build and device, for About (SET-AB-02, 04).
+    let cloud: any CloudAccountProvider
     let about: AboutInfo
 
     /// The weather service, for WeatherKit's attribution page (SET-AB-09).
     private let weather: WeatherProviding
 
     init(settings: SettingsStore, players: PlayerRepository, courses: CourseProvider, courseID: String = AppDependencies.courseID, about: AboutInfo,
-         weather: WeatherProviding) {
+         weather: WeatherProviding, cloud: any CloudAccountProvider = MockCloudAccountProvider()) {
         self.settings = settings
         marquee = MarqueePlayerViewModel(players: players)
         self.about = about
         self.weather = weather
+        self.cloud = cloud
         do {
             course = try courses.course(id: courseID)
         } catch {
@@ -103,6 +105,6 @@ final class SettingsViewModel {
     /// The app's dependencies.
     convenience init(dependencies: AppDependencies) {
         self.init(settings: dependencies.settings, players: dependencies.players, courses: dependencies.courses, about: dependencies.about,
-                  weather: dependencies.weather)
+                  weather: dependencies.weather, cloud: dependencies.cloud)
     }
 }

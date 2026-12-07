@@ -9,6 +9,64 @@ import XCTest
 /// rules sheet and About. UI tests start from the default settings every launch (in-memory storage), so
 /// persistence across launches is covered by the `SettingsStore` unit tests.
 final class SettingsUITests: MaynardUITestCase {
+    /// IC-ST-01, IC-ER-01/02: rows render from fakes and explanations never appear unsolicited.
+    func testCloudStatusAndExplanation() {
+        for (status, title) in [("on", "On"), ("signedOut", "Signed out of iCloud"),
+                                ("storageFull", "iCloud storage full"), ("syncing", "Syncing…"), ("syncError", "Sync error")] {
+            launch(Options(seed: .freshInstall, route: "settings", flags: ["-uiTestCloud", status]))
+            let row = reveal("settings.cloud")
+            XCTAssertTrue(row.label.contains(title), row.label)
+            XCTAssertEqual(app.alerts.count, 0)
+            row.tap()
+            if status == "on" {
+                XCTAssertEqual(app.alerts.count, 0)
+            } else {
+                let open = app.alerts.buttons["Open Settings"]
+                let appeared = open.waitForExistence(timeout: timeout)
+                XCTAssertTrue(appeared)
+                XCTAssertTrue(app.alerts.staticTexts["iCloud backup"].exists)
+            }
+        }
+    }
+
+    /// IC-BH-03: importing does not block Add player; the caption disappears when the store gains data.
+    func testRestoringCaptionDoesNotBlockLocalUse() {
+        launch(seed: .freshInstall, flags: ["-uiTestCloud", "importing"])
+        assertExists("home.cloud.restoring")
+        tap("home.empty.addPlayer")
+        tap("addPlayer.firstName")
+        app.typeText("Local")
+        tap("addPlayer.create")
+        waitForHomePlayers(1)
+        assertMissing("home.cloud.restoring")
+    }
+
+    /// IC-BH-02: signed-out use can create a player, tee off and persist a score without a sync alert.
+    func testSignedOutCanCreateAndScore() {
+        launch(seed: .freshInstall, flags: ["-uiTestCloud", "signedOut"])
+        tap("home.empty.addPlayer")
+        tap("addPlayer.firstName")
+        app.typeText("Offline")
+        tap("addPlayer.create")
+        waitForHomePlayers(1)
+        tap("home.newRound")
+        tap("newRound.teeOff")
+        tap("hole.leaderboard")
+        tap("score.save")
+        XCTAssertTrue(element("hole.panel").waitForNonExistence(timeout: timeout))
+        let card = elements(prefix: "hole.leaderboard.").firstMatch
+        let savedScore = card.value as? String ?? ""
+        XCTAssertTrue(savedScore.hasSuffix("on this hole"), savedScore)
+        XCTAssertEqual(app.alerts.count, 0)
+    }
+
+    /// IC-ER-01: a sync failure during play never presents an alert.
+    func testCloudErrorDoesNotInterruptPlay() {
+        launch(Options(seed: .inProgress, route: "holePlay", flags: ["-uiTestCloud", "syncError"]))
+        assertExists("hole.leaderboard")
+        XCTAssertEqual(app.alerts.count, 0)
+    }
+
     private func openSettings(_ seed: Seed = .noRound) {
         launch(seed: seed)
         tap("home.settings")

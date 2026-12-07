@@ -27,6 +27,7 @@ import Foundation
 /// | `-uiTestReduceTransparency` | Force Reduce Transparency for MaynardUI materials (DS-MT-04). |
 /// | `-uiTestAutoAdvance` | Start with Settings › Auto-advance holes on (SET-OPT-03); UI tests' settings are otherwise in-memory defaults. |
 /// | `-uiTestMockCourseRatings found\|tees\|layouts\|none\|limited\|quota\|fail\|slow` | Find course's rating lookup answers this way (`MockCourseRatingProvider.Behavior`, CS-RT-08). Without it a UI test gets `fail`: no UI test calls GolfCore. |
+/// | `-uiTestCloud on\|signedOut\|storageFull\|syncing\|syncError\|importing` | Fake account/import state, always on an in-memory store (IC-TS-03). |
 /// | `-initializeCloudKitSchema` | Debug only: initialize the development CloudKit schema using the real live store. Never combined with UI-test flags; omitted from Release. |
 struct LaunchArguments: Equatable, Sendable {
     enum WeatherMock: String, Sendable { case success, fail }
@@ -37,6 +38,8 @@ struct LaunchArguments: Equatable, Sendable {
 
     /// Explicit debug-only CloudKit schema setup (IC-DM-08).
     var initializeCloudKitSchema = false
+    /// IC-TS-03: on, signedOut, storageFull, syncing, syncError or importing.
+    var cloud: String?
     var isUITest = false
     #if DEBUG
     var seed: Fixture?
@@ -81,6 +84,7 @@ struct LaunchArguments: Equatable, Sendable {
             return arguments[index + 1]
         }
         initializeCloudKitSchema = arguments.contains("-initializeCloudKitSchema")
+        cloud = value(after: "-uiTestCloud")
         isUITest = arguments.contains { $0.hasPrefix("-uiTest") }
         seed = value(after: "-uiTestSeed").flatMap(Fixture.init(rawValue:))
         fixedDate = value(after: "-uiTestFixedDate").flatMap { try? Date($0, strategy: .iso8601) }

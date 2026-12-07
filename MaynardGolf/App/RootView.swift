@@ -62,10 +62,14 @@ struct AppNavigation: View {
             .environment(dependencies.router)
         }
         .task { await processHistory() }
+        .task { await dependencies.cloud.start() }
         // Calculates every handicap once, then keeps them current as rounds and players change (HC-MG-02, 05).
         .task { await dependencies.handicaps.start(changes: dependencies.tracker.stream()) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await processHistory() } }
+            if phase == .active {
+                Task { await processHistory() }
+                Task { await dependencies.cloud.refresh() }
+            }
         }
         // Starts a history pass (DM-SC-09), not a UI refresh: screens still update through observation.
         .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)) { _ in

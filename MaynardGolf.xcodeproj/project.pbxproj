@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		969400000000000000000002 /* DuplicateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969400000000000000000001 /* DuplicateResolver.swift */; };
 		F38400000000000000000011 /* HandicapName.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38400000000000000000012 /* HandicapName.swift */; };
 		F38500000000000000000001 /* RoundMatchSidesLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38500000000000000000002 /* RoundMatchSidesLayout.swift */; };
 		F37600000000000000000003 /* RoundMatchSideChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37600000000000000000004 /* RoundMatchSideChips.swift */; };
@@ -427,6 +428,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		969400000000000000000001 /* DuplicateResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateResolver.swift; sourceTree = "<group>"; };
 		F38400000000000000000012 /* HandicapName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandicapName.swift; sourceTree = "<group>"; };
 		F38500000000000000000002 /* RoundMatchSidesLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSidesLayout.swift; sourceTree = "<group>"; };
 		F37600000000000000000004 /* RoundMatchSideChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSideChips.swift; sourceTree = "<group>"; };
@@ -1645,6 +1647,7 @@
 		AF05B9FAD218BAEC893776B8 /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
+				969400000000000000000001 /* DuplicateResolver.swift */,
 				600C65C3D3725D269B076C3C /* BackgroundStore.swift */,
 				B78BA5AF19A76F737C32946E /* DevelopmentLeftoverCleanup.swift */,
 				61115653A21B804C083776CE /* ModelChangeTracking.swift */,
@@ -2272,6 +2275,7 @@
 				E5BCC809ACE1854FD2818195 /* RoundEntry.swift in Sources */,
 				2C86A1AABD34ECFB9C6F5D36 /* OutsideScore.swift in Sources */,
 				CAE1E03742EE74E27FA890F2 /* OutsideCourse.swift in Sources */,
+				969400000000000000000002 /* DuplicateResolver.swift in Sources */,
 				46BD74369DA51DFEBF0E7B96 /* BackgroundStore.swift in Sources */,
 				8D625FC524A7FCF5075E9A2A /* DevelopmentLeftoverCleanup.swift in Sources */,
 				07A2ABD81B0AD5484C4FD4EE /* ModelChangeTracking.swift in Sources */,

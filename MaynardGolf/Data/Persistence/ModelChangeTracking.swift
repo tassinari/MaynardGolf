@@ -136,7 +136,7 @@ final class HistoryProcessor {
 
     /// `retention` nil keeps all history: a CloudKit-synced store (`.live`) must not prune it, because
     /// CloudKit mirroring reads history to find local changes it still has to export, and deleting
-    /// unexported history (a phone offline for a week) forces a sync reset. Revisit with #96.
+    /// unexported history (a phone offline for a week) forces a sync reset (IC-DM-01, #96).
     /// Pass the store's `PersistenceController.Configuration.historyRetention` rather than choosing one.
     init(store: BackgroundStore, tracker: ModelChangeTracker, tokens: HistoryTokenStore, retention: TimeInterval?) {
         self.store = store
@@ -160,7 +160,13 @@ final class HistoryProcessor {
 
     private func runPass(now: Date) async throws -> ModelChanges {
         let pass = try await store.changes(after: tokens.load(), excludingAuthor: ModelChangeTracker.localAuthor)
-        tracker.publish(pass.changes)
+        let repaired = try await store.resolveDuplicates(in: pass.changes)
+        var changes = pass.changes
+        changes.updated.formUnion(repaired.updated)
+        changes.deleted.formUnion(repaired.deleted)
+        changes.inserted.subtract(changes.deleted)
+        changes.updated.subtract(changes.deleted)
+        tracker.publish(changes)
         if let token = pass.token { tokens.save(token) }
         if let retention {
             do {
@@ -169,6 +175,6 @@ final class HistoryProcessor {
                 log.error("Couldn't prune history: \(error.localizedDescription, privacy: .private)")
             }
         }
-        return pass.changes
+        return changes
     }
 }

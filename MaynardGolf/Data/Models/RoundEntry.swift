@@ -12,9 +12,13 @@ extension MaynardSchemaV1 {
     /// Scores are a plain array, `strokes[hole − 1]`, read and written together and synced as one small
     /// CloudKit field (§1.1). `setStrokes(_:forHole:at:)` is the only write path.
     @Model
-    final class RoundEntry {
+    final class RoundEntry: SyncRecord {
         /// App-level identity (DM-RE-01); not unique-constrained, for CloudKit.
         var id: UUID = UUID()
+        /// Last local write, from the repository clock; nil for pre-sync records (IC-DM-06/07).
+        var modifiedAt: Date?
+        /// Persisted tie-breaker shared across devices; nil on older development records (IC-DM-06).
+        var syncRecordID: UUID?
         /// Inverse of `Player.entries` (DM-RE-02).
         var player: Player?
         /// Inverse of `Round.entries` (DM-RE-03).
@@ -42,6 +46,7 @@ extension MaynardSchemaV1 {
         /// A card with every hole unplayed.
         init(id: UUID = UUID(), cardPosition: Int, holeCount: HoleCount) {
             self.id = id
+            self.syncRecordID = UUID()
             self.cardPosition = cardPosition
             self.strokes = Array(repeating: nil, count: holeCount.rawValue)
         }

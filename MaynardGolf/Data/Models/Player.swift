@@ -12,11 +12,15 @@ extension MaynardSchemaV1 {
     /// CloudKit-compatible (DM-SC-08): every stored property has a default, relationships are
     /// optional with an inverse, and `id` isn't unique-constrained (duplicates are merged after sync).
     @Model
-    final class Player {
+    final class Player: SyncRecord {
         #Index<Player>([\.firstName])
 
         /// App-level identity (DM-PL-01); not unique-constrained, for CloudKit.
         var id: UUID = UUID()
+        /// Last local write, from the repository clock; nil for pre-sync records (IC-DM-06/07).
+        var modifiedAt: Date?
+        /// Persisted tie-breaker shared across devices; nil on older development records (IC-DM-06).
+        var syncRecordID: UUID?
         /// Trimmed, 1–30 characters (DM-PL-02). Change it through `rename(first:last:)`.
         var firstName: String = ""
         /// 0–30 characters; empty, not nil (DM-PL-03).
@@ -43,6 +47,7 @@ extension MaynardSchemaV1 {
         init(id: UUID = UUID(), firstName: String, lastName: String = "", color: PlayerColor = .lake,
              photoData: Data? = nil, createdAt: Date = .now) {
             self.id = id
+            self.syncRecordID = UUID()
             self.firstName = firstName
             self.lastName = lastName
             self.colorRaw = color.rawValue

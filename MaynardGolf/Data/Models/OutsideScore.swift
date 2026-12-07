@@ -13,9 +13,13 @@ extension MaynardSchemaV1 {
     /// The course's name, tee, rating and slope are copied when the score is saved (DM-OS-06), so a later change
     /// to the course, or its deletion, never changes this score's handicap differential.
     @Model
-    final class OutsideScore {
+    final class OutsideScore: SyncRecord {
         /// App-level identity (DM-OS-01); not unique-constrained, for CloudKit.
         var id: UUID = UUID()
+        /// Last local write, from the repository clock; nil for pre-sync records (IC-DM-06/07).
+        var modifiedAt: Date?
+        /// Persisted tie-breaker shared across devices; nil on older development records (IC-DM-06).
+        var syncRecordID: UUID?
         /// The gross total: 40 … 200 for 18 holes, 20 … 100 for 9 (DM-OS-02).
         var gross: Int = 0
         /// `HoleCount` raw value (DM-OS-03). Use `holeCount`.
@@ -40,6 +44,7 @@ extension MaynardSchemaV1 {
 
         init(id: UUID = UUID(), gross: Int, holeCount: HoleCount, playedOn: Date, course: OutsideCourse, createdAt: Date = .now) {
             self.id = id
+            self.syncRecordID = UUID()
             self.gross = gross
             self.holeCountRaw = holeCount.rawValue
             self.playedOn = playedOn

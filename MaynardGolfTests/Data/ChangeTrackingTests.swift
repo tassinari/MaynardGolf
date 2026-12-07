@@ -123,6 +123,50 @@ struct ChangeTrackingTests {
         #expect(try await processor.process(now: TestDates.teeOff).updated.count == 1)
     }
 
+    /// IC-DM-06: a history pass repairs imported identities before exposing their changes.
+    @Test(arguments: [false, true])
+    func historyRepairsDuplicatePlayersBeforePublishing(deferUntilUpdate: Bool) async throws {
+        let store = try TemporaryStore()
+        defer { store.remove() }
+        let container = try PersistenceController.makeContainer(.file(store.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        let background = BackgroundStore(modelContainer: container)
+        await background.prepare()
+        let tokens = MemoryTokenStore()
+        let processor = HistoryProcessor(store: background, tracker: tracker, tokens: tokens, retention: nil)
+        let importer = ModelContext(container)
+        importer.author = "import"
+        let id = UUID()
+        let old = Player(id: id, firstName: "Old")
+        let new = Player(id: id, firstName: "New")
+        if deferUntilUpdate {
+            new.syncRecordID = old.syncRecordID // an indistinguishable imported twin is initially deferred
+        } else {
+            new.modifiedAt = TestDates.teeOff
+        }
+        importer.insert(old)
+        importer.insert(new)
+        try importer.save()
+        let oldID = old.persistentModelID
+        var changes = try await processor.process(now: TestDates.teeOff)
+        if deferUntilUpdate {
+            #expect(changes.inserted.count == 2 && changes.deleted.isEmpty)
+            new.modifiedAt = TestDates.teeOff
+            try importer.save()
+            changes = try await processor.process(now: TestDates.teeOff)
+            #expect(changes.inserted.isEmpty)
+        } else {
+            #expect(changes.inserted.count == 1)
+        }
+        #expect(changes.deleted.contains(oldID))
+        #expect(!changes.inserted.contains(oldID))
+        #expect(try await background.playerSnapshots().map(\.firstName) == ["New"])
+        #expect(tokens.load() != nil)
+        // The repair's own transaction is harmless on the next pass, then fully processed.
+        try await processor.process(now: TestDates.teeOff)
+        #expect(try await processor.process(now: TestDates.teeOff).isEmpty)
+    }
+
     /// DM-TS-37: pruning history doesn't lose the place.
     @Test func pruningKeepsTheToken() async throws {
         let store = try TemporaryStore()

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # MaynardGolf build script (story #99). See scripts/README.md.
 #
-#   scripts/build.sh test        unit + UI tests on one iPhone (iPhone 18 Pro), coverage gate,
-#                                String Catalog lint
+#   scripts/build.sh test        unit + UI tests on one iPhone (iPhone 18 Pro), the unit tests again in an
+#                                optimized build, coverage gate, String Catalog lint
 #   scripts/build.sh test-unit   app + MaynardUI unit tests (coverage printed, not gated)
+#   scripts/build.sh test-optimized  the unit tests in an optimized (Release) build, as TestFlight ships (#407)
 #   scripts/build.sh test-ui     UI tests only (coverage printed, not gated)
 #   scripts/build.sh lint        build, then String Catalog lint only
 #   scripts/build.sh selftest    the build scripts' own unit tests
@@ -121,20 +122,31 @@ clean_tree() {
 }
 
 # run_tests NAME [xcodebuild args…] — runs the tests, keeps the log and result bundle under build/.
+# `derived=PATH run_tests …` builds in another DerivedData folder.
 run_tests() {
     local name="$1"; shift
+    local derived_data="${derived:-$DERIVED}"
     local result="$BUILD/$name.xcresult"
     rm -rf "$result"
     mkdir -p "$BUILD"
     echo "== xcodebuild test ($name), log: build/$name.log"
     xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "id=$udid" \
-        -derivedDataPath "$DERIVED" -enableCodeCoverage YES -resultBundlePath "$result" "$@" \
+        -derivedDataPath "$derived_data" -enableCodeCoverage YES -resultBundlePath "$result" "$@" \
         > "$BUILD/$name.log" 2>&1
     local status=$?
     # Test counts, failures (trimmed: simulator errors are very long) and the result line.
     grep -E "^(✔|✘) Test run|^[[:space:]]*Executed [0-9]+ tests?, with|: error: |^\*\* TEST" "$BUILD/$name.log" \
         | sed -E -e 's/^[[:space:]]+//' -e 's/ \([0-9.]+\) seconds/ seconds/' | cut -c1-240 | awk '!seen[$0]++' 
     return "$status"
+}
+
+# The unit tests in an optimized build (#407). Some code behaves differently once optimized: a SwiftData
+# `#Predicate` on a generic model's protocol property passed every Debug test and crashed TestFlight 1.2 (637)
+# on launch. Release configuration with testability on (for @testable imports) and DEBUG defined (the
+# MaynardUI tests need the DEBUG-only catalog); its own DerivedData so the Debug build stays warm.
+run_optimized_tests() {
+    derived="$BUILD/OptimizedDerivedData" run_tests test-optimized -configuration Release ENABLE_TESTABILITY=YES \
+        "SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG" -only-testing:MaynardGolfTests -only-testing:MaynardUITests
 }
 
 coverage() {
@@ -339,6 +351,7 @@ case "$command" in
         resolve_simulator
         # shellcheck disable=SC2046
         run_tests test $(parallel_args); tests=$?
+        run_optimized_tests || tests=$EXIT_TESTS
         coverage test; cov=$?
         if [[ -n "$extra_devices" ]]; then
             # Optional extra UI runs (X-19 checks across sizes). Coverage comes from the first run.
@@ -380,6 +393,11 @@ case "$command" in
         resolve_simulator
         run_tests test-unit -only-testing:MaynardGolfTests -only-testing:MaynardUITests; tests=$?
         coverage test-unit --report-only
+        summary "$tests" skip skip
+        ;;
+    test-optimized)
+        resolve_simulator
+        run_optimized_tests; tests=$?
         summary "$tests" skip skip
         ;;
     test-ui)

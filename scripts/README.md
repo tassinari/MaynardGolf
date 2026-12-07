@@ -13,6 +13,7 @@ and the macOS system Python 3 (standard library only; nothing to install). `rele
 ```sh
 scripts/build.sh test        # self-tests, unit + UI tests on iPhone 18 Pro, coverage gate, lint
 scripts/build.sh test-unit   # MaynardGolfTests + MaynardUITests; coverage is printed, not gated
+scripts/build.sh test-optimized  # the same unit tests in an optimized (Release) build
 scripts/build.sh test-ui     # UI tests only; coverage is printed, not gated
 scripts/build.sh lint        # build, then String Catalog lint only
 scripts/build.sh selftest    # this folder's own unit tests
@@ -37,6 +38,12 @@ at a time, which is easier to debug). The unit tests always run on the device it
    test plan `MaynardGolf.xctestplan` (coverage on). The unit targets run one at a time; the UI tests
    run in parallel on `--workers` clones of the simulator (the plan marks only `MaynardGolfUITests`
    parallelizable). Clones also mean a run never shares a simulator with another checkout's run.
+   Then the **unit tests again in an optimized build** (`test-optimized`, TS-CI-04): Release
+   configuration, as TestFlight ships, with `ENABLE_TESTABILITY=YES` for `@testable import` and `DEBUG`
+   defined for MaynardUI's catalog tests. It builds in `build/OptimizedDerivedData` and logs to
+   `build/test-optimized.log`; a failure fails the run (exit 1). *Why: a SwiftData `#Predicate` on a
+   generic model's protocol property traps only when optimized; it passed every Debug test and crashed
+   TestFlight 1.2 (637) on launch (#407).*
 3. **Coverage gate** (`coverage_gate.py`): prints coverage per target and per gated group, and
    fails when a group is under its minimum (TS-UT-02, TS-CI-02). It also writes
    `build/test-coverage.md`, a table to paste into the PR description (TS-CI-03). The old table

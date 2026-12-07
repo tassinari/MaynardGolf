@@ -30,6 +30,7 @@ the newest iOS 27 runtime (the app targets iOS 26, X-12), boots it, and keeps lo
 ```bash
 scripts/build.sh test        # before every PR: unit + UI tests, coverage gate, String Catalog lint
 scripts/build.sh test-unit   # the usual inner loop (coverage printed, not gated)
+scripts/build.sh test-optimized  # unit tests in an optimized Release build (test runs it too, #407)
 scripts/build.sh test-ui     # UI tests only (slow; when the change touches UI or flows)
 scripts/build.sh lint        # String Catalog lint only
 scripts/build.sh release     # TestFlight upload (--dry-run first); key setup in scripts/README.md
@@ -82,6 +83,11 @@ group in `scripts/coverage.json` in the story that creates them.
   them or shrink a container's frame. A view kept alive while off screen (the score board's pages, #209) sets its
   identifier only while shown, and a tap target's identifier goes on the visible part, not a container that also
   holds hidden content. *Why: `assertMissing` passed and a tap missed the card until this was done.*
+- **Never write a SwiftData `#Predicate` against a generic model type** (`Model: SyncRecord`) on a protocol
+  property: optimized builds can't map the key path and trap (`Couldn't find \Player.<computed …>`). Build
+  the predicate on the concrete model (`SyncRecord.withIDs`). *Why: it passed every Debug test and crashed
+  TestFlight 1.2 (637) on launch once CloudKit imported data (#407); `build.sh test` now also runs the unit
+  tests optimized (TS-CI-04).*
 - **Distrust tests that pass vacuously** (file not in the target, asserting only that a
   call happened). See a new assertion fail once before trusting it.
 

@@ -94,6 +94,7 @@ extension BackgroundStore {
     func resolveDuplicates(in changes: ModelChanges, failSave: Bool = false) throws -> ModelChanges {
         prepare()
         var repaired = ModelChanges()
+        var mergedRounds: [Round] = []
         do {
             try merge(Player.self, changes: changes.only(Player.self), repaired: &repaired) { loser, winner in
                 for entry in loser.entries ?? [] { entry.player = winner }
@@ -102,6 +103,7 @@ extension BackgroundStore {
                 loser.outsideScores = []
             }
             try merge(Round.self, changes: changes.only(Round.self), repaired: &repaired) { loser, winner in
+                mergedRounds.append(winner)
                 for entry in loser.entries ?? [] { entry.round = winner }
                 for team in loser.teams ?? [] { team.round = winner }
                 loser.entries = []
@@ -111,17 +113,24 @@ extension BackgroundStore {
                 for score in loser.scores ?? [] { score.course = winner }
                 loser.scores = []
             }
-            try merge(RoundEntry.self, changes: changes.only(RoundEntry.self), repaired: &repaired) { loser, _ in
+            try merge(RoundEntry.self, changes: changes.only(RoundEntry.self), repaired: &repaired) { loser, winner in
+                winner.player = winner.player ?? loser.player
+                winner.round = winner.round ?? loser.round
                 loser.player = nil
                 loser.round = nil
             }
-            try merge(RoundTeam.self, changes: changes.only(RoundTeam.self), repaired: &repaired) { loser, _ in
+            try merge(RoundTeam.self, changes: changes.only(RoundTeam.self), repaired: &repaired) { loser, winner in
+                winner.round = winner.round ?? loser.round
                 loser.round = nil
             }
-            try merge(OutsideScore.self, changes: changes.only(OutsideScore.self), repaired: &repaired) { loser, _ in
+            try merge(OutsideScore.self, changes: changes.only(OutsideScore.self), repaired: &repaired) { loser, winner in
+                winner.player = winner.player ?? loser.player
+                // Course may be intentionally cleared after deletion; keep the newest value.
                 loser.player = nil
                 loser.course = nil
             }
+            // Incomplete imports must not commit a merged round with conflicting cards.
+            for round in mergedRounds { try round.validateInvariants() }
             if modelContext.hasChanges {
                 repaired.updated.formUnion(modelContext.changedModelsArray.map(\.persistentModelID))
                 if failSave { throw PersistenceError(underlying: "Injected duplicate repair save failure") }
@@ -139,8 +148,9 @@ extension BackgroundStore {
                                           repaired: inout ModelChanges, transfer: (Model, Model) -> Void) throws {
         let affected = changes.inserted.union(changes.updated)
         guard !affected.isEmpty else { return }
-        let records = try modelContext.fetch(FetchDescriptor<Model>())
-        let touched = Set(records.filter { affected.contains($0.persistentModelID) }.map(\.id))
+        let touched = Set(affected.compactMap { (modelContext.model(for: $0) as? Model)?.id })
+        let touchedIDs = Array(touched)
+        let records = try modelContext.fetch(FetchDescriptor<Model>(predicate: #Predicate { touchedIDs.contains($0.id) }))
         let byKey = Dictionary(uniqueKeysWithValues: records.enumerated().map { (String($0.offset), $0.element) })
         let plan = DuplicateResolver.merges(records.enumerated().map { index, record in
             .init(key: String(index), id: record.id, modifiedAt: record.modifiedAt, stableKey: record.syncRecordID?.uuidString)

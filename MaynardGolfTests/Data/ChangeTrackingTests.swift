@@ -266,3 +266,37 @@ struct ChangeTrackingTests {
         #expect(tokens.load() == nil)
     }
 }
+
+
+extension ChangeTrackingTests {
+    @Test func repairFailureStillPublishesImportsAndKeepsTokenForRetry() async throws {
+        let file = try TemporaryStore()
+        defer { file.remove() }
+        let container = try PersistenceController.makeContainer(.file(file.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        var stream = tracker.stream().makeAsyncIterator()
+        let tokens = MemoryTokenStore()
+        var shouldFail = true
+        let background = BackgroundStore(modelContainer: container)
+        let processor = HistoryProcessor(store: background, tracker: tracker, tokens: tokens, retention: nil, repair: { changes in
+            if shouldFail { throw PersistenceError(underlying: "Injected repair failure") }
+            return try await background.resolveDuplicates(in: changes)
+        })
+        let importer = ModelContext(container)
+        importer.author = "NSCloudKitMirroringDelegate.import"
+        let player = Player(firstName: "Imported")
+        importer.insert(player)
+        try importer.save()
+        for _ in 0..<2 {
+            let changes = try await processor.process()
+            #expect(changes.inserted.contains(player.persistentModelID))
+            #expect(await stream.next() == changes)
+            #expect(tokens.load() == nil && tokens.saves == 0)
+        }
+        shouldFail = false
+        let repaired = try await processor.process()
+        #expect(await stream.next() == repaired)
+        #expect(tokens.load() != nil && tokens.saves == 1)
+        #expect(try await processor.process().isEmpty)
+    }
+}

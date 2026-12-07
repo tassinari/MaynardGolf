@@ -326,10 +326,10 @@ extension DuplicateImportTests {
         newTeam.modifiedAt = TestDates.teeOff
         oldScore.player = player
         oldScore.course = oldCourse
-        newScore.player = player
+        newScore.player = nil // parent has not arrived with this child yet
         newScore.course = newCourse
         oldTeam.round = round
-        newTeam.round = round
+        newTeam.round = nil // late child import must inherit the required parent
         try oldTeam.setStrokes(4, forHole: 1)
         try newTeam.setStrokes(5, forHole: 1)
         try context.save()
@@ -373,6 +373,58 @@ extension DuplicateImportTests {
         #expect(score.player?.id == player.id)
     }
 
+    @Test func lateChildRetainsParentsAfterRoundWasAlreadyMerged() async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let player = Player(firstName: "Player")
+        let old = Round(), latest = Round()
+        latest.id = old.id
+        latest.modifiedAt = TestDates.teeOff
+        let entry = RoundEntry(cardPosition: 0, holeCount: .nine)
+        context.insert(player); context.insert(old); context.insert(latest); context.insert(entry)
+        entry.player = player; entry.round = old
+        try context.save()
+        let store = BackgroundStore(modelContainer: container)
+        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID]))
+        let importer = ModelContext(container)
+        let late = RoundEntry(id: entry.id, cardPosition: 0, holeCount: .nine)
+        late.modifiedAt = TestDates.teeOff
+        importer.insert(late) // its required parent references have not resolved yet
+        try late.setStrokes(5, forHole: 1)
+        try importer.save()
+        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [late.persistentModelID]))
+        let read = ModelContext(container)
+        let round = try #require(read.fetch(FetchDescriptor<Round>()).first)
+        try round.validateInvariants()
+        #expect(round.entries?.count == 1)
+        #expect(round.entries?.first?.player?.id == player.id)
+        #expect(round.entries?.first?.strokes(forHole: 1) == 5)
+    }
+
+    @Test func conflictingImportedCardsDeferParentMerge() async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let old = Round(), latest = Round()
+        latest.id = old.id
+        latest.modifiedAt = TestDates.teeOff
+        context.insert(old); context.insert(latest)
+        for round in [old, latest] {
+            let player = Player(firstName: "Player")
+            let entry = RoundEntry(cardPosition: 0, holeCount: .nine)
+            context.insert(player); context.insert(entry)
+            entry.round = round; entry.player = player
+        }
+        try context.save()
+        let store = BackgroundStore(modelContainer: container)
+        await #expect(throws: RoundError.self) {
+            _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID]))
+        }
+        let read = ModelContext(container)
+        #expect(try read.fetchCount(FetchDescriptor<Round>()) == 2)
+        #expect(try read.fetchCount(FetchDescriptor<RoundEntry>()) == 2)
+        for round in try read.fetch(FetchDescriptor<Round>()) { try round.validateInvariants() }
+    }
+
     @Test func repositoryWritesStampNewAndChangedRecords() throws {
         let container = try PersistenceController.makeContainer(.inMemory)
         let context = container.mainContext
@@ -393,5 +445,10 @@ extension DuplicateImportTests {
         #expect(round.entries?.first?.modifiedAt == clock.now)
         try rounds.saveScore(4, hole: 1, for: try #require(round.entries?.first))
         #expect(round.entries?.first?.modifiedAt == clock.now)
+        let outside = SwiftDataOutsideScoreRepository(context: context, tracker: tracker, clock: clock)
+        let course = try outside.addCourse(name: "Course", teeName: "", courseRating: 72, slope: 113)
+        let score = try outside.addScore(for: player, course: course, gross: 85, holeCount: .eighteen, playedOn: clock.now)
+        #expect(course.modifiedAt == clock.now && score.modifiedAt == clock.now)
+        #expect(course.syncRecordID != nil && score.syncRecordID != nil)
     }
 }

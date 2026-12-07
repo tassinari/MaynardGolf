@@ -87,6 +87,36 @@ protocol SyncRecord: PersistentModel {
     var id: UUID { get }
     var modifiedAt: Date? { get set }
     var syncRecordID: UUID? { get set }
+
+    /// Records whose `id` is in `ids`. Each model writes its own `#Predicate` on the concrete type: a predicate
+    /// built on a generic `Model: SyncRecord` reaches `id` through this protocol's witness, and in an optimized
+    /// build SwiftData can't map that key path to the stored property ("Couldn't find \Player.<computed …>"),
+    /// a fatal error on every CloudKit import (#407). Debug builds resolve it, so only optimized tests catch it.
+    static func withIDs(_ ids: [UUID]) -> Predicate<Self>
+}
+
+extension Player {
+    static func withIDs(_ ids: [UUID]) -> Predicate<Player> { #Predicate { ids.contains($0.id) } }
+}
+
+extension Round {
+    static func withIDs(_ ids: [UUID]) -> Predicate<Round> { #Predicate { ids.contains($0.id) } }
+}
+
+extension RoundEntry {
+    static func withIDs(_ ids: [UUID]) -> Predicate<RoundEntry> { #Predicate { ids.contains($0.id) } }
+}
+
+extension RoundTeam {
+    static func withIDs(_ ids: [UUID]) -> Predicate<RoundTeam> { #Predicate { ids.contains($0.id) } }
+}
+
+extension OutsideCourse {
+    static func withIDs(_ ids: [UUID]) -> Predicate<OutsideCourse> { #Predicate { ids.contains($0.id) } }
+}
+
+extension OutsideScore {
+    static func withIDs(_ ids: [UUID]) -> Predicate<OutsideScore> { #Predicate { ids.contains($0.id) } }
 }
 
 extension BackgroundStore {
@@ -220,8 +250,9 @@ extension BackgroundStore {
         let imported = try modelContext.fetch(FetchDescriptor<Model>(predicate: #Predicate { affectedIDs.contains($0.persistentModelID) }))
         var touched = Set(imported.map(\.id)).union(extraIDs)
         let touchedIDs = Array(touched)
+        // Never `#Predicate { … $0.id … }` on the generic Model here: it traps in optimized builds (#407).
         let records = try modelContext.fetch(scanAll ? FetchDescriptor<Model>() :
-            FetchDescriptor<Model>(predicate: #Predicate { touchedIDs.contains($0.id) }))
+            FetchDescriptor<Model>(predicate: Model.withIDs(touchedIDs)))
         if scanAll { touched.formUnion(records.map(\.id)) }
         let byKey = Dictionary(uniqueKeysWithValues: records.enumerated().map { (String($0.offset), $0.element) })
         let plan = DuplicateResolver.merges(records.enumerated().map { index, record in

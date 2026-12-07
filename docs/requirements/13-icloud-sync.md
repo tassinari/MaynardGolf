@@ -18,8 +18,8 @@
 ## 2. Settings status row
 | ID | Requirement |
 |----|-------------|
-| IC-ST-01 | *Inferred (no design):* a row in Settings › About, "iCloud backup", with a trailing status: "On", "Signed out of iCloud", "iCloud storage full" or "Syncing…". Tapping it does nothing when On. Otherwise it opens a short explanation with a button to open the Settings app. |
-| IC-ST-02 | Status comes from an injected `CloudAccountProvider` (wraps `CKContainer.accountStatus()` and the persistent-store sync event notifications), so the row is unit-testable. |
+| IC-ST-01 | *Inferred (no design):* a row in Settings › About, "iCloud backup", with a trailing status: "On", "Signed out of iCloud", "iCloud storage full", "Syncing…" or "Sync error". Tapping it does nothing when On. Otherwise it opens a short explanation with a button to open the Settings app. |
+| IC-ST-02 | Status comes from an injected `CloudAccountProvider` (wraps `CKContainer.accountStatus()` and the persistent-store sync event notifications; `LiveCloudAccountProvider` observes account changes and mirroring events, and `MockCloudAccountProvider` supplies `-uiTestCloud on\|signedOut\|storageFull\|syncing\|syncError\|importing`), so the row is unit-testable. No account maps to Signed out; restricted, indeterminate and temporarily unavailable accounts map to Sync error. |
 
 ## 3. Data model constraints for CloudKit (applies to 12-data-model)
 | ID | Requirement |

@@ -3,6 +3,8 @@
 //  MaynardGolfTests
 //
 
+import CloudKit
+import CoreData
 import Foundation
 import SwiftData
 import Testing
@@ -478,5 +480,157 @@ extension DuplicateImportTests {
         let score = try outside.addScore(for: player, course: course, gross: 85, holeCount: .eighteen, playedOn: clock.now)
         #expect(course.modifiedAt == clock.now && score.modifiedAt == clock.now)
         #expect(course.syncRecordID != nil && score.syncRecordID != nil)
+    }
+}
+
+/// Account/event mapping is tested without a container, account or network (IC-TS-03).
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct CloudAccountTests {
+    @Test(arguments: CloudBackupStatus.allCases)
+    func everyStatusHasTextAndTapBehavior(status: CloudBackupStatus) {
+        #expect(!status.title.isEmpty)
+        #expect(!status.explanation.isEmpty)
+        #expect(status.opensExplanation == (status != .on))
+    }
+
+    @Test(arguments: [(CKAccountStatus.available, CloudBackupStatus.on), (.noAccount, .signedOut),
+                      (.restricted, .syncError), (.couldNotDetermine, .syncError), (.temporarilyUnavailable, .syncError)])
+    func mapsEveryAccountStatus(account: CKAccountStatus, expected: CloudBackupStatus) async {
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { account })
+        await provider.start()
+        #expect(provider.status == expected)
+        #expect(!provider.isImporting)
+    }
+
+    @Test func concurrentImportsAndExportsAndErrors() async {
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available })
+        await provider.refresh()
+        let first = UUID(), second = UUID(), export = UUID()
+        provider.receive(id: first, importing: true, ended: false, succeeded: false, failure: nil)
+        provider.receive(id: second, importing: true, ended: false, succeeded: false, failure: nil)
+        provider.receive(id: export, importing: false, ended: false, succeeded: false, failure: nil)
+        #expect(provider.status == .syncing && provider.isImporting)
+        provider.receive(id: first, importing: true, ended: true, succeeded: true, failure: nil)
+        #expect(provider.isImporting)
+        provider.receive(id: second, importing: true, ended: true, succeeded: false, failure: .storageFull)
+        #expect(!provider.isImporting && provider.status == .storageFull)
+        provider.receive(id: export, importing: false, ended: true, succeeded: false, failure: .syncError)
+        #expect(provider.status == .syncError)
+        provider.receive(id: UUID(), importing: false, ended: true, succeeded: false, failure: nil)
+        #expect(provider.status == .syncError)
+        provider.receive(id: export, importing: false, ended: true, succeeded: true, failure: nil)
+        #expect(provider.status == .on)
+        provider.receive(id: UUID(), importing: false, ended: true, succeeded: false, failure: .storageFull)
+        await provider.accountChanged()
+        #expect(provider.status == .on && !provider.isImporting)
+    }
+
+    @Test func accountReadFailureRecoversAndSignedOutClearsImports() async {
+        var answer: CKAccountStatus? = nil
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: {
+            guard let answer else { throw NSError(domain: "test", code: 1) }
+            return answer
+        })
+        await provider.refresh()
+        #expect(provider.status == .syncError)
+        answer = .available
+        await provider.refresh()
+        #expect(provider.status == .on)
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
+        answer = .noAccount
+        await provider.refresh()
+        #expect(provider.status == .signedOut && !provider.isImporting)
+        answer = .available
+        await provider.refresh()
+        #expect(provider.status == .on)
+    }
+
+    @Test func quotaErrorsCanBeWrapped() {
+        let quota = NSError(domain: CKErrorDomain, code: CKError.quotaExceeded.rawValue)
+        #expect(LiveCloudAccountProvider.isQuotaError(quota))
+        #expect(LiveCloudAccountProvider.isQuotaError(NSError(domain: "CoreData", code: 1, userInfo: [NSUnderlyingErrorKey: quota])))
+        #expect(LiveCloudAccountProvider.isQuotaError(NSError(domain: CKErrorDomain, code: CKError.partialFailure.rawValue, userInfo: [CKPartialErrorsByItemIDKey: ["record": quota]])))
+        #expect(!LiveCloudAccountProvider.isQuotaError(NSError(domain: "test", code: 1)))
+        #expect(!LiveCloudAccountProvider.isQuotaError(NSError(domain: CKErrorDomain, code: CKError.partialFailure.rawValue, userInfo: [CKPartialErrorsByItemIDKey: ["record": NSError(domain: "test", code: 1)]])))
+    }
+
+    @Test func uiLaunchAlwaysUsesAFake() {
+        for status in CloudBackupStatus.allCases {
+            let arguments = LaunchArguments(["-uiTestCloud", status.rawValue])
+            #expect(arguments.isUITest)
+            #expect(AppDependencies.cloudProvider(for: arguments)?.status == status)
+        }
+        let importing = AppDependencies.cloudProvider(for: LaunchArguments(["-uiTestCloud", "importing"]))
+        #expect(importing?.isImporting == true && importing?.status == .syncing)
+        #expect(AppDependencies.cloudProvider(for: LaunchArguments(["-uiTestSeed", "freshInstall"]))?.status == .on)
+        #expect(AppDependencies.cloudProvider(for: LaunchArguments([])) == nil)
+    }
+
+    @Test func restoringStopsWhenDataArrivesOrImportEnds() throws {
+        let dependencies = AppDependencies.preview(.freshInstall)
+        let provider = MockCloudAccountProvider(status: .syncing, isImporting: true)
+        let home = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                                 handicaps: dependencies.handicaps, courses: dependencies.courses, cloud: provider, cloudStore: dependencies.cloudStore)
+        #expect(!home.showsRestoring) // loading isn't an empty store yet
+        home.refresh()
+        #expect(home.showsRestoring)
+        let outside = try dependencies.outsideScores.addCourse(name: "Outside", teeName: "", courseRating: 72, slope: 113)
+        home.refresh()
+        #expect(!home.showsRestoring)
+        try dependencies.outsideScores.deleteCourse(outside)
+        home.refresh()
+        #expect(home.showsRestoring)
+        provider.isImporting = false
+        #expect(!home.showsRestoring)
+        provider.isImporting = true
+        try dependencies.players.create(firstName: "Restored", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        home.refresh()
+        #expect(!home.showsRestoring)
+    }
+}
+
+extension CloudAccountTests {
+    @Test func accountNotificationRefreshesWithoutKeepingTheProviderAlive() async throws {
+        let center = NotificationCenter()
+        var account = CKAccountStatus.available
+        var provider: LiveCloudAccountProvider? = LiveCloudAccountProvider(notifications: center, accountStatus: { account })
+        weak var weakProvider = provider
+        await provider?.start()
+        // Starting twice must not install duplicate observers.
+        await provider?.start()
+        account = .noAccount
+        center.post(name: .CKAccountChanged, object: nil)
+        for _ in 0..<100 where provider?.status != .signedOut { await Task.yield() }
+        #expect(provider?.status == .signedOut)
+        center.post(name: NSPersistentCloudKitContainer.eventChangedNotification, object: nil)
+        #expect(provider?.isImporting == false) // an invalid/missing event is ignored
+        provider = nil
+        #expect(weakProvider == nil)
+        center.post(name: .CKAccountChanged, object: nil)
+        await Task.yield()
+    }
+
+    @Test func anOlderAccountAnswerCannotOverwriteTheLatestOne() async {
+        let answers = CloudAccountAnswers()
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { try await answers.read() })
+        let first = Task { await provider.refresh() }
+        while answers.pending.count < 1 { await Task.yield() }
+        let second = Task { await provider.refresh() }
+        while answers.pending.count < 2 { await Task.yield() }
+        answers.pending[1].resume(returning: .noAccount)
+        await second.value
+        answers.pending[0].resume(returning: .available)
+        await first.value
+        #expect(provider.status == .signedOut)
+    }
+}
+
+/// Controlled async account answers, to exercise interleaved refreshes without the network.
+@MainActor
+private final class CloudAccountAnswers {
+    var pending: [CheckedContinuation<CKAccountStatus, any Error>] = []
+    func read() async throws -> CKAccountStatus {
+        try await withCheckedThrowingContinuation { pending.append($0) }
     }
 }

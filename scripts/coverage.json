@@ -109,7 +109,8 @@
       "minimum": 100,
       "include": [
         "MaynardGolf/Settings/SettingsStore.swift",
-        "MaynardGolf/Settings/SettingsViewModel.swift"
+        "MaynardGolf/Settings/SettingsViewModel.swift",
+        "MaynardGolf/Services/CloudBackupStatus.swift"
       ]
     },
     {

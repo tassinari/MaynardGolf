@@ -19,7 +19,7 @@ struct HomePlayersSection: View {
             header
             switch model.playersLayout {
             case .empty:
-                HomePlayersEmptyState(addPlayer: addPlayer)
+                HomePlayersEmptyState(addPlayer: addPlayer, showsRestoring: model.showsRestoring)
             case .one(let player):
                 card(player)
             case .two(let first, let second):
@@ -96,6 +96,7 @@ struct HomePlayersSection: View {
 /// full-width Add player button, in a card.
 struct HomePlayersEmptyState: View {
     let addPlayer: () -> Void
+    var showsRestoring = false
     @ScaledMetric(relativeTo: .title) private var glyph: CGFloat = 30
 
     var body: some View {
@@ -112,6 +113,11 @@ struct HomePlayersEmptyState: View {
                  comment: "Home Players empty state message.")
                 .dsFont(.caption)
                 .foregroundStyle(Color.ds.textSecondary)
+            if showsRestoring {
+                Text("Restoring from iCloud…", comment: "Home: data is arriving on an empty fresh install.")
+                    .dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                    .accessibilityIdentifier("home.cloud.restoring")
+            }
             Button(action: addPlayer) {
                 Label { Text("Add player", comment: "Home Players empty state button that opens Add player.") } icon: { Image(systemName: "plus") }
             }

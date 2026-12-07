@@ -456,3 +456,24 @@ extension ModelContext {
         _ = try? fetch(FetchDescriptor<OutsideScore>())
     }
 }
+
+/// Separates store emptiness from account state: a store with only outside courses or Trash isn't a
+/// fresh restoration (IC-BH-03). Kept in the repository layer so views never query ModelContext.
+@MainActor
+protocol CloudStoreReading {
+    func isEmpty() throws -> Bool
+}
+
+/// Count queries avoid loading cards or photo bytes just to decide whether to show the restore hint.
+@MainActor
+struct SwiftDataCloudStore: CloudStoreReading {
+    let context: ModelContext
+    func isEmpty() throws -> Bool {
+        try context.fetchCount(FetchDescriptor<Player>()) == 0 &&
+        context.fetchCount(FetchDescriptor<Round>()) == 0 &&
+        context.fetchCount(FetchDescriptor<RoundEntry>()) == 0 &&
+        context.fetchCount(FetchDescriptor<RoundTeam>()) == 0 &&
+        context.fetchCount(FetchDescriptor<OutsideCourse>()) == 0 &&
+        context.fetchCount(FetchDescriptor<OutsideScore>()) == 0
+    }
+}

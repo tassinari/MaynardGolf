@@ -40,9 +40,11 @@ final class AppDependencies {
     let handicaps: HandicapManager
     /// Makes the round PDF for Round detail's Share (15-round-pdf §5).
     let pdf: RoundPDFExporter
-    /// The app version and device, for Settings › About (SET-AB-02, 04).
+    /// Store counts for the empty-store restore caption (IC-BH-03).
     let cloudStore: any CloudStoreReading
+    /// The observed account and mirroring state (IC-ST-02).
     let cloud: any CloudAccountProvider
+    /// The app version and device, for Settings › About (SET-AB-02, 04).
     let about: AboutInfo
     let router: Router
 

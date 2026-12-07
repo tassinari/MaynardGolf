@@ -16,15 +16,16 @@ final class SettingsViewModel {
     private let settings: SettingsStore
     /// The course, or nil when its data can't be loaded; the tee picker and local-rules row then hide.
     let course: Course?
-    /// The version, build and device, for About (SET-AB-02, 04).
+    /// The observed account and sync state for the backup row (IC-ST-01).
     let cloud: any CloudAccountProvider
+    /// The version, build and device, for About (SET-AB-02, 04).
     let about: AboutInfo
 
     /// The weather service, for WeatherKit's attribution page (SET-AB-09).
     private let weather: WeatherProviding
 
     init(settings: SettingsStore, players: PlayerRepository, courses: CourseProvider, courseID: String = AppDependencies.courseID, about: AboutInfo,
-         weather: WeatherProviding, cloud: any CloudAccountProvider = MockCloudAccountProvider()) {
+         weather: WeatherProviding, cloud: any CloudAccountProvider = LiveCloudAccountProvider()) {
         self.settings = settings
         marquee = MarqueePlayerViewModel(players: players)
         self.about = about

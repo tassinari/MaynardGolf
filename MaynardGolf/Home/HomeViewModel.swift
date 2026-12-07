@@ -83,7 +83,7 @@ final class HomeViewModel {
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "Home")
 
     init(players: PlayerRepository, rounds: RoundRepository, settings: SettingsStore, handicaps: HandicapManager,
-         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = MockCloudAccountProvider(), cloudStore: (any CloudStoreReading)? = nil) {
+         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = LiveCloudAccountProvider(), cloudStore: (any CloudStoreReading)? = nil) {
         self.players = players
         self.rounds = rounds
         self.settings = settings

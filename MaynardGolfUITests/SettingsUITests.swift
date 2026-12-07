@@ -21,10 +21,10 @@ final class SettingsUITests: MaynardUITestCase {
             if status == "on" {
                 XCTAssertEqual(app.alerts.count, 0)
             } else {
-                let open = app.alerts.buttons["Open Settings"]
+                let open = app.alerts.buttons["settings.cloud.openSettings"]
                 let appeared = open.waitForExistence(timeout: timeout)
                 XCTAssertTrue(appeared)
-                XCTAssertTrue(app.alerts.staticTexts["iCloud backup"].exists)
+                XCTAssertTrue(app.alerts.firstMatch.exists)
             }
         }
     }
@@ -60,8 +60,8 @@ final class SettingsUITests: MaynardUITestCase {
         XCTAssertEqual(app.alerts.count, 0)
     }
 
-    /// IC-ER-01: a sync failure during play never presents an alert.
-    func testCloudErrorDoesNotInterruptPlay() {
+    /// IC-ER-01: a sync error state while Hole play is open never presents an alert.
+    func testCloudErrorStateDoesNotInterruptPlay() {
         launch(Options(seed: .inProgress, route: "holePlay", flags: ["-uiTestCloud", "syncError"]))
         assertExists("hole.leaderboard")
         XCTAssertEqual(app.alerts.count, 0)

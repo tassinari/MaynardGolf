@@ -109,7 +109,8 @@
       "minimum": 100,
       "include": [
         "MaynardGolf/Settings/SettingsStore.swift",
-        "MaynardGolf/Settings/SettingsViewModel.swift"
+        "MaynardGolf/Settings/SettingsViewModel.swift",
+        "MaynardGolf/Services/CloudBackupStatus.swift"
       ]
     },
     {
@@ -275,6 +276,14 @@
       "target": "MaynardGolf.app",
       "minimum": 100,
       "include": ["MaynardGolf/Match/*"]
+    },
+    {
+      "name": "duplicate merge logic",
+      "target": "MaynardGolf.app",
+      "minimum": 100,
+      "include": [
+        "MaynardGolf/Data/Persistence/DuplicateResolver.swift"
+      ]
     }
   ]
 }

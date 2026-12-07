@@ -52,6 +52,13 @@ final class HomeViewModel {
     private(set) var playersLayout = PlayersLayout.empty
     /// Total count drives header actions, even when Home shows only four players (HOME-MQ-04).
     private(set) var playerCount = 0
+    let cloud: any CloudAccountProvider
+    @ObservationIgnored private let cloudStore: (any CloudStoreReading)?
+    private var storeIsEmpty = false
+    /// A non-blocking hint only while an empty Home is importing (IC-BH-03).
+    var showsRestoring: Bool {
+        storeIsEmpty && cloud.isImporting && roundState == .freshInstall && recentRounds.isEmpty && !hasDeletedRounds
+    }
     var showsAddPlayer: Bool { (1...2).contains(playerCount) }
     /// Completed rounds, newest first: 3 with a round in progress or summary cards, else 4 (HOME-RR-02).
     private(set) var recentRounds: [RoundSummary] = []
@@ -76,19 +83,21 @@ final class HomeViewModel {
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "Home")
 
     init(players: PlayerRepository, rounds: RoundRepository, settings: SettingsStore, handicaps: HandicapManager,
-         courses: CourseProvider, courseID: String = AppDependencies.courseID) {
+         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = LiveCloudAccountProvider(), cloudStore: (any CloudStoreReading)? = nil) {
         self.players = players
         self.rounds = rounds
         self.settings = settings
         self.handicaps = handicaps
         self.courses = courses
         self.courseID = courseID
+        self.cloud = cloud
+        self.cloudStore = cloudStore
     }
 
     /// The app's dependencies' repositories and services.
     convenience init(dependencies: AppDependencies) {
         self.init(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
-                  handicaps: dependencies.handicaps, courses: dependencies.courses)
+                  handicaps: dependencies.handicaps, courses: dependencies.courses, cloud: dependencies.cloud, cloudStore: dependencies.cloudStore)
     }
 
     /// Settings › Show to-par scores; when off, the In-progress card shows gross totals (HOME-IPR-04).
@@ -164,6 +173,11 @@ final class HomeViewModel {
             let hasDeletedRounds = try !rounds.deletedRounds(offset: 0, limit: 1).isEmpty
             let recent = try rounds.recentCompleted(limit: compact ? 3 : 4).map {
                 RoundSummaryBuilder.summary(of: RoundSnapshot($0), players: everyone, course: course)
+            }
+            if everyone.isEmpty && playing.isEmpty && recent.isEmpty && !hasDeletedRounds {
+                storeIsEmpty = try cloudStore?.isEmpty() ?? true
+            } else {
+                storeIsEmpty = false
             }
             recentRounds = recent
             self.hasDeletedRounds = hasDeletedRounds

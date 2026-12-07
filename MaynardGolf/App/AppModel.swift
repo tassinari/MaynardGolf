@@ -37,7 +37,7 @@ final class AppModel {
         let configuration = AppDependencies.configuration(for: arguments)
         return AppModel(arguments: arguments, factory: {
             if arguments.corruptStore { throw PersistenceError(underlying: "Injected corrupt store (-uiTestCorruptStore)") }
-            return try PersistenceController.makeContainer(configuration)
+            return try PersistenceController.makeContainer(configuration, initializeCloudKitSchema: arguments.initializeCloudKitSchema)
         }, prepare: {
             guard case .live = configuration else {
                 #if DEBUG

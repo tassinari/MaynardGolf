@@ -2033,6 +2033,42 @@
     },
     "Stroke · Net · %lld %%" : {
       "comment" : "Round detail: stroke format with net scoring and the frozen handicap allowance."
+    },
+    "Free up iCloud storage in Settings to resume backup. Your changes are still saved on this device." : {
+      "comment" : "iCloud storage-full explanation."
+    },
+    "Open Settings" : {
+      "comment" : "Opens the system Settings app for iCloud backup help."
+    },
+    "Restoring from iCloud…" : {
+      "comment" : "Home: data is arriving on an empty fresh install."
+    },
+    "Sign in to iCloud in Settings to back up your players, rounds and photos. You can keep using the app while signed out." : {
+      "comment" : "iCloud signed-out explanation."
+    },
+    "Signed out of iCloud" : {
+      "comment" : "iCloud backup account status."
+    },
+    "Sync error" : {
+      "comment" : "iCloud backup will retry after an error."
+    },
+    "Syncing…" : {
+      "comment" : "iCloud backup is transferring data."
+    },
+    "Your iCloud data is syncing in the background. You can keep using the app." : {
+      "comment" : "iCloud syncing explanation."
+    },
+    "Your players, rounds and photos back up automatically to your private iCloud account." : {
+      "comment" : "iCloud backup explanation."
+    },
+    "iCloud backup" : {
+      "comment" : "Settings: backup status row and explanation title."
+    },
+    "iCloud backup will retry automatically. Check your connection and iCloud account in Settings. Your changes are saved on this device." : {
+      "comment" : "iCloud sync error explanation."
+    },
+    "iCloud storage full" : {
+      "comment" : "iCloud backup has no storage available."
     }
   },
   "version" : "1.0"

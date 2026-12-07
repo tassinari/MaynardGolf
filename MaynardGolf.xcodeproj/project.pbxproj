@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		969400000000000000000002 /* DuplicateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969400000000000000000001 /* DuplicateResolver.swift */; };
+		969500000000000000000105 /* LiveCloudAccountProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969500000000000000000005 /* LiveCloudAccountProvider.swift */; };
+		969500000000000000000104 /* MockCloudAccountProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969500000000000000000004 /* MockCloudAccountProvider.swift */; };
+		969500000000000000000103 /* CloudBackupStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969500000000000000000003 /* CloudBackupStatus.swift */; };
+		969500000000000000000002 /* CloudAccountProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969500000000000000000001 /* CloudAccountProvider.swift */; };
 		F38400000000000000000011 /* HandicapName.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38400000000000000000012 /* HandicapName.swift */; };
 		F38500000000000000000001 /* RoundMatchSidesLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = F38500000000000000000002 /* RoundMatchSidesLayout.swift */; };
 		F37600000000000000000003 /* RoundMatchSideChips.swift in Sources */ = {isa = PBXBuildFile; fileRef = F37600000000000000000004 /* RoundMatchSideChips.swift */; };
@@ -427,6 +432,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		969400000000000000000001 /* DuplicateResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateResolver.swift; sourceTree = "<group>"; };
+		969500000000000000000005 /* LiveCloudAccountProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCloudAccountProvider.swift; sourceTree = "<group>"; };
+		969500000000000000000004 /* MockCloudAccountProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockCloudAccountProvider.swift; sourceTree = "<group>"; };
+		969500000000000000000003 /* CloudBackupStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudBackupStatus.swift; sourceTree = "<group>"; };
+		969500000000000000000001 /* CloudAccountProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudAccountProvider.swift; sourceTree = "<group>"; };
 		F38400000000000000000012 /* HandicapName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandicapName.swift; sourceTree = "<group>"; };
 		F38500000000000000000002 /* RoundMatchSidesLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSidesLayout.swift; sourceTree = "<group>"; };
 		F37600000000000000000004 /* RoundMatchSideChips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundMatchSideChips.swift; sourceTree = "<group>"; };
@@ -1357,6 +1367,10 @@
 		559E74D9E5DD22F066F59D49 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				969500000000000000000003 /* CloudBackupStatus.swift */,
+				969500000000000000000004 /* MockCloudAccountProvider.swift */,
+				969500000000000000000005 /* LiveCloudAccountProvider.swift */,
+				969500000000000000000001 /* CloudAccountProvider.swift */,
 				D83D9D474787E55040175F8B /* AppClock.swift */,
 				DD5A8BC2E34626B56BCD5274 /* HapticsService.swift */,
 				0A019A08BAA2E2DE043D3D9E /* LocationService.swift */,
@@ -1645,6 +1659,7 @@
 		AF05B9FAD218BAEC893776B8 /* Persistence */ = {
 			isa = PBXGroup;
 			children = (
+				969400000000000000000001 /* DuplicateResolver.swift */,
 				600C65C3D3725D269B076C3C /* BackgroundStore.swift */,
 				B78BA5AF19A76F737C32946E /* DevelopmentLeftoverCleanup.swift */,
 				61115653A21B804C083776CE /* ModelChangeTracking.swift */,
@@ -2272,6 +2287,7 @@
 				E5BCC809ACE1854FD2818195 /* RoundEntry.swift in Sources */,
 				2C86A1AABD34ECFB9C6F5D36 /* OutsideScore.swift in Sources */,
 				CAE1E03742EE74E27FA890F2 /* OutsideCourse.swift in Sources */,
+				969400000000000000000002 /* DuplicateResolver.swift in Sources */,
 				46BD74369DA51DFEBF0E7B96 /* BackgroundStore.swift in Sources */,
 				8D625FC524A7FCF5075E9A2A /* DevelopmentLeftoverCleanup.swift in Sources */,
 				07A2ABD81B0AD5484C4FD4EE /* ModelChangeTracking.swift in Sources */,
@@ -2293,6 +2309,10 @@
 				53C02582434828C31FDB5F8F /* CourseOverview.swift in Sources */,
 				E181053C9894431D98946FAD /* CourseImagery.swift in Sources */,
 				DDDBE962EB8B8A448E29D19E /* Repositories.swift in Sources */,
+				969500000000000000000103 /* CloudBackupStatus.swift in Sources */,
+				969500000000000000000104 /* MockCloudAccountProvider.swift in Sources */,
+				969500000000000000000105 /* LiveCloudAccountProvider.swift in Sources */,
+				969500000000000000000002 /* CloudAccountProvider.swift in Sources */,
 				7E127D2A508BDAB24AAD1F6F /* AppClock.swift in Sources */,
 				9B4C4D544CA88B4069F0A2AA /* HapticsService.swift in Sources */,
 				C20810134334D465E174D9BB /* LocationService.swift in Sources */,

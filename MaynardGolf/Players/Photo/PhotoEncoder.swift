@@ -6,7 +6,7 @@
 import ImageIO
 import UIKit
 
-/// Turns Move and Scale's crop into what's stored in `Player.photoData` (AP-PH-04, DM-PL-05): a square
+/// Turns Move and Scale's crop into what's stored in `Player.photoData` (AP-PH-04, DM-PL-05, IC-DM-04): a square
 /// JPEG at most 1024 × 1024 pixels, never upscaled past the source's own pixels.
 enum PhotoEncoder {
     static let maximumSide: CGFloat = 1024

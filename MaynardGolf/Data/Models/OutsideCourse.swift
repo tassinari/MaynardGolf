@@ -15,9 +15,13 @@ extension MaynardSchemaV1 {
     /// an inverse, and nothing is unique-constrained. `OutsideScoreRepository` keeps name and tee unique when
     /// adding (DM-OC-03); a sync conflict can still bring in two the same, and both stay.
     @Model
-    final class OutsideCourse {
+    final class OutsideCourse: SyncRecord {
         /// App-level identity (DM-OC-01); not unique-constrained, for CloudKit.
         var id: UUID = UUID()
+        /// Last local write, from the repository clock; nil for pre-sync records (IC-DM-06/07).
+        var modifiedAt: Date?
+        /// Persisted tie-breaker shared across devices; nil on older development records (IC-DM-06).
+        var syncRecordID: UUID?
         /// Trimmed, 1–60 characters (DM-OC-02).
         var name: String = ""
         /// The tee played, as named on the scorecard or by GolfCore ("White", "Championship"), trimmed, at most
@@ -36,6 +40,7 @@ extension MaynardSchemaV1 {
 
         init(id: UUID = UUID(), name: String, teeName: String = "", courseRating: Double, slope: Int, createdAt: Date = .now) {
             self.id = id
+            self.syncRecordID = UUID()
             self.name = name
             self.teeName = teeName
             self.courseRating = courseRating

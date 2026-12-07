@@ -9,10 +9,10 @@ import SwiftUI
 /// App entry point: builds the `AppModel` from the launch arguments and shows the shell (#18).
 @main
 struct MaynardGolfApp: App {
-    @State private var model = AppModel.live()
+    @State private var model = AppModel.live(arguments: .forAppLaunch())
     /// Owns the orientation controller: portrait everywhere but the Scorecard (SC-BH-05).
     @UIApplicationDelegateAdaptor private var delegate: AppDelegate
-    private let arguments = LaunchArguments()
+    private let arguments = LaunchArguments.forAppLaunch()
 
     var body: some Scene {
         WindowGroup {

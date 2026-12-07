@@ -196,6 +196,11 @@ final class SwiftDataPlayerRepository: PlayerRepository {
     private func save() throws {
         do {
             if failSaves { throw PersistenceError(underlying: "Injected save failure (-uiTestFailPersistence)") }
+            // Stamp every locally changed sync record, including inversely changed owners, atomically.
+            for case let record as any SyncRecord in context.insertedModelsArray + context.changedModelsArray {
+                if record.syncRecordID == nil { record.syncRecordID = UUID() }
+                record.modifiedAt = clock.now
+            }
             try context.save()
         } catch {
             context.discardChanges()
@@ -327,6 +332,11 @@ final class SwiftDataRoundRepository: RoundRepository {
     private func save() throws {
         do {
             if failSaves { throw PersistenceError(underlying: "Injected save failure (-uiTestFailPersistence)") }
+            // Stamp every locally changed sync record, including inversely changed owners, atomically.
+            for case let record as any SyncRecord in context.insertedModelsArray + context.changedModelsArray {
+                if record.syncRecordID == nil { record.syncRecordID = UUID() }
+                record.modifiedAt = clock.now
+            }
             try context.save()
         } catch {
             context.discardChanges()
@@ -419,6 +429,11 @@ final class SwiftDataOutsideScoreRepository: OutsideScoreRepository {
     private func save() throws {
         do {
             if failSaves { throw PersistenceError(underlying: "Injected save failure (-uiTestFailPersistence)") }
+            // Stamp every locally changed sync record, including inversely changed owners, atomically.
+            for case let record as any SyncRecord in context.insertedModelsArray + context.changedModelsArray {
+                if record.syncRecordID == nil { record.syncRecordID = UUID() }
+                record.modifiedAt = clock.now
+            }
             try context.save()
         } catch {
             context.discardChanges()
@@ -439,5 +454,26 @@ extension ModelContext {
         _ = try? fetch(FetchDescriptor<RoundTeam>())
         _ = try? fetch(FetchDescriptor<OutsideCourse>())
         _ = try? fetch(FetchDescriptor<OutsideScore>())
+    }
+}
+
+/// Separates store emptiness from account state: a store with only outside courses or Trash isn't a
+/// fresh restoration (IC-BH-03). Kept in the repository layer so views never query ModelContext.
+@MainActor
+protocol CloudStoreReading {
+    func isEmpty() throws -> Bool
+}
+
+/// Count queries avoid loading cards or photo bytes just to decide whether to show the restore hint.
+@MainActor
+struct SwiftDataCloudStore: CloudStoreReading {
+    let context: ModelContext
+    func isEmpty() throws -> Bool {
+        try context.fetchCount(FetchDescriptor<Player>()) == 0 &&
+        context.fetchCount(FetchDescriptor<Round>()) == 0 &&
+        context.fetchCount(FetchDescriptor<RoundEntry>()) == 0 &&
+        context.fetchCount(FetchDescriptor<RoundTeam>()) == 0 &&
+        context.fetchCount(FetchDescriptor<OutsideCourse>()) == 0 &&
+        context.fetchCount(FetchDescriptor<OutsideScore>()) == 0
     }
 }

@@ -123,6 +123,50 @@ struct ChangeTrackingTests {
         #expect(try await processor.process(now: TestDates.teeOff).updated.count == 1)
     }
 
+    /// IC-DM-06: a history pass repairs imported identities before exposing their changes.
+    @Test(arguments: [false, true])
+    func historyRepairsDuplicatePlayersBeforePublishing(deferUntilUpdate: Bool) async throws {
+        let store = try TemporaryStore()
+        defer { store.remove() }
+        let container = try PersistenceController.makeContainer(.file(store.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        let background = BackgroundStore(modelContainer: container)
+        await background.prepare()
+        let tokens = MemoryTokenStore()
+        let processor = HistoryProcessor(store: background, tracker: tracker, tokens: tokens, retention: nil)
+        let importer = ModelContext(container)
+        importer.author = "import"
+        let id = UUID()
+        let old = Player(id: id, firstName: "Old")
+        let new = Player(id: id, firstName: "New")
+        if deferUntilUpdate {
+            new.syncRecordID = old.syncRecordID // an indistinguishable imported twin is initially deferred
+        } else {
+            new.modifiedAt = TestDates.teeOff
+        }
+        importer.insert(old)
+        importer.insert(new)
+        try importer.save()
+        let oldID = old.persistentModelID
+        var changes = try await processor.process(now: TestDates.teeOff)
+        if deferUntilUpdate {
+            #expect(changes.inserted.count == 2 && changes.deleted.isEmpty)
+            new.modifiedAt = TestDates.teeOff
+            try importer.save()
+            changes = try await processor.process(now: TestDates.teeOff)
+            #expect(changes.inserted.isEmpty)
+        } else {
+            #expect(changes.inserted.count == 1)
+        }
+        #expect(changes.deleted.contains(oldID))
+        #expect(!changes.inserted.contains(oldID))
+        #expect(try await background.playerSnapshots().map(\.firstName) == ["New"])
+        #expect(tokens.load() != nil)
+        // The repair's own transaction is harmless on the next pass, then fully processed.
+        try await processor.process(now: TestDates.teeOff)
+        #expect(try await processor.process(now: TestDates.teeOff).isEmpty)
+    }
+
     /// DM-TS-37: pruning history doesn't lose the place.
     @Test func pruningKeepsTheToken() async throws {
         let store = try TemporaryStore()
@@ -220,5 +264,63 @@ struct ChangeTrackingTests {
         #expect(tokens.load() == token)
         tokens.save(nil)
         #expect(tokens.load() == nil)
+    }
+}
+
+
+extension ChangeTrackingTests {
+    @Test func repairFailureStillPublishesImportsAndKeepsTokenForRetry() async throws {
+        let file = try TemporaryStore()
+        defer { file.remove() }
+        let container = try PersistenceController.makeContainer(.file(file.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        var stream = tracker.stream().makeAsyncIterator()
+        let tokens = MemoryTokenStore()
+        var shouldFail = true
+        let background = BackgroundStore(modelContainer: container)
+        let processor = HistoryProcessor(store: background, tracker: tracker, tokens: tokens, retention: nil, repair: { changes in
+            if shouldFail { throw PersistenceError(underlying: "Injected repair failure") }
+            return try await background.resolveDuplicates(in: changes)
+        })
+        let importer = ModelContext(container)
+        importer.author = "NSCloudKitMirroringDelegate.import"
+        let player = Player(firstName: "Imported")
+        importer.insert(player)
+        try importer.save()
+        for _ in 0..<2 {
+            let changes = try await processor.process()
+            #expect(changes.inserted.contains(player.persistentModelID))
+            #expect(await stream.next() == changes)
+            #expect(tokens.load() == nil && tokens.saves == 0)
+        }
+        shouldFail = false
+        let repaired = try await processor.process()
+        #expect(await stream.next() == repaired)
+        #expect(tokens.load() != nil && tokens.saves == 1)
+        #expect(try await processor.process().isEmpty)
+    }
+}
+
+
+extension ChangeTrackingTests {
+    @Test func locallyDeletedImportDoesNotMaterializeAnInvalidFault() async throws {
+        let file = try TemporaryStore()
+        defer { file.remove() }
+        let container = try PersistenceController.makeContainer(.file(file.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        let importer = ModelContext(container)
+        importer.author = "NSCloudKitMirroringDelegate.import"
+        let player = Player(firstName: "Imported then deleted")
+        importer.insert(player)
+        try importer.save()
+        let local = try #require(container.mainContext.fetch(FetchDescriptor<Player>()).first)
+        container.mainContext.delete(local)
+        try container.mainContext.save()
+        let tokens = MemoryTokenStore()
+        let processor = HistoryProcessor(store: BackgroundStore(modelContainer: container), tracker: tracker, tokens: tokens, retention: nil)
+        _ = try await processor.process()
+        #expect(tokens.load() != nil)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<Player>()) == 0)
+        #expect(try await processor.process().isEmpty)
     }
 }

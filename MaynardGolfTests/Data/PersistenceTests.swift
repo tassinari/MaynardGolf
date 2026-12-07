@@ -3,6 +3,8 @@
 //  MaynardGolfTests
 //
 
+import CloudKit
+import CoreData
 import Foundation
 import SwiftData
 import Testing
@@ -26,6 +28,24 @@ struct PersistenceTests {
         #expect(PersistenceController.Configuration.file(URL(filePath: "/tmp/x.store")).historyRetention == HistoryProcessor.localRetention)
         #expect(PersistenceController.Configuration.seeded(.onePlayer).historyRetention == HistoryProcessor.localRetention)
         #expect(PersistenceController.Configuration.preview(.onePlayer).historyRetention == HistoryProcessor.localRetention)
+    }
+
+    @Test func hostedUnitTestsUseAnOfflineLaunch() {
+        let arguments = LaunchArguments.forAppLaunch(environment: ["XCTestConfigurationFilePath": "/test.xctestconfiguration"])
+        #expect(!LaunchArguments([]).initializeCloudKitSchema)
+        #expect(LaunchArguments(["-initializeCloudKitSchema"]).initializeCloudKitSchema)
+        #expect(arguments.isUITest)
+        #expect(arguments.seed == .freshInstall)
+        #expect(!LaunchArguments.forAppLaunch(environment: [:]).isUITest)
+    }
+
+    /// IC-TS-05: configuration inspection never opens the live store or calls iCloud.
+    @Test func cloudKitIsExplicitAndOnlyLive() throws {
+        let live = try PersistenceController.modelConfiguration(.live)
+        #expect(live.cloudKitContainerIdentifier == "iCloud.org.tassinari.MaynardGolf")
+        for configuration: PersistenceController.Configuration in [.inMemory, .file(URL(filePath: "/tmp/test.store")), .seeded(.freshInstall), .preview(.onePlayer)] {
+            #expect(try PersistenceController.modelConfiguration(configuration).cloudKitContainerIdentifier == nil)
+        }
     }
 
     @Test func theLiveStoreIsInApplicationSupport() throws {
@@ -188,5 +208,429 @@ struct DevelopmentLeftoverCleanupTests {
         #expect(cleanup.documents.lastPathComponent == "Documents")
         #expect(cleanup.leftovers.count == 4)
         #expect(SystemLeftoverFileSystem().fileExists(at: cleanup.documents))
+    }
+}
+
+/// Pure import conflict selection (IC-TS-02).
+struct DuplicateResolverTests {
+    @Test func onlyTouchedDuplicatesAreMergedAndNewestWins() {
+        let id = UUID(), other = UUID()
+        let records: [DuplicateResolver.Record] = [
+            .init(key: "old", id: id, modifiedAt: nil),
+            .init(key: "new", id: id, modifiedAt: Date(timeIntervalSince1970: 10)),
+            .init(key: "unrelated", id: other, modifiedAt: nil)]
+        #expect(DuplicateResolver.merges(records, touched: [id]) == [.init(winner: "new", losers: ["old"])])
+        #expect(DuplicateResolver.merges(records, touched: []).isEmpty)
+        #expect(DuplicateResolver.merges(records, touched: [other]).isEmpty)
+        #expect(DuplicateResolver.merges([], touched: [id]).isEmpty)
+    }
+
+    @Test func ambiguousLegacyTiesWaitRatherThanDeletingOppositeRowsOnTwoDevices() {
+        let id = UUID()
+        let tied: [DuplicateResolver.Record] = [.init(key: "local1", id: id, modifiedAt: nil), .init(key: "local2", id: id, modifiedAt: nil)]
+        #expect(DuplicateResolver.merges(tied, touched: [id]).isEmpty)
+        let sameKey: [DuplicateResolver.Record] = [.init(key: "local1", id: id, modifiedAt: nil, stableKey: "shared"), .init(key: "local2", id: id, modifiedAt: nil, stableKey: "shared")]
+        #expect(DuplicateResolver.merges(sameKey, touched: [id]).isEmpty)
+        let stable: [DuplicateResolver.Record] = [.init(key: "local1", id: id, modifiedAt: nil), .init(key: "local2", id: id, modifiedAt: nil, stableKey: "shared")]
+        #expect(DuplicateResolver.merges(stable, touched: [id]) == [.init(winner: "local2", losers: ["local1"])])
+        #expect(DuplicateResolver.merges(stable.reversed(), touched: [id]) == [.init(winner: "local2", losers: ["local1"])])
+    }
+
+    @Test func equalDatesAndMissingDatesHaveStableOrder() {
+        let a = UUID(), b = UUID()
+        let date = Date(timeIntervalSince1970: 10)
+        let records: [DuplicateResolver.Record] = [
+            .init(key: "b", id: a, modifiedAt: nil, stableKey: "b"), .init(key: "a", id: a, modifiedAt: nil, stableKey: "a"),
+            .init(key: "d", id: b, modifiedAt: date, stableKey: "d"), .init(key: "c", id: b, modifiedAt: date, stableKey: "c")]
+        let expected: [DuplicateResolver.Merge] = [.init(winner: "a", losers: ["b"]), .init(winner: "c", losers: ["d"])]
+        #expect(DuplicateResolver.merges(records, touched: [a, b]) == expected)
+        #expect(DuplicateResolver.merges(records.reversed(), touched: [a, b]) == expected)
+        let survivors = records.filter { ["a", "c"].contains($0.key) }
+        #expect(DuplicateResolver.merges(survivors, touched: [a, b]).isEmpty)
+    }
+}
+
+/// Imported duplicate parents and cards retain their newest values and all surviving links (IC-TS-02).
+@MainActor
+struct DuplicateImportTests {
+    @Test(arguments: [false, true])
+    func playersRoundsAndCardsMergeWithoutCascadingAwayScores(failFirstSave: Bool) async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let playerID = UUID(), roundID = UUID(), entryID = UUID()
+        let old = Player(id: playerID, firstName: "Old")
+        let latest = Player(id: playerID, firstName: "Latest", photoData: Data([1, 2]))
+        latest.modifiedAt = Date(timeIntervalSince1970: 20)
+        let oldRound = Round(id: roundID)
+        let latestRound = Round(id: roundID)
+        latestRound.modifiedAt = Date(timeIntervalSince1970: 20)
+        latestRound.currentHole = 3
+        let oldEntry = RoundEntry(id: entryID, cardPosition: 0, holeCount: .nine)
+        let latestEntry = RoundEntry(id: entryID, cardPosition: 0, holeCount: .nine)
+        latestEntry.modifiedAt = Date(timeIntervalSince1970: 20)
+        for record in [old, latest] { context.insert(record) }
+        for record in [oldRound, latestRound] { context.insert(record) }
+        for record in [oldEntry, latestEntry] { context.insert(record) }
+        oldEntry.player = old
+        oldEntry.round = oldRound
+        latestEntry.player = latest
+        latestEntry.round = latestRound
+        try oldEntry.setStrokes(4, forHole: 1)
+        try latestEntry.setStrokes(6, forHole: 1)
+        try context.save()
+        let changes = ModelChanges(inserted: [latest.persistentModelID, latestRound.persistentModelID, latestEntry.persistentModelID])
+        let store = BackgroundStore(modelContainer: container)
+        await store.prepare()
+        if failFirstSave {
+            await #expect(throws: PersistenceError.self) {
+                _ = try await store.resolveDuplicates(in: changes, failSave: true)
+            }
+            #expect(try await store.playerSnapshots().count == 2)
+            #expect(try await store.roundSnapshots().count == 2)
+        }
+        let repaired = try await store.resolveDuplicates(in: changes)
+        #expect(repaired.deleted.count == 3)
+        let read = ModelContext(container)
+        let player = try #require(read.fetch(FetchDescriptor<Player>()).first)
+        let round = try #require(read.fetch(FetchDescriptor<Round>()).first)
+        #expect(try read.fetchCount(FetchDescriptor<Player>()) == 1)
+        #expect(try read.fetchCount(FetchDescriptor<Round>()) == 1)
+        #expect(try read.fetchCount(FetchDescriptor<RoundEntry>()) == 1)
+        #expect(player.firstName == "Latest" && player.photoData == Data([1, 2]))
+        #expect(round.currentHole == 3)
+        #expect(round.entries?.first?.strokes(forHole: 1) == 6)
+        #expect(round.entries?.first?.player?.persistentModelID == player.persistentModelID)
+        try round.validateInvariants()
+        #expect(try await store.resolveDuplicates(in: changes).isEmpty)
+        #expect(try await store.resolveDuplicates(in: ModelChanges()).isEmpty)
+    }
+}
+
+extension DuplicateImportTests {
+    @Test func outsideScoresCoursesAndTeamCardsAlsoMerge() async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let player = Player(firstName: "Survivor")
+        let round = Round()
+        let courseID = UUID(), scoreID = UUID(), teamID = UUID()
+        let oldCourse = OutsideCourse(id: courseID, name: "Old", courseRating: 70, slope: 113)
+        let newCourse = OutsideCourse(id: courseID, name: "Latest", courseRating: 72, slope: 120)
+        let oldScore = OutsideScore(id: scoreID, gross: 90, holeCount: .eighteen, playedOn: TestDates.teeOff, course: oldCourse)
+        let newScore = OutsideScore(id: scoreID, gross: 85, holeCount: .eighteen, playedOn: TestDates.teeOff, course: newCourse)
+        let oldTeam = RoundTeam(id: teamID, side: 0, holeCount: .nine)
+        let newTeam = RoundTeam(id: teamID, side: 0, holeCount: .nine)
+        context.insert(player); context.insert(round)
+        for value in [oldCourse, newCourse] { context.insert(value) }
+        for value in [oldScore, newScore] { context.insert(value) }
+        for value in [oldTeam, newTeam] { context.insert(value) }
+        newCourse.modifiedAt = TestDates.teeOff
+        newScore.modifiedAt = TestDates.teeOff
+        newTeam.modifiedAt = TestDates.teeOff
+        oldScore.player = player
+        oldScore.course = oldCourse
+        newScore.player = nil // parent has not arrived with this child yet
+        newScore.course = newCourse
+        oldTeam.round = round
+        newTeam.round = nil // late child import must inherit the required parent
+        try oldTeam.setStrokes(4, forHole: 1)
+        try newTeam.setStrokes(5, forHole: 1)
+        try context.save()
+        let imported = ModelChanges(inserted: [newCourse.persistentModelID, newScore.persistentModelID, newTeam.persistentModelID])
+        let store = BackgroundStore(modelContainer: container)
+        let repaired = try await store.resolveDuplicates(in: imported)
+        #expect(repaired.deleted.count == 3)
+        let read = ModelContext(container)
+        #expect(try read.fetchCount(FetchDescriptor<OutsideCourse>()) == 1)
+        #expect(try read.fetchCount(FetchDescriptor<OutsideScore>()) == 1)
+        #expect(try read.fetchCount(FetchDescriptor<RoundTeam>()) == 1)
+        let savedScore = try #require(read.fetch(FetchDescriptor<OutsideScore>()).first)
+        #expect(savedScore.gross == 85)
+        #expect(savedScore.player?.id == player.id)
+        #expect(savedScore.course?.name == "Latest")
+        let savedTeam = try #require(read.fetch(FetchDescriptor<RoundTeam>()).first)
+        #expect(savedTeam.strokes(forHole: 1) == 5)
+        #expect(savedTeam.round?.id == round.id)
+    }
+
+    @Test func newestClearedCourseLinkStaysCleared() async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let player = Player(firstName: "Player")
+        let course = OutsideCourse(name: "Course", courseRating: 72, slope: 113)
+        let id = UUID()
+        let old = OutsideScore(id: id, gross: 90, holeCount: .eighteen, playedOn: TestDates.teeOff, course: course)
+        let latest = OutsideScore(id: id, gross: 85, holeCount: .eighteen, playedOn: TestDates.teeOff, course: course)
+        context.insert(player); context.insert(course); context.insert(old); context.insert(latest)
+        old.player = player; old.course = course
+        latest.player = player
+        latest.course = nil // the newer record explicitly cleared this optional relationship
+        latest.modifiedAt = TestDates.teeOff
+        try context.save()
+        let store = BackgroundStore(modelContainer: container)
+        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID]))
+        let read = ModelContext(container)
+        let score = try #require(read.fetch(FetchDescriptor<OutsideScore>()).first)
+        #expect(try read.fetchCount(FetchDescriptor<OutsideScore>()) == 1)
+        #expect(score.gross == 85 && score.course == nil)
+        #expect(score.player?.id == player.id)
+    }
+
+    @Test func lateChildRetainsParentsAfterRoundWasAlreadyMerged() async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let player = Player(firstName: "Player")
+        let old = Round(), latest = Round()
+        latest.id = old.id
+        latest.modifiedAt = TestDates.teeOff
+        let entry = RoundEntry(cardPosition: 0, holeCount: .nine)
+        context.insert(player); context.insert(old); context.insert(latest); context.insert(entry)
+        entry.player = player; entry.round = old
+        try context.save()
+        let store = BackgroundStore(modelContainer: container)
+        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID]))
+        let importer = ModelContext(container)
+        let late = RoundEntry(id: entry.id, cardPosition: 0, holeCount: .nine)
+        late.modifiedAt = TestDates.teeOff
+        importer.insert(late) // its required parent references have not resolved yet
+        try late.setStrokes(5, forHole: 1)
+        try importer.save()
+        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [late.persistentModelID]))
+        let read = ModelContext(container)
+        let round = try #require(read.fetch(FetchDescriptor<Round>()).first)
+        try round.validateInvariants()
+        #expect(round.entries?.count == 1)
+        #expect(round.entries?.first?.player?.id == player.id)
+        #expect(round.entries?.first?.strokes(forHole: 1) == 5)
+    }
+
+    @Test(arguments: [false, true])
+    func conflictingImportedCardsDeferParentMerge(restart: Bool) async throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let old = Round(), latest = Round()
+        latest.id = old.id
+        latest.modifiedAt = TestDates.teeOff
+        context.insert(old); context.insert(latest)
+        let sharedPlayer = Player(firstName: "Shared")
+        context.insert(sharedPlayer)
+        let sharedID = UUID()
+        var cards: [RoundEntry] = []
+        for round in [old, latest] {
+            let player = Player(firstName: "Player")
+            let entry = RoundEntry(cardPosition: 0, holeCount: .nine)
+            let shared = RoundEntry(id: sharedID, cardPosition: 1, holeCount: .nine)
+            context.insert(player); context.insert(entry); context.insert(shared)
+            entry.round = round; entry.player = player
+            shared.round = round; shared.player = sharedPlayer
+            cards.append(entry)
+        }
+        let duplicateID = UUID()
+        let first = Player(id: duplicateID, firstName: "Old")
+        let second = Player(id: duplicateID, firstName: "New")
+        context.insert(first); context.insert(second)
+        try context.save()
+        let store = BackgroundStore(modelContainer: container)
+        let allCards = try context.fetch(FetchDescriptor<RoundEntry>()).map(\.persistentModelID)
+        let repair = try await store.resolveDuplicates(in: ModelChanges(inserted: Set(allCards + [latest.persistentModelID, second.persistentModelID])))
+        #expect(repair.deleted.count == 1) // unrelated player repair still commits
+        let read = ModelContext(container)
+        #expect(try read.fetchCount(FetchDescriptor<Round>()) == 2)
+        #expect(try read.fetchCount(FetchDescriptor<RoundEntry>()) == 4) // deferred parents keep both card sets
+        for round in try read.fetch(FetchDescriptor<Round>()) { try round.validateInvariants() }
+        // Later import makes the cards consistent. Retry must merge their twins even with no changed IDs.
+        let edit = ModelContext(container)
+        let firstCard = try #require(edit.fetch(FetchDescriptor<RoundEntry>()).first { $0.persistentModelID == cards[0].persistentModelID })
+        let secondCard = try #require(edit.fetch(FetchDescriptor<RoundEntry>()).first { $0.persistentModelID == cards[1].persistentModelID })
+        secondCard.id = firstCard.id
+        secondCard.player = firstCard.player
+        try edit.save()
+        let retry = restart ? BackgroundStore(modelContainer: container) : store
+        await #expect(throws: PersistenceError.self) {
+            _ = try await retry.resolveDuplicates(in: ModelChanges(), failSave: true)
+        }
+        _ = try await retry.resolveDuplicates(in: ModelChanges())
+        let final = ModelContext(container)
+        #expect(try final.fetchCount(FetchDescriptor<Round>()) == 1)
+        #expect(try final.fetchCount(FetchDescriptor<RoundEntry>()) == 2)
+        try #require(final.fetch(FetchDescriptor<Round>()).first).validateInvariants()
+    }
+
+    @Test func repositoryWritesStampNewAndChangedRecords() throws {
+        let container = try PersistenceController.makeContainer(.inMemory)
+        let context = container.mainContext
+        let tracker = ModelChangeTracker(context: context)
+        let clock = FixedClock(now: TestDates.teeOff)
+        let players = SwiftDataPlayerRepository(context: context, tracker: tracker, clock: clock)
+        let player = try players.create(firstName: "Stamped", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        #expect(player.modifiedAt == clock.now)
+        player.modifiedAt = nil
+        player.syncRecordID = nil // an older development record receives a shared tie-breaker on its next edit
+        try players.update(player) { $0.firstName = "Changed" }
+        #expect(player.modifiedAt == clock.now)
+        #expect(player.syncRecordID != nil)
+        let rounds = SwiftDataRoundRepository(context: context, tracker: tracker, clock: clock)
+        let setup = try RoundSetup(players: [.init(id: player.id, tee: .white)], course: BundleCourseProvider().course(id: "MaynardGC"))
+        let round = try rounds.create(setup: setup, weather: nil)
+        #expect(round.modifiedAt == clock.now)
+        #expect(round.entries?.first?.modifiedAt == clock.now)
+        try rounds.saveScore(4, hole: 1, for: try #require(round.entries?.first))
+        #expect(round.entries?.first?.modifiedAt == clock.now)
+        let outside = SwiftDataOutsideScoreRepository(context: context, tracker: tracker, clock: clock)
+        let course = try outside.addCourse(name: "Course", teeName: "", courseRating: 72, slope: 113)
+        let score = try outside.addScore(for: player, course: course, gross: 85, holeCount: .eighteen, playedOn: clock.now)
+        #expect(course.modifiedAt == clock.now && score.modifiedAt == clock.now)
+        #expect(course.syncRecordID != nil && score.syncRecordID != nil)
+    }
+}
+
+/// Account/event mapping is tested without a container, account or network (IC-TS-03).
+@MainActor
+@Suite(.timeLimit(.minutes(1)))
+struct CloudAccountTests {
+    @Test(arguments: CloudBackupStatus.allCases)
+    func everyStatusHasTextAndTapBehavior(status: CloudBackupStatus) {
+        #expect(!status.title.isEmpty)
+        #expect(!status.explanation.isEmpty)
+        #expect(status.opensExplanation == (status != .on))
+    }
+
+    @Test(arguments: [(CKAccountStatus.available, CloudBackupStatus.on), (.noAccount, .signedOut),
+                      (.restricted, .syncError), (.couldNotDetermine, .syncError), (.temporarilyUnavailable, .syncError)])
+    func mapsEveryAccountStatus(account: CKAccountStatus, expected: CloudBackupStatus) async {
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { account })
+        await provider.start()
+        #expect(provider.status == expected)
+        #expect(!provider.isImporting)
+    }
+
+    @Test func concurrentImportsAndExportsAndErrors() async {
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available })
+        await provider.refresh()
+        let first = UUID(), second = UUID(), export = UUID()
+        provider.receive(id: first, importing: true, ended: false, succeeded: false, failure: nil)
+        provider.receive(id: second, importing: true, ended: false, succeeded: false, failure: nil)
+        provider.receive(id: export, importing: false, ended: false, succeeded: false, failure: nil)
+        #expect(provider.status == .syncing && provider.isImporting)
+        provider.receive(id: first, importing: true, ended: true, succeeded: true, failure: nil)
+        #expect(provider.isImporting)
+        provider.receive(id: second, importing: true, ended: true, succeeded: false, failure: .storageFull)
+        #expect(!provider.isImporting && provider.status == .storageFull)
+        provider.receive(id: export, importing: false, ended: true, succeeded: false, failure: .syncError)
+        #expect(provider.status == .syncError)
+        provider.receive(id: UUID(), importing: false, ended: true, succeeded: false, failure: nil)
+        #expect(provider.status == .syncError)
+        provider.receive(id: export, importing: false, ended: true, succeeded: true, failure: nil)
+        #expect(provider.status == .on)
+        provider.receive(id: UUID(), importing: false, ended: true, succeeded: false, failure: .storageFull)
+        await provider.accountChanged()
+        #expect(provider.status == .on && !provider.isImporting)
+    }
+
+    @Test func accountReadFailureRecoversAndSignedOutClearsImports() async {
+        var answer: CKAccountStatus? = nil
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: {
+            guard let answer else { throw NSError(domain: "test", code: 1) }
+            return answer
+        })
+        await provider.refresh()
+        #expect(provider.status == .syncError)
+        answer = .available
+        await provider.refresh()
+        #expect(provider.status == .on)
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
+        answer = .noAccount
+        await provider.refresh()
+        #expect(provider.status == .signedOut && !provider.isImporting)
+        answer = .available
+        await provider.refresh()
+        #expect(provider.status == .on)
+    }
+
+    @Test func quotaErrorsCanBeWrapped() {
+        let quota = NSError(domain: CKErrorDomain, code: CKError.quotaExceeded.rawValue)
+        #expect(LiveCloudAccountProvider.isQuotaError(quota))
+        #expect(LiveCloudAccountProvider.isQuotaError(NSError(domain: "CoreData", code: 1, userInfo: [NSUnderlyingErrorKey: quota])))
+        #expect(LiveCloudAccountProvider.isQuotaError(NSError(domain: CKErrorDomain, code: CKError.partialFailure.rawValue, userInfo: [CKPartialErrorsByItemIDKey: ["record": quota]])))
+        #expect(!LiveCloudAccountProvider.isQuotaError(NSError(domain: "test", code: 1)))
+        #expect(!LiveCloudAccountProvider.isQuotaError(NSError(domain: CKErrorDomain, code: CKError.partialFailure.rawValue, userInfo: [CKPartialErrorsByItemIDKey: ["record": NSError(domain: "test", code: 1)]])))
+    }
+
+    @Test func uiLaunchAlwaysUsesAFake() {
+        for status in CloudBackupStatus.allCases {
+            let arguments = LaunchArguments(["-uiTestCloud", status.rawValue])
+            #expect(arguments.isUITest)
+            #expect(AppDependencies.cloudProvider(for: arguments)?.status == status)
+        }
+        let importing = AppDependencies.cloudProvider(for: LaunchArguments(["-uiTestCloud", "importing"]))
+        #expect(importing?.isImporting == true && importing?.status == .syncing)
+        #expect(AppDependencies.cloudProvider(for: LaunchArguments(["-uiTestSeed", "freshInstall"]))?.status == .on)
+        #expect(AppDependencies.cloudProvider(for: LaunchArguments([])) == nil)
+    }
+
+    @Test func restoringStopsWhenDataArrivesOrImportEnds() throws {
+        let dependencies = AppDependencies.preview(.freshInstall)
+        let provider = MockCloudAccountProvider(status: .syncing, isImporting: true)
+        let home = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                                 handicaps: dependencies.handicaps, courses: dependencies.courses, cloud: provider, cloudStore: dependencies.cloudStore)
+        #expect(!home.showsRestoring) // loading isn't an empty store yet
+        home.refresh()
+        #expect(home.showsRestoring)
+        let outside = try dependencies.outsideScores.addCourse(name: "Outside", teeName: "", courseRating: 72, slope: 113)
+        home.refresh()
+        #expect(!home.showsRestoring)
+        try dependencies.outsideScores.deleteCourse(outside)
+        home.refresh()
+        #expect(home.showsRestoring)
+        provider.isImporting = false
+        #expect(!home.showsRestoring)
+        provider.isImporting = true
+        try dependencies.players.create(firstName: "Restored", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        home.refresh()
+        #expect(!home.showsRestoring)
+    }
+}
+
+extension CloudAccountTests {
+    @Test func accountNotificationRefreshesWithoutKeepingTheProviderAlive() async throws {
+        let center = NotificationCenter()
+        var account = CKAccountStatus.available
+        var provider: LiveCloudAccountProvider? = LiveCloudAccountProvider(notifications: center, accountStatus: { account })
+        weak var weakProvider = provider
+        await provider?.start()
+        // Starting twice must not install duplicate observers.
+        await provider?.start()
+        account = .noAccount
+        center.post(name: .CKAccountChanged, object: nil)
+        for _ in 0..<100 where provider?.status != .signedOut { await Task.yield() }
+        #expect(provider?.status == .signedOut)
+        center.post(name: NSPersistentCloudKitContainer.eventChangedNotification, object: nil)
+        #expect(provider?.isImporting == false) // an invalid/missing event is ignored
+        provider = nil
+        #expect(weakProvider == nil)
+        center.post(name: .CKAccountChanged, object: nil)
+        await Task.yield()
+    }
+
+    @Test func anOlderAccountAnswerCannotOverwriteTheLatestOne() async {
+        let answers = CloudAccountAnswers()
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { try await answers.read() })
+        let first = Task { await provider.refresh() }
+        while answers.pending.count < 1 { await Task.yield() }
+        let second = Task { await provider.refresh() }
+        while answers.pending.count < 2 { await Task.yield() }
+        answers.pending[1].resume(returning: .noAccount)
+        await second.value
+        answers.pending[0].resume(returning: .available)
+        await first.value
+        #expect(provider.status == .signedOut)
+    }
+}
+
+/// Controlled async account answers, to exercise interleaved refreshes without the network.
+@MainActor
+private final class CloudAccountAnswers {
+    var pending: [CheckedContinuation<CKAccountStatus, any Error>] = []
+    func read() async throws -> CKAccountStatus {
+        try await withCheckedThrowingContinuation { pending.append($0) }
     }
 }

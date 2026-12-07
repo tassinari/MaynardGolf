@@ -416,13 +416,26 @@ extension DuplicateImportTests {
         }
         try context.save()
         let store = BackgroundStore(modelContainer: container)
-        await #expect(throws: RoundError.self) {
-            _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID]))
-        }
+        let duplicateID = UUID()
+        let first = Player(id: duplicateID, firstName: "Old")
+        let second = Player(id: duplicateID, firstName: "New")
+        context.insert(first); context.insert(second)
+        try context.save()
+        let repair = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID, second.persistentModelID]))
+        #expect(repair.deleted.count == 1) // unrelated player repair still commits
         let read = ModelContext(container)
         #expect(try read.fetchCount(FetchDescriptor<Round>()) == 2)
         #expect(try read.fetchCount(FetchDescriptor<RoundEntry>()) == 2)
         for round in try read.fetch(FetchDescriptor<Round>()) { try round.validateInvariants() }
+        // Simulate the later import making the cards consistent; no new round notification is needed.
+        let cards = try read.fetch(FetchDescriptor<RoundEntry>())
+        cards[1].id = cards[0].id
+        cards[1].player = cards[0].player
+        try read.save()
+        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [cards[1].persistentModelID]))
+        let final = ModelContext(container)
+        #expect(try final.fetchCount(FetchDescriptor<Round>()) == 1)
+        try #require(final.fetch(FetchDescriptor<Round>()).first).validateInvariants()
     }
 
     @Test func repositoryWritesStampNewAndChangedRecords() throws {

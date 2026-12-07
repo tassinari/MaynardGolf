@@ -300,3 +300,27 @@ extension ChangeTrackingTests {
         #expect(try await processor.process().isEmpty)
     }
 }
+
+
+extension ChangeTrackingTests {
+    @Test func locallyDeletedImportDoesNotMaterializeAnInvalidFault() async throws {
+        let file = try TemporaryStore()
+        defer { file.remove() }
+        let container = try PersistenceController.makeContainer(.file(file.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        let importer = ModelContext(container)
+        importer.author = "NSCloudKitMirroringDelegate.import"
+        let player = Player(firstName: "Imported then deleted")
+        importer.insert(player)
+        try importer.save()
+        let local = try #require(container.mainContext.fetch(FetchDescriptor<Player>()).first)
+        container.mainContext.delete(local)
+        try container.mainContext.save()
+        let tokens = MemoryTokenStore()
+        let processor = HistoryProcessor(store: BackgroundStore(modelContainer: container), tracker: tracker, tokens: tokens, retention: nil)
+        _ = try await processor.process()
+        #expect(tokens.load() != nil)
+        #expect(try container.mainContext.fetchCount(FetchDescriptor<Player>()) == 0)
+        #expect(try await processor.process().isEmpty)
+    }
+}

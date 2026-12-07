@@ -401,40 +401,55 @@ extension DuplicateImportTests {
         #expect(round.entries?.first?.strokes(forHole: 1) == 5)
     }
 
-    @Test func conflictingImportedCardsDeferParentMerge() async throws {
+    @Test(arguments: [false, true])
+    func conflictingImportedCardsDeferParentMerge(restart: Bool) async throws {
         let container = try PersistenceController.makeContainer(.inMemory)
         let context = container.mainContext
         let old = Round(), latest = Round()
         latest.id = old.id
         latest.modifiedAt = TestDates.teeOff
         context.insert(old); context.insert(latest)
+        let sharedPlayer = Player(firstName: "Shared")
+        context.insert(sharedPlayer)
+        let sharedID = UUID()
+        var cards: [RoundEntry] = []
         for round in [old, latest] {
             let player = Player(firstName: "Player")
             let entry = RoundEntry(cardPosition: 0, holeCount: .nine)
-            context.insert(player); context.insert(entry)
+            let shared = RoundEntry(id: sharedID, cardPosition: 1, holeCount: .nine)
+            context.insert(player); context.insert(entry); context.insert(shared)
             entry.round = round; entry.player = player
+            shared.round = round; shared.player = sharedPlayer
+            cards.append(entry)
         }
-        try context.save()
-        let store = BackgroundStore(modelContainer: container)
         let duplicateID = UUID()
         let first = Player(id: duplicateID, firstName: "Old")
         let second = Player(id: duplicateID, firstName: "New")
         context.insert(first); context.insert(second)
         try context.save()
-        let repair = try await store.resolveDuplicates(in: ModelChanges(inserted: [latest.persistentModelID, second.persistentModelID]))
+        let store = BackgroundStore(modelContainer: container)
+        let allCards = try context.fetch(FetchDescriptor<RoundEntry>()).map(\.persistentModelID)
+        let repair = try await store.resolveDuplicates(in: ModelChanges(inserted: Set(allCards + [latest.persistentModelID, second.persistentModelID])))
         #expect(repair.deleted.count == 1) // unrelated player repair still commits
         let read = ModelContext(container)
         #expect(try read.fetchCount(FetchDescriptor<Round>()) == 2)
-        #expect(try read.fetchCount(FetchDescriptor<RoundEntry>()) == 2)
+        #expect(try read.fetchCount(FetchDescriptor<RoundEntry>()) == 4) // deferred parents keep both card sets
         for round in try read.fetch(FetchDescriptor<Round>()) { try round.validateInvariants() }
-        // Simulate the later import making the cards consistent; no new round notification is needed.
-        let cards = try read.fetch(FetchDescriptor<RoundEntry>())
-        cards[1].id = cards[0].id
-        cards[1].player = cards[0].player
-        try read.save()
-        _ = try await store.resolveDuplicates(in: ModelChanges(inserted: [cards[1].persistentModelID]))
+        // Later import makes the cards consistent. Retry must merge their twins even with no changed IDs.
+        let edit = ModelContext(container)
+        let firstCard = try #require(edit.fetch(FetchDescriptor<RoundEntry>()).first { $0.persistentModelID == cards[0].persistentModelID })
+        let secondCard = try #require(edit.fetch(FetchDescriptor<RoundEntry>()).first { $0.persistentModelID == cards[1].persistentModelID })
+        secondCard.id = firstCard.id
+        secondCard.player = firstCard.player
+        try edit.save()
+        let retry = restart ? BackgroundStore(modelContainer: container) : store
+        await #expect(throws: PersistenceError.self) {
+            _ = try await retry.resolveDuplicates(in: ModelChanges(), failSave: true)
+        }
+        _ = try await retry.resolveDuplicates(in: ModelChanges())
         let final = ModelContext(container)
         #expect(try final.fetchCount(FetchDescriptor<Round>()) == 1)
+        #expect(try final.fetchCount(FetchDescriptor<RoundEntry>()) == 2)
         try #require(final.fetch(FetchDescriptor<Round>()).first).validateInvariants()
     }
 

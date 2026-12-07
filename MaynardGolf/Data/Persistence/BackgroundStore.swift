@@ -96,6 +96,8 @@ extension BackgroundStore {
     func resolveDuplicates(in changes: ModelChanges, failSave: Bool = false) throws -> ModelChanges {
         prepare()
         var repaired = ModelChanges()
+        var childChanges = changes
+        let priorDeferred = deferredRoundIDs
         do {
             try merge(Player.self, changes: changes.only(Player.self), repaired: &repaired) { loser, winner in
                 for entry in loser.entries ?? [] { entry.player = winner }
@@ -110,6 +112,8 @@ extension BackgroundStore {
                 else { self.deferredRoundIDs.insert(winner.id) }
                 return safe
             }) { loser, winner in
+                childChanges.updated.formUnion(([winner, loser].flatMap { $0.entries ?? [] }).map(\.persistentModelID))
+                childChanges.updated.formUnion(([winner, loser].flatMap { $0.teams ?? [] }).map(\.persistentModelID))
                 for entry in loser.entries ?? [] { entry.round = winner }
                 for team in loser.teams ?? [] { team.round = winner }
                 loser.entries = []
@@ -119,13 +123,19 @@ extension BackgroundStore {
                 for score in loser.scores ?? [] { score.course = winner }
                 loser.scores = []
             }
-            try merge(RoundEntry.self, changes: changes.only(RoundEntry.self), repaired: &repaired) { loser, winner in
+            try merge(RoundEntry.self, changes: childChanges.only(RoundEntry.self), repaired: &repaired,
+                      canMerge: { winner, losers in
+                !([winner] + losers).contains { $0.round.map { self.deferredRoundIDs.contains($0.id) } ?? false }
+            }) { loser, winner in
                 winner.player = winner.player ?? loser.player
                 winner.round = winner.round ?? loser.round
                 loser.player = nil
                 loser.round = nil
             }
-            try merge(RoundTeam.self, changes: changes.only(RoundTeam.self), repaired: &repaired) { loser, winner in
+            try merge(RoundTeam.self, changes: childChanges.only(RoundTeam.self), repaired: &repaired,
+                      canMerge: { winner, losers in
+                !([winner] + losers).contains { $0.round.map { self.deferredRoundIDs.contains($0.id) } ?? false }
+            }) { loser, winner in
                 winner.round = winner.round ?? loser.round
                 loser.round = nil
             }
@@ -142,6 +152,8 @@ extension BackgroundStore {
                 try modelContext.save()
             }
         } catch {
+            deferredRoundIDs.formUnion(priorDeferred)
+            scannedRoundDuplicates = false // retry the whole round scan after a rolled-back save
             modelContext.discardChanges()
             throw error
         }
@@ -153,7 +165,14 @@ extension BackgroundStore {
     /// identities retry every pass, and a first-pass scan rediscovers them after an app restart.
     private func roundMergeIsSafe(_ winner: Round, losers: [Round]) -> Bool {
         let rounds = [winner] + losers
-        let entries = Dictionary(grouping: rounds.flatMap { $0.entries ?? [] }, by: \.id).values.compactMap { group in
+        let groups = Dictionary(grouping: rounds.flatMap { $0.entries ?? [] }, by: \.id)
+        for group in groups.values where group.count > 1 {
+            let metadata = group.enumerated().map { index, entry in
+                DuplicateResolver.Record(key: String(index), id: entry.id, modifiedAt: entry.modifiedAt, stableKey: entry.syncRecordID?.uuidString)
+            }
+            if DuplicateResolver.merges(metadata, touched: [group[0].id]).isEmpty { return false }
+        }
+        let entries = groups.values.compactMap { group in
             group.sorted {
                 let left = $0.modifiedAt ?? .distantPast, right = $1.modifiedAt ?? .distantPast
                 if left != right { return left > right }
@@ -173,7 +192,14 @@ extension BackgroundStore {
                   winner.teamFormat != nil || entries.count == 2 else { return false }
         }
         if winner.usesTeamCards {
-            let teams = Dictionary(grouping: rounds.flatMap { $0.teams ?? [] }, by: \.id).values.compactMap(\.first)
+            let teamGroups = Dictionary(grouping: rounds.flatMap { $0.teams ?? [] }, by: \.id)
+            for group in teamGroups.values where group.count > 1 {
+                let metadata = group.enumerated().map { index, team in
+                    DuplicateResolver.Record(key: String(index), id: team.id, modifiedAt: team.modifiedAt, stableKey: team.syncRecordID?.uuidString)
+                }
+                if DuplicateResolver.merges(metadata, touched: [group[0].id]).isEmpty { return false }
+            }
+            let teams = teamGroups.values.compactMap(\.first)
             guard teams.map(\.side).sorted() == [0, 1],
                   teams.allSatisfy({ $0.strokes.count == winner.holeCount.rawValue }),
                   entries.allSatisfy({ $0.strokes.allSatisfy { $0 == nil } }) else { return false }

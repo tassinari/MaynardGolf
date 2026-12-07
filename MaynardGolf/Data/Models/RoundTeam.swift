@@ -5,8 +5,12 @@ extension MaynardSchemaV1 {
     /// One scramble side's gross card, including a solo side (DM-TM, MP-FMT-03/10, #319).
     /// All stored fields are defaulted or optional for CloudKit; never persist a derived match result.
     @Model
-    final class RoundTeam {
+    final class RoundTeam: SyncRecord {
         var id: UUID = UUID()
+        /// Last local write, from the repository clock; nil for pre-sync records (IC-DM-06/07).
+        var modifiedAt: Date?
+        /// Persisted tie-breaker shared across devices; nil on older development records (IC-DM-06).
+        var syncRecordID: UUID?
         var side: Int = 0
         private(set) var strokes: [Int?] = []
         var handicapStrokes: Int?
@@ -14,6 +18,7 @@ extension MaynardSchemaV1 {
 
         init(id: UUID = UUID(), side: Int, holeCount: HoleCount, handicapStrokes: Int? = nil) {
             self.id = id
+            self.syncRecordID = UUID()
             self.side = side
             self.strokes = Array(repeating: nil, count: holeCount.rawValue)
             self.handicapStrokes = handicapStrokes

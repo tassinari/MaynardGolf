@@ -196,6 +196,11 @@ final class SwiftDataPlayerRepository: PlayerRepository {
     private func save() throws {
         do {
             if failSaves { throw PersistenceError(underlying: "Injected save failure (-uiTestFailPersistence)") }
+            // Stamp every locally changed sync record, including inversely changed owners, atomically.
+            for case let record as any SyncRecord in context.insertedModelsArray + context.changedModelsArray {
+                if record.syncRecordID == nil { record.syncRecordID = UUID() }
+                record.modifiedAt = clock.now
+            }
             try context.save()
         } catch {
             context.discardChanges()
@@ -327,6 +332,11 @@ final class SwiftDataRoundRepository: RoundRepository {
     private func save() throws {
         do {
             if failSaves { throw PersistenceError(underlying: "Injected save failure (-uiTestFailPersistence)") }
+            // Stamp every locally changed sync record, including inversely changed owners, atomically.
+            for case let record as any SyncRecord in context.insertedModelsArray + context.changedModelsArray {
+                if record.syncRecordID == nil { record.syncRecordID = UUID() }
+                record.modifiedAt = clock.now
+            }
             try context.save()
         } catch {
             context.discardChanges()
@@ -419,6 +429,11 @@ final class SwiftDataOutsideScoreRepository: OutsideScoreRepository {
     private func save() throws {
         do {
             if failSaves { throw PersistenceError(underlying: "Injected save failure (-uiTestFailPersistence)") }
+            // Stamp every locally changed sync record, including inversely changed owners, atomically.
+            for case let record as any SyncRecord in context.insertedModelsArray + context.changedModelsArray {
+                if record.syncRecordID == nil { record.syncRecordID = UUID() }
+                record.modifiedAt = clock.now
+            }
             try context.save()
         } catch {
             context.discardChanges()

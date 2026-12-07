@@ -25,6 +25,13 @@ final class NewRoundUITests: MaynardUITestCase {
         start.press(forDuration: 0.3, thenDragTo: end)
     }
 
+    /// UIKit completes the native move and rebuilds the hosted accessibility rows asynchronously.
+    private func waitForName(_ name: String, in slot: Int) {
+        let label = element("newRound.slot.\(slot)").staticTexts.firstMatch
+        let settled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", name), object: label)
+        XCTAssertEqual(XCTWaiter.wait(for: [settled], timeout: timeout), .completed)
+    }
+
     /// DS-NV-04: the table extends under both bars while its insets keep controls reachable.
     func testTableScrollsUnderBarsAndReachesBothEnds() {
         open()
@@ -91,10 +98,10 @@ final class NewRoundUITests: MaynardUITestCase {
         screenshot.lifetime = .keepAlways
         add(screenshot)
         dragHandle(0, to: 3)
-        XCTAssertEqual(element("newRound.slot.3").staticTexts.firstMatch.label, firstName)
+        waitForName(firstName, in: 3)
         assertMissing("newRound.slot.3.tee.blue")
         dragHandle(3, to: 0)
-        XCTAssertEqual(element("newRound.slot.0").staticTexts.firstMatch.label, firstName)
+        waitForName(firstName, in: 0)
         assertMissing("newRound.slot.0.tee.blue")
         // Format must still regroup the native table while Reorder remains active.
         tap("newRound.format.match")

@@ -121,7 +121,8 @@ struct UserDefaultsHistoryTokenStore: HistoryTokenStore, @unchecked Sendable {
 ///
 /// Passes run one after another: a call made while one is running waits for it, then runs its own
 /// pass from the token that pass saved, so the same changes are never published twice and the token
-/// never moves backwards.
+/// never moves backwards. A failed duplicate repair publishes imports without advancing the token,
+/// so observers can refresh and the next pass retries the repair.
 @MainActor
 final class HistoryProcessor {
     /// How long processed history is kept for a store that isn't synced with CloudKit.
@@ -131,18 +132,21 @@ final class HistoryProcessor {
     private let tracker: ModelChangeTracker
     private let tokens: HistoryTokenStore
     private let retention: TimeInterval?
+    private let repair: @MainActor (ModelChanges) async throws -> ModelChanges
     private var lastPass: Task<Void, Never>?
     private let log = Logger(subsystem: "MaynardGolf", category: "Persistence")
 
     /// `retention` nil keeps all history: a CloudKit-synced store (`.live`) must not prune it, because
     /// CloudKit mirroring reads history to find local changes it still has to export, and deleting
-    /// unexported history (a phone offline for a week) forces a sync reset. Revisit with #96.
+    /// unexported history (a phone offline for a week) forces a sync reset (IC-DM-01, #96).
     /// Pass the store's `PersistenceController.Configuration.historyRetention` rather than choosing one.
-    init(store: BackgroundStore, tracker: ModelChangeTracker, tokens: HistoryTokenStore, retention: TimeInterval?) {
+    init(store: BackgroundStore, tracker: ModelChangeTracker, tokens: HistoryTokenStore, retention: TimeInterval?,
+         repair: (@MainActor (ModelChanges) async throws -> ModelChanges)? = nil) {
         self.store = store
         self.tracker = tracker
         self.tokens = tokens
         self.retention = retention
+        self.repair = repair ?? { try await store.resolveDuplicates(in: $0) }
     }
 
     /// Finds changes made by anyone but the main context since the saved token, publishes them, saves the
@@ -160,7 +164,21 @@ final class HistoryProcessor {
 
     private func runPass(now: Date) async throws -> ModelChanges {
         let pass = try await store.changes(after: tokens.load(), excludingAuthor: ModelChangeTracker.localAuthor)
-        tracker.publish(pass.changes)
+        let repaired: ModelChanges
+        do {
+            repaired = try await repair(pass.changes)
+        } catch {
+            // Publish the imported state even when repair must wait. Keep its token/history for retry.
+            log.error("Could not repair imported duplicates; retrying on the next history pass")
+            tracker.publish(pass.changes)
+            return pass.changes
+        }
+        var changes = pass.changes
+        changes.updated.formUnion(repaired.updated)
+        changes.deleted.formUnion(repaired.deleted)
+        changes.inserted.subtract(changes.deleted)
+        changes.updated.subtract(changes.deleted)
+        tracker.publish(changes)
         if let token = pass.token { tokens.save(token) }
         if let retention {
             do {
@@ -169,6 +187,6 @@ final class HistoryProcessor {
                 log.error("Couldn't prune history: \(error.localizedDescription, privacy: .private)")
             }
         }
-        return pass.changes
+        return changes
     }
 }

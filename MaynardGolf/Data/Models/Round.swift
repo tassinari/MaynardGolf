@@ -12,11 +12,15 @@ extension MaynardSchemaV1 {
     /// `finishedAt` is the only completion fact: there's no stored flag that could disagree with it.
     /// CloudKit-compatible (DM-SC-08): every stored property has a default, no unique constraints.
     @Model
-    final class Round {
+    final class Round: SyncRecord {
         #Index<Round>([\.startedAt], [\.finishedAt], [\.deletedAt])
 
         /// App-level identity (DM-RD-01); not unique-constrained, for CloudKit.
         var id: UUID = UUID()
+        /// Last local write, from the repository clock; nil for pre-sync records (IC-DM-06/07).
+        var modifiedAt: Date?
+        /// Persisted tie-breaker shared across devices; nil on older development records (IC-DM-06).
+        var syncRecordID: UUID?
         /// The course, resolved through `CourseProvider` (DM-RD-02).
         var courseID: String = "MaynardGC"
         /// `HoleCount` raw value, set at tee off and never changed (DM-RD-03). Use `holeCount`.
@@ -49,6 +53,7 @@ extension MaynardSchemaV1 {
         init(id: UUID = UUID(), courseID: String = "MaynardGC", holeCount: HoleCount = .nine,
              startedAt: Date = .now, weather: WeatherSnapshot? = nil) {
             self.id = id
+            self.syncRecordID = UUID()
             self.courseID = courseID
             self.holeCountRaw = holeCount.rawValue
             self.startedAt = startedAt

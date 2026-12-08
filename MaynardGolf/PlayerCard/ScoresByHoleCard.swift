@@ -8,7 +8,7 @@ import SwiftUI
 
 /// "Scores by Hole" (PC-SH-01…08, #270): a 3 × 3 grid, one cell per hole 1–9, each with the hole number, its par and
 /// the player's average, and a histogram of 3–5 bars binned by score against par (`ScoresByHole.binRange`, #288),
-/// coloured by relation to par, over a legend. Each cell is one accessibility element. The caller leaves the card out without completed rounds (PC-SH-07).
+/// each fixed at 12 pt wide regardless of bin count (#392), coloured by relation to par, over a legend. Each cell is one accessibility element. The caller leaves the card out without completed rounds (PC-SH-07).
 struct ScoresByHoleCard: View {
     let scores: ScoresByHole
     /// The bars' plot height (58 pt in the artboard), scaled with Dynamic Type.
@@ -52,8 +52,7 @@ struct ScoresByHoleCard: View {
                 ForEach(hole.bins) { bin in
                     UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 5)
                         .fill(Self.color(bin.toPar))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: plotHeight * bin.fraction)
+                        .frame(width: 12, height: plotHeight * bin.fraction)
                         .opacity(bin.count == 0 ? 0 : 1)
                 }
             }
@@ -61,7 +60,7 @@ struct ScoresByHoleCard: View {
             HStack(spacing: DSSpacing.xxs) {
                 ForEach(hole.bins) { bin in
                     Text(verbatim: bin.label).dsFont(.caption).dsNumeric().foregroundStyle(Color.ds.textSecondary)
-                        .frame(maxWidth: .infinity)
+                        .frame(width: 12)
                 }
             }
         }
@@ -138,6 +137,7 @@ private let history: [[Int]] = (0..<16).map { round in
 }
 
 #Preview("Full history") { card(history) }
+#Preview("Three and five bins, uniform bars") { card([[4, 5, 3, 4, 4, 3, 4, 4, 4], [4, 7, 3, 6, 4, 3, 4, 4, 4]]) }
 #Preview("One round") { card([[4, 5, 3, 5, 4, 3, 4, 5, 4]]) }
 #Preview("An ace and a blow-up") { card([[4, 5, 1, 4, 9, 3, 4, 4, 4], [5, 6, 3, 4, 8, 2, 4, 4, 5]]) }
 #Preview("18 holes folded onto 1–9") { card([[4, 5, 3, 4, 4, 3, 4, 4, 4, 5, 6, 4, 5, 5, 4, 5, 5, 5]]) }

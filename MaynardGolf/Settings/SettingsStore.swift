@@ -87,7 +87,7 @@ final class SettingsStore {
         lastAllowance = (0...100).contains(allowance) ? allowance : 85
         showToPar = storage.value(forKey: Key.showToPar.rawValue) as? Bool ?? true
         showShotLine = storage.value(forKey: Key.showShotLine.rawValue) as? Bool ?? true
-        autoAdvance = storage.value(forKey: Key.autoAdvance.rawValue) as? Bool ?? false
+        autoAdvance = storage.value(forKey: Key.autoAdvance.rawValue) as? Bool ?? true
         defaultTee = (storage.value(forKey: Key.defaultTee.rawValue) as? String).map(Tee.init(storedValue:)) ?? .fallback
         lastHoleCount = (storage.value(forKey: Key.lastHoleCount.rawValue) as? Int).map(HoleCount.init(storedValue:)) ?? .fallback
     }

@@ -15,7 +15,7 @@ struct SettingsStoreTests {
         let settings = SettingsStore.inMemory()
         #expect(settings.showToPar)
         #expect(settings.showShotLine)
-        #expect(!settings.autoAdvance)
+        #expect(settings.autoAdvance)
         #expect(settings.lastFormat == .stroke && settings.lastTeamFormat == .bestBall)
         #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
         #expect(settings.defaultTee == .white)
@@ -33,7 +33,7 @@ struct SettingsStoreTests {
         let settings = SettingsStore(storage: storage)
         settings.showToPar = false
         settings.showShotLine = false
-        settings.autoAdvance = true
+        settings.autoAdvance = false
         settings.defaultTee = .blue
         settings.lastFormat = .match
         settings.lastTeamFormat = .scramble
@@ -43,7 +43,7 @@ struct SettingsStoreTests {
         let reopened = SettingsStore(storage: storage)
         #expect(!reopened.showToPar)
         #expect(!reopened.showShotLine)
-        #expect(reopened.autoAdvance)
+        #expect(!reopened.autoAdvance)
         #expect(reopened.defaultTee == .blue)
         #expect(reopened.lastHoleCount == .eighteen)
         #expect(reopened.lastFormat == .match && reopened.lastTeamFormat == .scramble)
@@ -58,7 +58,7 @@ struct SettingsStoreTests {
         #expect(settings.defaultTee == .white)
         #expect(settings.lastHoleCount == .nine)
         #expect(settings.showToPar)
-        #expect(!settings.autoAdvance)
+        #expect(settings.autoAdvance)
         #expect(settings.lastFormat == .stroke && settings.lastTeamFormat == .bestBall)
         #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
     }
@@ -69,11 +69,14 @@ struct SettingsStoreTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = SettingsStore.live(defaults: defaults)
         #expect(settings.showToPar)
+        #expect(settings.autoAdvance)
+        settings.autoAdvance = false
         settings.showToPar = false
         settings.defaultTee = .red
         #expect(defaults.object(forKey: "settings.showToPar") as? Bool == false)
         let reopened = SettingsStore.live(defaults: defaults)
         #expect(!reopened.showToPar)
+        #expect(!reopened.autoAdvance)
         #expect(reopened.defaultTee == .red)
     }
 

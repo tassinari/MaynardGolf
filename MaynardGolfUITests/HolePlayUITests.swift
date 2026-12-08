@@ -89,7 +89,9 @@ final class HolePlayUITests: MaynardUITestCase {
         card.tap()
         tap("score.save")
         assertMissing("hole.panel")
-        XCTAssertTrue(value(card).hasSuffix("on this hole"), value(card))
+        let next = NSPredicate(format: "label BEGINSWITH %@", "Hole 2,")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: next, object: holeCard)], timeout: timeout), .completed)
+        XCTAssertTrue(value(card).hasSuffix("No score yet"), value(card))
     }
 
     /// HP-LB-03, 07, HP-ES-07 (#225): each card opens its own entry; either save returns to the leaderboard.
@@ -218,7 +220,7 @@ final class HolePlayUITests: MaynardUITestCase {
     }
 
     /// NR-CTA-03, HP-NAV-03, RC-TS-02 end to end: a one-player round from New round, every hole scored
-    /// with Auto-advance off, Round complete, Round detail, then Home with no round in progress.
+    /// with Auto-advance on by default, Round complete, Round detail, then Home with no round in progress.
     func testPlayAWholeRound() {
         teeOff(.onePlayer)
         for hole in 1...9 {
@@ -226,7 +228,6 @@ final class HolePlayUITests: MaynardUITestCase {
             tap("score.save")
             if hole < 9 {
                 assertMissing("hole.panel")
-                element("hole.map").swipeLeft()
                 let next = NSPredicate(format: "label BEGINSWITH %@", "Hole \(hole + 1),")
                 _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: next, object: holeCard)], timeout: timeout)
             }

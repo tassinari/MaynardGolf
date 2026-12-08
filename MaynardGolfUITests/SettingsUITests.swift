@@ -54,6 +54,12 @@ final class SettingsUITests: MaynardUITestCase {
         tap("hole.leaderboard")
         tap("score.save")
         XCTAssertTrue(element("hole.panel").waitForNonExistence(timeout: timeout))
+        let holeCard = element("hole.infoCard")
+        let advanced = NSPredicate(format: "label BEGINSWITH %@", "Hole 2,")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: advanced, object: holeCard)], timeout: timeout), .completed)
+        element("hole.map").swipeRight() // Return to the scored hole after the default auto-advance.
+        let scoredHole = NSPredicate(format: "label BEGINSWITH %@", "Hole 1,")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: scoredHole, object: holeCard)], timeout: timeout), .completed)
         let card = elements(prefix: "hole.leaderboard.").firstMatch
         let savedScore = card.value as? String ?? ""
         XCTAssertTrue(savedScore.hasSuffix("on this hole"), savedScore)
@@ -76,7 +82,7 @@ final class SettingsUITests: MaynardUITestCase {
     /// SET-OPT-01…03, SET-OPT-05: the toggles start at their defaults and switch.
     func testToggles() {
         openSettings()
-        let expected = ["settings.toggle.toPar": "1", "settings.toggle.shotLine": "1", "settings.toggle.autoAdvance": "0"]
+        let expected = ["settings.toggle.toPar": "1", "settings.toggle.shotLine": "1", "settings.toggle.autoAdvance": "1"]
         for (id, value) in expected {
             let toggle = app.switches[id]
             XCTAssertTrue(toggle.waitForExistence(timeout: timeout), id)

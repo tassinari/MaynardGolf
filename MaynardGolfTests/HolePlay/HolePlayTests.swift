@@ -265,12 +265,11 @@ struct HolePlayViewModelTests {
     /// HP-NAV-02: the last score on a hole closes the sheet and advances when Auto-advance is on; an edit
     /// on a complete hole doesn't; with it off the hole stays.
     @Test func autoAdvance() throws {
-        let on = SettingsStore.inMemory([.autoAdvance: true])
-        let model = model(try round(["Mark"]), settings: on)
+        let model = model(try round(["Mark"])) // on by default (SET-OPT-03)
         #expect(score(model, 0, 4) == .advance(from: 1, to: 2))
         #expect(model.board == .collapsed)
         #expect(score(model, 0, 5) == .stay) // the hole was already complete
-        let off = self.model(try round(["Phil"])) // off by default (SET-OPT-03)
+        let off = self.model(try round(["Phil"]), settings: .inMemory([.autoAdvance: false]))
         #expect(score(off, 0, 4) == .stay)
     }
 
@@ -1158,7 +1157,7 @@ extension HolePlayViewModelTests {
         try ModelDeletion.apply(try #require(round.sortedEntries.last?.player), in: context, at: TestDates.teeOff)
         #expect(value.save() == .failed && value.board == .collapsed)
         round.deletedAt = nil
-        let surviving = model(round)
+        let surviving = model(round, settings: .inMemory([.autoAdvance: false]))
         #expect(surviving.cards.count == 1 && surviving.usesTeamCards && surviving.matchLeaderboard == nil)
         #expect(!surviving.boardState.usesFloatingAvatars)
         surviving.show(hole: 4)

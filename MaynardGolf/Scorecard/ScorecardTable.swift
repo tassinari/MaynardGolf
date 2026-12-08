@@ -10,6 +10,8 @@ struct ScorecardTable: View {
     let layout: Layout
     var photo: (ScorecardModel.Column) -> UIImage? = { _ in nil }
     var compact = false
+    /// Round detail hides per-hole net annotations while preserving NET totals (#393, RD-SC-03).
+    var showsHoleNetScores = true
     @State private var avatars = AvatarCache()
 
     private static let inset: CGFloat = 8
@@ -215,7 +217,7 @@ struct ScorecardTable: View {
         switch row {
         case .hole(let number, let par, _, _):
             if let cell = card.cell(column: column.id, hole: number) {
-                ScorecardScoreCell(column: column, hole: number, par: par, cell: cell, markSize: markSize)
+                ScorecardScoreCell(column: column, hole: number, par: par, cell: cell, markSize: markSize, showsNetScore: showsHoleNetScores)
             }
         case .total(let segment, _, let sums):
             Text(verbatim: sums[index].map(String.init) ?? "–").dsFont(.bodyEmphasized).dsNumeric()

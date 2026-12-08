@@ -1273,3 +1273,43 @@ extension HolePlayViewModelTests {
         #expect(value.handicapDotCount(for: value.cards[1]) == 0)
     }
 }
+
+
+extension ScoreEntryModelTests {
+    @Test(arguments: [(4, nil, 1, 5), (4, nil, 2, 6), (4, nil, -1, 3),
+                      (3, nil, -5, 1), (5, nil, 10, 12), (4, 3, 2, 3)] as [(Int, Int?, Int, Int)])
+    func expectedGrossDefault(par: Int, saved: Int?, strokes: Int, expected: Int) {
+        #expect(ScoreEntryModel(par: par, saved: saved, expectedStrokes: strokes).value == expected)
+    }
+}
+
+extension HolePlayViewModelTests {
+    /// HP-ES-04 / #397: full-course strokes suggest gross scores even when net scoring is off or zeroed.
+    @Test(arguments: [(HoleCount.nine, 9, false), (.eighteen, 18, false), (.nine, 9, true)])
+    func expectedEntryUsesFrozenCourseHandicap(count: HoleCount, handicap: Int, enabled: Bool) throws {
+        let played = try round(["Mark"], holeCount: count)
+        let entry = try #require(played.sortedEntries.first)
+        played.usesHandicaps = enabled
+        entry.courseHandicap = handicap
+        entry.handicapStrokes = enabled ? 0 : nil
+        try context.save()
+        let value = model(played)
+        for hole in 1...count.rawValue {
+            value.show(hole: hole)
+            value.openScore(for: value.cards[0].id)
+            #expect(value.entry?.value == value.hole!.par + 1)
+            value.closeBoard()
+        }
+        try entry.player?.setHandicapIndex(40)
+        try context.save()
+        value.load()
+        value.show(hole: 1)
+        value.openScore(for: value.cards[0].id)
+        #expect(value.entry?.value == value.hole!.par + 1) // never recalculated from the later player index
+        try entry.setStrokes(3, forHole: 1)
+        try context.save()
+        value.load()
+        value.openScore(for: value.cards[0].id)
+        #expect(value.entry?.value == 3) // editing keeps the saved gross score
+    }
+}

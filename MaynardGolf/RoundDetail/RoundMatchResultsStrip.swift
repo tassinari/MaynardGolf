@@ -15,7 +15,8 @@ struct RoundMatchResultsStrip: View {
             }
             RoundResultTeamsLayout(weights: content.teams.map { CGFloat(max(2, $0.players.count)) }, spacing: DSSpacing.sm) {
                 ForEach(content.teams) { team in
-                    RoundResultTeam(team: team, stacksTotal: content.stacksTeamTotals, photo: photo, openPlayer: openPlayer)
+                    RoundResultTeam(team: team, stacksTotal: content.stacksTeamTotals,
+                                    expandsPlayers: content.players.count == 2 && team.sharedGross == nil, photo: photo, openPlayer: openPlayer)
                 }
             }
             .frame(maxWidth: .infinity)

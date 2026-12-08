@@ -5,6 +5,7 @@ import SwiftUI
 struct RoundResultTeam: View {
     let team: RoundDetailContent.TeamResult
     let stacksTotal: Bool
+    var expandsPlayers = false
     let photo: (RoundDetailContent.PlayerResult) -> UIImage?
     let openPlayer: (UUID) -> Void
 
@@ -12,8 +13,12 @@ struct RoundResultTeam: View {
         VStack(spacing: DSSpacing.sm) {
             HStack(alignment: .top, spacing: DSSpacing.xxs) {
                 ForEach(Array(team.players.enumerated()), id: \.element.id) { index, player in
-                    RoundResultPlayer(player: player, photo: photo(player), showsScore: team.sharedGross == nil,
-                                      openPlayer: openPlayer)
+                    if expandsPlayers {
+                        RoundCompactResultPlayer(player: player, photo: photo(player), showsToPar: false, openPlayer: openPlayer)
+                    } else {
+                        RoundResultPlayer(player: player, photo: photo(player), showsScore: team.sharedGross == nil,
+                                          openPlayer: openPlayer)
+                    }
                     if let total = team.sharedGross, !stacksTotal, index == 0 {
                         teamTotal(total).frame(minHeight: 40)
                     }

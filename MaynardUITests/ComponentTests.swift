@@ -89,7 +89,7 @@ struct IdentityAndChipTextTests {
     }
 
     @Test func avatarSizes() {
-        #expect(AvatarSize.allCases.map(\.rawValue) == [24, 28, 40, 44, 48, 52, 60, 64, 96, 104])
+        #expect(AvatarSize.allCases.map(\.rawValue) == [24, 28, 40, 44, 48, 52, 56, 60, 64, 96, 104])
         #expect(AvatarSize.s.initialSize == 17)
         #expect(AvatarSize.profile.rawValue == 96 && AvatarSize.profile.initialSize == 44) // PC-HDR-02
         // X-06: every initial is WCAG large text (14 pt bold), so white on Flag / Fairway (4.3 : 1) passes at 3 : 1.

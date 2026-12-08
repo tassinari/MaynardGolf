@@ -9,8 +9,10 @@ import UIKit
 /// Avatar sizes in points (DS-ID-01).
 public enum AvatarSize: CGFloat, CaseIterable, Sendable {
     case xxs = 24, xs = 28, s = 40, m = 44, l = 48
-    /// The one-player bottom card on Hole play (HP-LB-02).
+    /// The one-player bottom card on Hole play and compact Round detail headers (HP-LB-02, RD-PL-02).
     case leaderboard = 52
+    /// Compact in-progress cards (#395).
+    case roundResult = 56
     case xl = 60
     /// The `PlayerSummaryCard` avatar (DS-CN-13).
     case summary = 64

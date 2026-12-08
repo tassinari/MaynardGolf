@@ -108,10 +108,12 @@ struct SettingsViewModelTests {
         let model = SettingsViewModel(settings: settings, players: dependencies.players, courses: BundleCourseProvider(), about: about, weather: noWeather)
         model.showToPar = false
         model.showShotLine = false
-        model.autoAdvance = true
+        // Every value moves away from its default (auto-advance starts on, #414), so a write that never
+        // reaches the store fails.
+        model.autoAdvance = false
         model.defaultTee = .yellow
-        #expect(!settings.showToPar && !settings.showShotLine && settings.autoAdvance && settings.defaultTee == .yellow)
-        #expect(!model.showToPar && !model.showShotLine && model.autoAdvance && model.defaultTee == .yellow)
+        #expect(!settings.showToPar && !settings.showShotLine && !settings.autoAdvance && settings.defaultTee == .yellow)
+        #expect(!model.showToPar && !model.showShotLine && !model.autoAdvance && model.defaultTee == .yellow)
     }
 
     @Test func teesAndLocalRulesComeFromTheCourse() throws {

@@ -6,6 +6,7 @@ struct RoundResultTeam: View {
     let team: RoundDetailContent.TeamResult
     let stacksTotal: Bool
     var expandsPlayers = false
+    var usesCardColors = false
     let photo: (RoundDetailContent.PlayerResult) -> UIImage?
     let openPlayer: (UUID) -> Void
 
@@ -38,7 +39,7 @@ struct RoundResultTeam: View {
         }
         .overlay(alignment: .top) {
             if let tag = team.tag {
-                MatchTag(text: tag, side: team.id, isShown: false, highlighted: true)
+                MatchTag(text: tag, side: team.id, isShown: false, highlighted: true, usesCardColors: usesCardColors)
                     .accessibilityIdentifier("roundDetail.matchTag.\(team.id)")
                     .offset(y: -12)
             }

@@ -43,6 +43,21 @@ final class RoundDetailUITests: MaynardUITestCase {
         }
     }
 
+    /// #395: singles keep equal compact result cells inside their match sides, with a winning-side chip.
+    func testCompactSinglesMatchHeader() {
+        launch(Options(seed: .matchClosedEarly, route: "roundDetail"))
+        waitForCount("roundDetail.player.", 2)
+        assertExists("roundDetail.team.0")
+        assertExists("roundDetail.team.1")
+        assertExists("roundDetail.matchTag.0")
+        assertMissing("roundDetail.matchTag.1")
+        let players = elements(prefix: "roundDetail.player.")
+        XCTAssertEqual(players.element(boundBy: 0).frame.width, players.element(boundBy: 1).frame.width, accuracy: 2)
+        captureHeader("Compact singles match header")
+        tap(players.firstMatch.identifier)
+        assertExists("screen.playerCard")
+    }
+
     /// The compact tied status is wired to the detail header and its embedded scorecard.
     func testAllSquareUsesAS() {
         launch(Options(seed: .matchBestBallAllSquare, route: "roundDetail"))

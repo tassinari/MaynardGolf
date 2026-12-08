@@ -11,7 +11,7 @@ struct InProgressMatchSides: View {
         VStack(spacing: DSSpacing.l) {
             if let shared = round.sides.first?.rowResult,
                round.sides.allSatisfy({ $0.rowResult == shared }) {
-                MatchTag(text: shared, side: nil, isShown: false, highlighted: true)
+                MatchTag(text: shared, side: nil, isShown: false, highlighted: true, usesCardColors: true)
             }
             RoundResultTeamsLayout(weights: round.sides.map { CGFloat(max(2, $0.members.count)) }, spacing: DSSpacing.sm) {
                 ForEach(round.sides) { side in
@@ -45,7 +45,7 @@ struct InProgressMatchSides: View {
                     }
                     .overlay(alignment: .top) {
                         if let tag = side.rowResult, round.sides.contains(where: { $0.rowResult != tag }) {
-                            MatchTag(text: tag, side: side.id, isShown: false, highlighted: true).offset(y: -12)
+                            MatchTag(text: tag, side: side.id, isShown: false, highlighted: true, usesCardColors: true).offset(y: -12)
                         }
                     }
                 }

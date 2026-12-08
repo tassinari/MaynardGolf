@@ -10,13 +10,14 @@ struct RoundMatchResultsStrip: View {
     var body: some View {
         VStack(spacing: DSSpacing.l) {
             if let tag = content.sharedMatchTag {
-                MatchTag(text: tag, side: nil, isShown: false, highlighted: true)
+                MatchTag(text: tag, side: nil, isShown: false, highlighted: true, usesCardColors: content.players.count == 2)
                     .accessibilityIdentifier("roundDetail.matchTag.shared")
             }
             RoundResultTeamsLayout(weights: content.teams.map { CGFloat(max(2, $0.players.count)) }, spacing: DSSpacing.sm) {
                 ForEach(content.teams) { team in
                     RoundResultTeam(team: team, stacksTotal: content.stacksTeamTotals,
-                                    expandsPlayers: content.players.count == 2 && team.sharedGross == nil, photo: photo, openPlayer: openPlayer)
+                                    expandsPlayers: content.players.count == 2 && team.sharedGross == nil,
+                                    usesCardColors: content.players.count == 2, photo: photo, openPlayer: openPlayer)
                 }
             }
             .frame(maxWidth: .infinity)

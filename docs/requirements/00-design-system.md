@@ -164,7 +164,7 @@ Every component **must** use these tokens.
 | `hazardFill` | Red 500 | `#E5352B` |
 | `success` | Green 500 | `#34C759` |
 | `matchStatusBackground` / `matchStatusText` (leading and shared tied-match chips, #364) | Green 400 / Green 900 | Green 400 / Green 900 |
-| `historyMatchResultBackground` / `historyMatchResultText` (round-history result badges, #389) | Deep green `#1E7B34` / White | Deep green `#1E7B34` / White |
+| `historyMatchResultBackground` / `historyMatchResultText` (round-history and compact round-card result badges, #389, #395) | Deep green `#1E7B34` / White | Deep green `#1E7B34` / White |
 | `toggleOn` | Green 400 `#34C759` | `#34C759` |
 | `toggleOff` | Separator `#E5E5EA` | `#3A3A3C` |
 | `segmentTrack` / `segmentSelected` | Field Fill `#EEEEF1` / White | `#2C2C2E` / `#636366` |

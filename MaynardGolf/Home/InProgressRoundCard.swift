@@ -6,8 +6,8 @@
 import MaynardUI
 import SwiftUI
 
-/// The card that resumes a round in progress (HOME-IPR-01…05): the "In progress" pill, one column per player
-/// with their to-par (or gross, per Settings), authoritative scramble sides, the live match line and hole progress. The whole card is the
+/// The card that resumes a round in progress (HOME-IPR-01…05): status/format/hole-count badges, count-aware
+/// player cells, outlined match sides and progress through completed holes (#395). The whole card is the
 /// button; `InProgressCardRow` handles the tap, lays the ✕ over the top right (the pill's row leaves room for
 /// it) and adds the swipe and long-press menu.
 struct InProgressRoundCard: View {
@@ -17,79 +17,53 @@ struct InProgressRoundCard: View {
     /// A player's photo for the avatar, decoded once by the view model (`HomeViewModel.avatar(for:photo:)`).
     var avatar: (UUID, Data?) -> UIImage? = { _, _ in nil }
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: DSSpacing.s, alignment: .top), count: 4)
-
     var body: some View {
-        VStack(alignment: .leading, spacing: DSSpacing.l) {
-            StatusPill(.inProgress)
-                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
-                .padding(.trailing, Self.discardButtonRoom)
-            if round.usesTeamCards {
-                HStack(alignment: .top, spacing: DSSpacing.m) {
-                    ForEach(round.sides) { side in
-                        VStack(spacing: DSSpacing.xs) {
-                            PlayerAvatarStack(members: side.members.map {
-                                .init(id: $0.playerID, name: $0.firstName, color: $0.color.palette,
-                                      photo: avatar($0.playerID, $0.photoData))
-                            }, size: .l)
-                            Text(verbatim: side.name).dsFont(.caption).fontWeight(.semibold)
-                                .foregroundStyle(Color.ds.textPrimary).multilineTextAlignment(.center)
-                            Text(verbatim: "\(side.gross ?? 0)").dsFont(.cardName).dsNumeric()
-                                .foregroundStyle(Color.ds.textSecondary)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
+        VStack(alignment: .leading, spacing: DSSpacing.lx) {
+            HStack(spacing: DSSpacing.s) {
+                StatusPill(.inProgress)
+                if round.liveMatchLine != nil {
+                    Text("Match", comment: "In-progress card: match play format badge.")
+                        .dsFont(.caption).bold().foregroundStyle(Color.ds.link)
+                        .padding(.horizontal, DSSpacing.m).padding(.vertical, DSSpacing.xs)
+                        .background(Capsule().fill(Color.ds.link.opacity(0.1)))
                 }
-            } else {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: DSSpacing.m) {
-                    ForEach(round.players) { player in
-                        VStack(spacing: DSSpacing.xs) {
-                            PlayerAvatar(name: player.firstName, color: player.color.palette, photo: avatar(player.playerID, player.photoData), size: .l)
-                            Text(verbatim: player.firstName)
-                                .dsFont(.caption).fontWeight(.semibold)
-                                .foregroundStyle(Color.ds.textPrimary)
-                                .lineLimit(1)
-                            score(player)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                }
+                Text(verbatim: round.holeCount.rawValue.formatted()).dsFont(.label).bold()
+                    .padding(.horizontal, DSSpacing.m).padding(.vertical, DSSpacing.xs)
+                    .background(Capsule().fill(Color.ds.surfaceRaised))
             }
-            if let line = round.liveMatchLine {
-                Text(verbatim: line).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
+            .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+            .padding(.trailing, Self.discardButtonRoom)
+
+            if !round.sides.isEmpty {
+                InProgressMatchSides(round: round, showToPar: showToPar, avatar: avatar)
                     .accessibilityIdentifier("home.inProgress.match")
+            } else {
+                HStack(alignment: .center, spacing: DSSpacing.s) {
+                    ForEach(round.players) { player in
+                        InProgressPlayerSummary(player: player, photo: avatar(player.playerID, player.photoData),
+                                                count: round.players.count, showToPar: showToPar,
+                                                progress: round.players.count == 1 ? round.throughProgress : nil)
+                    }
+                }
             }
-            progress
+            if round.players.count != 1 || !round.sides.isEmpty {
+                Text(verbatim: round.throughProgress ?? "")
+                    .dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textSecondary)
+                    .accessibilityIdentifier("home.inProgressCard.hole")
+            }
         }
         .padding(DSSpacing.xl)
-        .background(RoundedRectangle(cornerRadius: DSRadius.roundCard, style: .continuous).fill(Color.ds.surfaceCard))
+        .background(RoundedRectangle(cornerRadius: DSRadius.roundCard).fill(Color.ds.surfaceCard))
         .dsCardElevation(cornerRadius: DSRadius.roundCard)
-        .contentShape(RoundedRectangle(cornerRadius: DSRadius.roundCard, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: DSRadius.roundCard))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Resume round in progress", comment: "In-progress card's accessibility label."))
         .accessibilityValue(Text(verbatim: [round.holeProgress, round.liveMatchLine].compactMap { $0 }.joined(separator: ", ")))
         .accessibilityAddTraits(.isButton)
     }
 
-    /// Room the top row keeps clear for the ✕ `InProgressCardRow` lays over the card (HOME-IPR-02).
+    /// Room the top row keeps clear for the separate discard button (HOME-IPR-02).
     static let discardButtonRoom: CGFloat = 40
-
-    /// "Hole 3 of 9", bottom left, in sentence case (HOME-IPR-02).
-    private var progress: some View {
-        Text(verbatim: round.holeProgress ?? "")
-            .dsFont(.bodyEmphasized)
-            .foregroundStyle(Color.ds.textSecondary)
-            .accessibilityIdentifier("home.inProgressCard.hole")
-    }
-
-    /// To-par (red under par) or the gross total so far (HOME-IPR-03, 04).
-    @ViewBuilder private func score(_ player: RoundSummary.PlayerScore) -> some View {
-        if showToPar {
-            ToParText(value: player.toPar, style: .cardName)
-        } else {
-            Text(verbatim: "\(player.gross)").dsFont(.cardName).dsNumeric().foregroundStyle(Color.ds.textSecondary)
-        }
-    }
 }
 
 #if DEBUG

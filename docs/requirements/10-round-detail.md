@@ -1,6 +1,6 @@
 # 10 — Round Detail (+ Share)
 
-**Artboards:** Round detail · Round detail Match · Round detail Match scramble · Round detail Match scramble three · Round detail — share sheet (the PDF itself: Round PDF — landscape, Round PDF — 9 holes, see 15-round-pdf)
+**Artboards:** round detail 1 player · round detail 2 players · round detail 2 players match · Round detail · Round detail Match · Round detail Match scramble · Round detail Match scramble three · Round detail — share sheet (the PDF itself: Round PDF — landscape, Round PDF — 9 holes, see 15-round-pdf)
 **Entry:** Home › Recent rounds row, All rounds › completed round, Player card › round row, after Round complete.
 **Exit:** "‹ Rounds" (accessibility "Back to previous rounds") → previous screen.
 
@@ -23,7 +23,7 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 
 | ID | Requirement |
 |----|-------------|
-| RD-HDR-01 | Course name (SF Pro 600 20, the card-name style): "Maynard Golf Club", from the course data. |
+| RD-HDR-01 | Course name (SF Pro 600 22 for one/two players, 20 for larger groups): "Maynard Golf Club", from the course data. |
 | RD-HDR-02 | Meta line "{Sat, Nov 8} · Tee time {8:40 AM} · {4h 12m}" (SF Pro 13, `textSecondary`). The duration runs from round start to the last score saved. Leave out "· duration" if it's unknown. |
 | RD-HDR-03 | Caps line "{BLUE} TEES · PAR {72} · {6,412} YDS" (SF Pro 600 13, tracking 0.04 em, `textSecondary`). Par and yards are for the round's hole count (9 or 18) and tee. |
 | RD-HDR-04 | Trailing weather pill: a `surfaceRaised` capsule with the `WeatherIcon` and the temperature ("62°"). Accessibility "Sunny, 62 degrees". Hidden if the round has no weather. |
@@ -32,14 +32,14 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 ## 4. Player results strip
 | ID | Requirement |
 |----|-------------|
-| RD-PL-01 | For individual stroke play, inside the header card under a hairline (12 pt top padding): a 4-column grid (gap 6), one column per player in round order. 1–3 players keep the same column width, centered. |
-| RD-PL-02 | Each individual stroke column: 40 pt `PlayerAvatar`, first name (SF Pro 600 13), gross total (SF Pro 700 26) and `ToParText` (SF Pro 600 14; under par `underPar`, else `textSecondary`). |
+| RD-PL-01 | For individual stroke play, inside the header card under a hairline (12 pt top padding): count-aware results in round order (#395): one player uses a full-width horizontal row; two players use equal-width horizontal result cells (gap 6); three/four retain centered 76 pt maximum vertical columns. |
+| RD-PL-02 | Solo: 52 pt avatar, 22 pt semibold first name and to-par inline, trailing 48 pt bold gross. Two players: 52 pt avatar above a 20 pt semibold name, alongside 34 pt bold gross with to-par beneath. Three/four players keep 40 pt avatars, 13 pt names, 26 pt gross and to-par underneath. Under par uses `underPar`, otherwise `textSecondary` (#395). |
 | RD-PL-03 | There are **no** badges on the avatars (no WIN, no GHIN). *Per owner direction, header results show gross only; net totals stay in the scorecard and Round complete.* |
 | RD-PL-04 | Tapping any player, including each member of a match/scramble group, opens their Player card. |
-| RD-PL-05 | Match headers group side A then side B in outlined rounded rectangles (radius 18, 1.5 pt `tableHeaderBorder`, gap 10). Members remain in card order within each side; results never reorder players. Singles use one member per group. |
+| RD-PL-05 | Match headers group side A then side B in outlined rounded rectangles (radius 18, 1.5 pt `tableHeaderBorder`, gap 10). Members remain in card order within each side; results never reorder players. Singles use one member per group, with the 52 pt avatar/name stack alongside a 34 pt gross (#395); multi-player sides retain the existing vertical members. |
 | RD-PL-06 | Best-ball groups show each member’s 40 pt avatar, first name and individual gross total. No individual to-par label or winner badge. |
 | RD-PL-07 | Scramble groups show member avatars/names and **one shared gross total per side**, from its authoritative team scorecard; individual entry scores are never displayed. Only when every surviving side has exactly two members does the total sit between them. If either side has one or three members, both sides center their totals below the avatars; a solo member stays centered above its total. This includes 2v1 and player deletions leaving 1v1 or a lone solo side. A three-member group gets three fifths of the available width. The reverse orientation works identically. A surviving scramble side after deletion keeps its shared total without a match result. |
-| RD-PL-08 | A green (`matchStatusBackground` / `matchStatusText`) chip straddles the leading/winning side’s top border. Its text uses shared frozen-net `MatchScoring` / `MatchFormatter` (MP-SC, MP-TX): live nUP, final n&left or nUP, independent of reference side. Later holes do not change a closed result; editing earlier scores recomputes it. Tied matches have one shared AS / Halfed chip above both groups. Individual stroke play has no groups or result chip.  Live tied text uses AS in the shared chip and the format/status line (AS thru n). |
+| RD-PL-08 | A green chip (`historyMatchResultBackground` / `historyMatchResultText` for the two-player layout, otherwise `matchStatusBackground` / `matchStatusText`) straddles the leading/winning side’s top border. Its text uses shared frozen-net `MatchScoring` / `MatchFormatter` (MP-SC, MP-TX): live nUP, final n&left or nUP, independent of reference side. Later holes do not change a closed result; editing earlier scores recomputes it. Tied matches have one shared AS / Halfed chip above both groups. Individual stroke play has no groups or result chip.  Live tied text uses AS in the shared chip and the format/status line (AS thru n). |
 
 ## 5. Scorecard
 | ID | Requirement |

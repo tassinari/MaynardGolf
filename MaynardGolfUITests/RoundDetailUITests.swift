@@ -22,6 +22,42 @@ final class RoundDetailUITests: MaynardUITestCase {
         assertExists("home.settings")
     }
 
+    /// #395: solo gross sits at the trailing edge; two result cells fill the strip equally.
+    func testCompactPlayerHeaders() {
+        for seed in [Seed.onePlayer, .twoPlayers] {
+            launch(Options(seed: seed, route: "roundDetail"))
+            let count = seed == .onePlayer ? 1 : 2
+            waitForCount("roundDetail.player.", count)
+            let players = elements(prefix: "roundDetail.player.")
+            let first = players.element(boundBy: 0).frame
+            if count == 1 {
+                XCTAssertGreaterThan(first.width, 280)
+                XCTAssertLessThan(first.height, 100)
+            } else {
+                let second = players.element(boundBy: 1).frame
+                XCTAssertEqual(first.width, second.width, accuracy: 2)
+                XCTAssertGreaterThan(first.width, 140)
+                XCTAssertEqual(first.midY, second.midY, accuracy: 2)
+            }
+            captureHeader("Compact header — \(seed.rawValue)")
+        }
+    }
+
+    /// #395: singles keep equal compact result cells inside their match sides, with a winning-side chip.
+    func testCompactSinglesMatchHeader() {
+        launch(Options(seed: .matchClosedEarly, route: "roundDetail"))
+        waitForCount("roundDetail.player.", 2)
+        assertExists("roundDetail.team.0")
+        assertExists("roundDetail.team.1")
+        assertExists("roundDetail.matchTag.0")
+        assertMissing("roundDetail.matchTag.1")
+        let players = elements(prefix: "roundDetail.player.")
+        XCTAssertEqual(players.element(boundBy: 0).frame.width, players.element(boundBy: 1).frame.width, accuracy: 2)
+        captureHeader("Compact singles match header")
+        tap(players.firstMatch.identifier)
+        assertExists("screen.playerCard")
+    }
+
     /// The compact tied status is wired to the detail header and its embedded scorecard.
     func testAllSquareUsesAS() {
         launch(Options(seed: .matchBestBallAllSquare, route: "roundDetail"))

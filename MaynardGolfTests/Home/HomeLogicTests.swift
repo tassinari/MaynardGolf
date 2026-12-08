@@ -59,6 +59,7 @@ struct RoundSummaryBuilderTests {
         #expect(summary.isComplete)
         #expect(summary.currentHole == nil)
         #expect(summary.holeProgress == nil)
+        #expect(summary.throughProgress == nil)
     }
 
     /// HOME-IPR-02: the current hole is the first one not every player has scored.
@@ -70,6 +71,7 @@ struct RoundSummaryBuilderTests {
         let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players.map(PlayerSnapshot.init), course: course)
         #expect(summary.currentHole == 3)
         #expect(summary.holeProgress == "Hole 3 of 9")
+        #expect(summary.throughProgress == "Through 2")
         #expect(!summary.isComplete)
         #expect(summary.players[0].gross == round.sortedEntries[0].grossTotal)
     }

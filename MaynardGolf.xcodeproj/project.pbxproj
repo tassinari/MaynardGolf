@@ -373,6 +373,9 @@
 		57AAB0333FF04BB4B06CFB66 /* NewRoundTableContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7F00CFE098E45A8935806ED /* NewRoundTableContentTests.swift */; };
 		EA3A3437C6424313942CFD8B /* NewRoundSetupHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC191A974AD14C7F84C48242 /* NewRoundSetupHeader.swift */; };
 		FEF2131C88934CE7A5AD85D0 /* NewRoundSetupFooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31B71ACAAF0405E944CA065 /* NewRoundSetupFooter.swift */; };
+		FAD31BE0EFDF46079F815056 /* InProgressMatchSides.swift in Sources */ = {isa = PBXBuildFile; fileRef = A83810CEE7B545F4B2B5C5EA /* InProgressMatchSides.swift */; };
+		E08BBCF9103640768524E661 /* InProgressPlayerSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DC638338BE54D1A971EC291 /* InProgressPlayerSummary.swift */; };
+		40E5E362BFD94BA19868D1D9 /* RoundCompactResultPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A87D373BFF7D4203842ACA59 /* RoundCompactResultPlayer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -832,6 +835,9 @@
 		F7F00CFE098E45A8935806ED /* NewRoundTableContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundTableContentTests.swift; sourceTree = "<group>"; };
 		AC191A974AD14C7F84C48242 /* NewRoundSetupHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundSetupHeader.swift; sourceTree = "<group>"; };
 		A31B71ACAAF0405E944CA065 /* NewRoundSetupFooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundSetupFooter.swift; sourceTree = "<group>"; };
+		A83810CEE7B545F4B2B5C5EA /* InProgressMatchSides.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InProgressMatchSides.swift; sourceTree = "<group>"; };
+		3DC638338BE54D1A971EC291 /* InProgressPlayerSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InProgressPlayerSummary.swift; sourceTree = "<group>"; };
+		A87D373BFF7D4203842ACA59 /* RoundCompactResultPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundCompactResultPlayer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1463,6 +1469,7 @@
 				A5617DA0C6E9424793C1DDD2 /* RoundMatchResultsStrip.swift */,
 				8C1B7DFA6C8D40598CB9905B /* RoundResultTeam.swift */,
 				3B75B6AFD4524C3B82555799 /* RoundResultPlayer.swift */,
+				A87D373BFF7D4203842ACA59 /* RoundCompactResultPlayer.swift */,
 				7A1D4780E2A4C6A1E2FB4282 /* RoundDetailViewModel.swift */,
 			);
 			path = RoundDetail;
@@ -1540,6 +1547,8 @@
 				E6B443FC52D5A0FE3940622E /* HomeRecentRoundsSection.swift */,
 				DEA7783496E3B035E5A31999 /* HomePlayersSection.swift */,
 				82DB23010773707569641984 /* InProgressRoundCard.swift */,
+				3DC638338BE54D1A971EC291 /* InProgressPlayerSummary.swift */,
+				A83810CEE7B545F4B2B5C5EA /* InProgressMatchSides.swift */,
 				366B4CDE71F67D8F16BE2C6C /* InProgressCardRow.swift */,
 				4B8CCA01BBB3EE4305CBAAC7 /* CardSwipe.swift */,
 				2BE1A8C06216198CEB568840 /* HomeHeroHeader.swift */,
@@ -2369,6 +2378,8 @@
 				FE5D35F273D91F1E9CF3F217 /* HomeRecentRoundsSection.swift in Sources */,
 				73BA4069B23293E1C9C64F60 /* HomePlayersSection.swift in Sources */,
 				2CD88F264612900292A6C417 /* InProgressRoundCard.swift in Sources */,
+				E08BBCF9103640768524E661 /* InProgressPlayerSummary.swift in Sources */,
+				FAD31BE0EFDF46079F815056 /* InProgressMatchSides.swift in Sources */,
 				B5E3D2FB4326169715CB89CF /* InProgressCardRow.swift in Sources */,
 				620FD62523F93CE663DFDBAA /* CardSwipe.swift in Sources */,
 				F26B1B573909702983C9E240 /* HomeHeroHeader.swift in Sources */,
@@ -2379,6 +2390,7 @@
 				FC45DC7F04E147E6BB515351 /* RoundMatchResultsStrip.swift in Sources */,
 				3E83E034DA6A4FF190101968 /* RoundResultTeam.swift in Sources */,
 				64D4D3B6F1394B0EB941BE82 /* RoundResultPlayer.swift in Sources */,
+				40E5E362BFD94BA19868D1D9 /* RoundCompactResultPlayer.swift in Sources */,
 				8FCD095509A825A698FBE678 /* RoundPDFExporter.swift in Sources */,
 				E56B9AEB989CEB0D7B4EF0B7 /* RoundPDFPreviewData.swift in Sources */,
 				EB7EF20D4F40F4A5F3B711B7 /* RoundPDFRenderer.swift in Sources */,

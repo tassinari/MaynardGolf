@@ -59,10 +59,13 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
     case linkCompact
     /// History result badge 12, bold, +0.04 em tracking: "1 UP", "3&2", "Half" (#389).
     case historyMatchResult
+    /// Solo Round detail gross total, 48 pt bold and tabular (RD-PL-02).
+    case roundTotal
 
     /// Point size at the default (Large) content size.
     public var size: CGFloat {
         switch self {
+        case .roundTotal: 48
         case .display: 72
         case .titleXL: 44
         case .numeral: 40
@@ -89,7 +92,7 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
 
     public var weight: Font.Weight {
         switch self {
-        case .display, .titleXL, .title, .section, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeNumeral, .chipScore, .chipScoreWide, .historyMatchResult: .bold
+        case .roundTotal, .display, .titleXL, .title, .section, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeNumeral, .chipScore, .chipScoreWide, .historyMatchResult: .bold
         case .numeral, .label, .labelSmall, .bodyEmphasized, .cardName, .holeYards, .holeHandicap, .labelMicro, .profileName, .linkCompact: .semibold
         case .body, .caption: .regular
         }
@@ -98,7 +101,7 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
     /// The text style it scales with.
     public var relativeTo: UIFont.TextStyle {
         switch self {
-        case .display, .titleXL: .largeTitle
+        case .roundTotal, .display, .titleXL: .largeTitle
         case .numeral, .title, .holeNumeral: .title1
         case .chipNumeral, .cardName, .chipScoreWide: .title3
         case .dateDay, .holeStat, .profileName: .title2
@@ -130,7 +133,7 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
 
     /// Whether the style is a tabular numeral.
     public var isNumeral: Bool {
-        [.numeral, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeYards, .holeHandicap, .holeNumeral, .chipScore, .chipScoreWide].contains(self)
+        [.roundTotal, .numeral, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeYards, .holeHandicap, .holeNumeral, .chipScore, .chipScoreWide].contains(self)
     }
 
     /// The largest content size the style grows to: numerals stop at XXXL (X-07), so big score and

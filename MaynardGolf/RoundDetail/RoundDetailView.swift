@@ -203,14 +203,14 @@ struct RoundHeaderCard: View {
     let photo: (RoundDetailContent.PlayerResult) -> UIImage?
     let openPlayer: (UUID) -> Void
 
-    /// Up to 76 pt each: 1–3 players keep that width, centred; 4 shrink to fit a narrow screen (X-19).
+    /// Three/four-player stroke strips retain centered columns, at most 76 pt each (X-19).
     private let columns = Array(repeating: GridItem(.flexible(maximum: 76), spacing: DSSpacing.xs), count: 4)
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpacing.ml) {
             HStack(alignment: .top, spacing: DSSpacing.m) {
                 VStack(alignment: .leading, spacing: DSSpacing.xxs) {
-                    Text(verbatim: content.courseName).dsFont(.cardName).foregroundStyle(Color.ds.textPrimary)
+                    Text(verbatim: content.courseName).dsFont(content.players.count <= 2 ? .profileName : .cardName).foregroundStyle(Color.ds.textPrimary)
                     Text(verbatim: content.metaLine).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
                     Text(verbatim: content.teeLine).dsFont(.label).foregroundStyle(Color.ds.textSecondary)
                     if let line = content.formatLine {
@@ -227,7 +227,14 @@ struct RoundHeaderCard: View {
                 }
             }
             DSDivider()
-            if content.teams.isEmpty {
+            if content.teams.isEmpty, content.players.count <= 2 {
+                HStack(spacing: DSSpacing.xs) {
+                    ForEach(content.players) { player in
+                        RoundCompactResultPlayer(player: player, photo: photo(player), solo: content.players.count == 1, openPlayer: openPlayer)
+                    }
+                }
+                .padding(.top, DSSpacing.xs)
+            } else if content.teams.isEmpty {
                 LazyVGrid(columns: Array(columns.prefix(max(content.players.count, 1))), alignment: .center, spacing: DSSpacing.xs) {
                     ForEach(content.players) { player in
                         RoundResultPlayer(player: player, photo: photo(player), showsScore: true, showsToPar: true, openPlayer: openPlayer)

@@ -76,9 +76,9 @@ final class ScorecardViewModel {
     }
 
     /// Shared spoken metadata for the live and compact score cells (SC-PT-HC-02, SC-PT-MP-01).
-    static func cellLabel(player: String, hole: Int, cell: ScorecardModel.Cell, par: Int) -> String {
+    static func cellLabel(player: String, hole: Int, cell: ScorecardModel.Cell, par: Int, showsNetScore: Bool = true) -> String {
         var parts = [cellLabel(player: player, hole: hole, score: cell.gross, par: par)]
-        if let net = cell.net { parts.append(String(localized: "net \(net)", comment: "Scorecard cell: net strokes.")) }
+        if showsNetScore, let net = cell.net { parts.append(String(localized: "net \(net)", comment: "Scorecard cell: net strokes.")) }
         if cell.strokes != 0 { parts.append(String(localized: "\(cell.strokes) handicap strokes", comment: "Scorecard cell: signed handicap allocation.")) }
         return parts.joined(separator: ", ")
     }

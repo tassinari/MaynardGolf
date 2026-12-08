@@ -22,7 +22,7 @@ struct RoundDetailView: View {
             VStack(spacing: DSSpacing.l) {
                 if let content = model.content {
                     RoundHeaderCard(content: content, photo: model.avatar) { router.push(.playerCard($0)) }
-                    ScorecardTable(card: content.scorecard, layout: .portrait, photo: model.avatar, compact: true)
+                    ScorecardTable(card: content.scorecard, layout: .portrait, photo: model.avatar, compact: true, showsHoleNetScores: false)
                         .clipShape(RoundedRectangle(cornerRadius: DSRadius.card + 2, style: .continuous))
                         .dsCardElevation(cornerRadius: DSRadius.card + 2)
                         .accessibilityElement(children: .contain)
@@ -258,7 +258,7 @@ func roundDetail(_ fixture: Fixture, offset: Int = 0) -> some View {
         .environment(\.dependencies, dependencies) // keeps the store alive
 }
 
-#Preview("Stroke net header") { roundDetail(.strokeNetFinished) }
+#Preview("Gross hole scores with NET summary") { roundDetail(.strokeNetFinished) }
 #Preview("Best ball result line") { roundDetail(.matchBestBallFinished) }
 #Preview("Scramble result line") { roundDetail(.matchScrambleFinished) }
 #Preview("Match Half header") { roundDetail(.matchHalved) }

@@ -61,7 +61,8 @@ struct NewRoundHandicapView: View {
                 Text(verbatim: model.allowanceText).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
                     .accessibilityHidden(true)
             }
-            Slider(value: $model.allowance, in: 0...100, step: 1) {
+            // Whole percentages and the 85% detent come from the model; a continuous track omits native step ticks (#396).
+            Slider(value: $model.allowance, in: 0...100) {
                 Text("Handicap allowance percent", comment: "New round, VoiceOver: the allowance slider.")
             }
             .tint(Color.ds.primaryAction)

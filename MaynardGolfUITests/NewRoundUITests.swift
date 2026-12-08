@@ -293,6 +293,10 @@ final class NewRoundHandicapUITests: MaynardUITestCase {
         let percent = Int((allowance.value as? String ?? "").filter(\.isNumber))
         XCTAssertTrue((40...60).contains(percent ?? -1), "the native slider should keep tracking through value updates")
         XCTAssertTrue(firstStrokes.waitForExistence(timeout: timeout))
+        let track = XCTAttachment(screenshot: app.screenshot())
+        track.name = "Allowance track without step ticks"
+        track.lifetime = .keepAlways
+        add(track)
         setHandicaps(on: false)
         assertMissing("newRound.handicap.allowance")
         assertMissing("newRound.handicap.override")

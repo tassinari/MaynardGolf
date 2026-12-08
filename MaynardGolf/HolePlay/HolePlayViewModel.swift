@@ -32,6 +32,8 @@ final class HolePlayViewModel {
         let side: Int?
         let members: [PlayerSnapshot]
         let handicapStrokes: Int?
+        /// Full frozen course handicap for gross entry suggestions, independent of net scoring (#397).
+        let expectedHandicapStrokes: Int?
         let tee: Tee
         let hasMixedTees: Bool
 
@@ -594,7 +596,7 @@ final class HolePlayViewModel {
                     let name = MatchFormatter.sideName(members.map(\.firstName))
                     return Card(id: row.id, firstName: name, fullName: name, color: first.color,
                                 photoData: first.photoData, playerID: nil, strokes: row.strokes, side: row.side,
-                                members: members, handicapStrokes: row.handicapStrokes,
+                                members: members, handicapStrokes: row.handicapStrokes, expectedHandicapStrokes: row.handicapStrokes,
                                 tee: entry.tee,
                                 hasMixedTees: Set(snapshot.entries.filter { $0.side == row.side }.map(\.tee)).count > 1)
                 }
@@ -604,7 +606,7 @@ final class HolePlayViewModel {
                          fullName: entry.player.map { PlayerSnapshot($0).fullName } ?? "", color: entry.player?.color ?? .lake,
                          photoData: entry.player?.photoData, playerID: entry.player?.id, strokes: entry.strokes,
                          side: entry.side, members: entry.player.map { [PlayerSnapshot($0)] } ?? [],
-                         handicapStrokes: entry.handicapStrokes, tee: entry.tee, hasMixedTees: false)
+                         handicapStrokes: entry.handicapStrokes, expectedHandicapStrokes: entry.courseHandicap, tee: entry.tee, hasMixedTees: false)
                 }
             }
             if !hasLoaded { // resume where the round was left (HP-NAV-04), or hole 1 to edit (HP-ED-01)
@@ -662,10 +664,12 @@ final class HolePlayViewModel {
     /// The Players page (HP-PS-01).
     func openPlayers() { board = .players }
 
-    /// Enter score for a card, starting from its saved score or par (HP-PS-05, HP-ES-04).
+    /// Enter a saved gross score, or suggest par plus frozen expected strokes (HP-PS-05, HP-ES-04).
     func openScore(for cardID: UUID) {
         guard let card = cards.first(where: { $0.id == cardID }), let hole else { return }
-        board = .entering(cardID, ScoreEntryModel(par: hole.par, saved: card.score(onHole: currentHole)))
+        let expected = StrokeAllocation.strokes(onHoleRanked: hole.handicap,
+                                                handicapStrokes: card.expectedHandicapStrokes, holes: holes.count)
+        board = .entering(cardID, ScoreEntryModel(par: hole.par, saved: card.score(onHole: currentHole), expectedStrokes: expected))
     }
 
     /// Back to the Players page without saving (HP-ES-02).

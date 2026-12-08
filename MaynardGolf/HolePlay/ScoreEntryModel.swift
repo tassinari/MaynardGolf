@@ -7,7 +7,7 @@ import Foundation
 import MaynardUI
 
 /// The Enter score sheet's value (HP-DT-03, HP-ES-03…06): one player's strokes on one hole, kept in
-/// 1…12, starting from their saved score or par, with its name and the four quick picks. Pure, 100 %
+/// 1…12, starting from their saved score or expected gross score, with its name and the four quick picks. Pure, 100 %
 /// unit coverage.
 struct ScoreEntryModel: Equatable, Sendable {
     /// The stepper's range (HP-ES-03): 12 is a fixed bound, not the net double-bogey posting cap.
@@ -17,10 +17,10 @@ struct ScoreEntryModel: Equatable, Sendable {
     /// The strokes shown, always in `range`.
     private(set) var value: Int
 
-    /// Starts from `saved` if there's one, otherwise par (HP-ES-04); clamped to `range`.
-    init(par: Int, saved: Int?) {
+    /// Saved scores win; a new score starts at par plus the signed expected hole strokes (HP-ES-04, #397).
+    init(par: Int, saved: Int?, expectedStrokes: Int = 0) {
         self.par = par
-        value = Self.clamped(saved ?? par)
+        value = Self.clamped(saved ?? (par + expectedStrokes))
     }
 
     /// "Birdie", "Par", "Ace" … for the badge (HP-ES-05).

@@ -49,6 +49,8 @@ struct PlayerFormView: View {
                 .buttonStyle(.dsNeutralPill)
                 .accessibilityIdentifier("addPlayer.cancel")
         }
+        // AP-NAV-02 / #394: inset the entire custom bar, including Cancel and title, in both form modes.
+        .safeAreaPadding(.top, DSSpacing.l)
         .interactiveDismissDisabled(model.isDirty)
         .confirmationDialog(model.discardTitle, isPresented: $confirmingDiscard, titleVisibility: .visible) {
             Button(role: .destructive) { dismiss() } label: { Text("Discard", comment: "Throws away the form's changes.") }
@@ -361,6 +363,8 @@ private func previewModel(_ fixture: Fixture = .fullHistory, editing: PreviewEdi
 #Preview("Create, Dark") {
     NavigationStack { previewForm(previewModel { $0.firstName = "Mark" }) }.preferredColorScheme(.dark)
 }
+#Preview("Edit, Dark") { NavigationStack { previewForm(previewModel(editing: .anyone)) }.preferredColorScheme(.dark) }
+#Preview("Edit, AX3") { NavigationStack { previewForm(previewModel(editing: .anyone)) }.dynamicTypeSize(.accessibility3) }
 #Preview("Create, AX3") {
     NavigationStack { previewForm(previewModel { $0.firstName = "Mark"; $0.handicapText = "8.4" }) }
         .dynamicTypeSize(.accessibility3)

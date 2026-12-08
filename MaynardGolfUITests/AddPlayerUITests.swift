@@ -27,6 +27,10 @@ final class AddPlayerUITests: MaynardUITestCase {
     /// AP-CR-01…03, AP-CL-02: name → color → Create → the new player is on Home.
     func testCreateAPlayer() {
         openAddPlayer()
+        let topInset = XCTAttachment(screenshot: app.screenshot())
+        topInset.name = "Add player — top inset"
+        topInset.lifetime = .keepAlways
+        add(topInset)
         XCTAssertFalse(create.isEnabled) // no first name yet
         XCTAssertTrue(element("addPlayer.color.lake").isSelected) // the first unused color
         type("Rory", into: "addPlayer.firstName")
@@ -105,6 +109,10 @@ final class AddPlayerUITests: MaynardUITestCase {
     func testEditIsPrefilledAndSavesChanges() {
         launch(Options(seed: .onePlayer, route: "editPlayer"))
         assertExists("addPlayer.save")
+        let topInset = XCTAttachment(screenshot: app.screenshot())
+        topInset.name = "Edit player — top inset"
+        topInset.lifetime = .keepAlways
+        add(topInset)
         XCTAssertEqual(element("addPlayer.firstName").value as? String, "Mark")
         XCTAssertFalse(element("addPlayer.save").isEnabled)
         tap("addPlayer.color.moss")

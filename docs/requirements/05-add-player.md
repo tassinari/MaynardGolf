@@ -12,7 +12,7 @@ A `background` (Gray 50) form screen with a `DSNavigationBar` (Cancel / "Add pla
 | ID | Requirement |
 |----|-------------|
 | AP-NAV-01 | Leading "Cancel" pill. If any field is dirty, confirm "Discard new player?" (Discard / Keep editing). |
-| AP-NAV-02 | Centered title "Add player". |
+| AP-NAV-02 | Centered title "Add player". Add and Edit player both inset the full custom navigation bar 16 pt below the top safe-area edge, giving Cancel and the title breathing room (#394). |
 
 ## 3. Photo
 Tapping the avatar opens the system photo picker straight away. Choosing a photo opens **Move and Scale**, where the player positions it in a circle. Done puts it on the avatar. The app takes photos from the library only; there's no camera option.

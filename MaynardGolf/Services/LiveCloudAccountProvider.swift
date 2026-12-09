@@ -7,6 +7,7 @@ import OSLog
 /// Observes Core Data's SwiftData mirroring events without interrupting play (IC-ER-01).
 @MainActor @Observable
 final class LiveCloudAccountProvider: CloudAccountProvider {
+    private let isEnabled: Bool
     private var account = CKAccountStatus.couldNotDetermine
     private var failure: CloudBackupStatus?
     private var active: Set<UUID> = []
@@ -18,13 +19,15 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
     @ObservationIgnored private var refreshGeneration = 0
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "iCloud")
 
-    init(notifications: NotificationCenter? = .default,
+    init(isEnabled: Bool = true, notifications: NotificationCenter? = .default,
          accountStatus: (@MainActor () async throws -> CKAccountStatus)? = nil) {
+        self.isEnabled = isEnabled
         self.notifications = notifications
         self.accountStatus = accountStatus
     }
 
     var status: CloudBackupStatus {
+        if !isEnabled { return .off }
         if account == .noAccount { return .signedOut }
         if account == .restricted { return .syncError }
         if let failure { return failure }
@@ -39,6 +42,7 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
 
     /// Registers once; account changes and foreground refreshes keep the existing local store.
     func start() async {
+        guard isEnabled else { return }
         if observers.isEmpty, let notifications {
             observers.append(notifications.addObserver(forName: .CKAccountChanged, object: nil, queue: nil) { [weak self] _ in
                 Task { @MainActor [weak self] in await self?.accountChanged() }
@@ -68,6 +72,7 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
 
     /// A late answer to an older request cannot overwrite a newer account refresh.
     func refresh() async {
+        guard isEnabled else { return }
         refreshGeneration += 1
         let generation = refreshGeneration
         do {

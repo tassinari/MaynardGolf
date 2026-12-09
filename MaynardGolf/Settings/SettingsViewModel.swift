@@ -41,6 +41,14 @@ final class SettingsViewModel {
         }
     }
 
+    var iCloudSyncEnabled: Bool {
+        get { settings.iCloudSyncEnabled }
+        set { settings.iCloudSyncEnabled = newValue }
+    }
+
+    /// Remains pending across navigation until a new process opens the requested configuration.
+    var syncRestartRequired: Bool { settings.iCloudSyncEnabled != settings.activeICloudSyncEnabled }
+
     var showToPar: Bool {
         get { settings.showToPar }
         set { settings.showToPar = newValue }

@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A free and open source project" : {
+      "comment" : "Settings: subtitle under the GitHub source link."
+    },
+    "Fully close and reopen Maynard Golf to apply this change. Your players and rounds stay on this device. Existing iCloud data is kept." : {
+      "comment" : "Settings: explains when the sync switch takes effect and that data is retained."
+    },
+    "Keep rounds and players on all your devices" : {
+      "comment" : "Settings: hint under iCloud Sync."
+    },
+    "Maynard Golf by Mark Tassinari" : {
+      "comment" : "Settings: app author footer."
+    },
+    "Not affiliated with Maynard Golf Course" : {
+      "comment" : "Settings: independent app disclaimer."
+    },
+    "Reopen the app to apply this change" : {
+      "comment" : "Settings: pending iCloud Sync preference."
+    },
+    "Reopen to apply iCloud Sync" : {
+      "comment" : "Settings: sync preference change requires reopening the app."
+    },
+    "See the source on GitHub" : {
+      "comment" : "Settings: opens the public source repository."
+    },
+    "iCloud Sync" : {
+      "comment" : "Settings option to enable iCloud syncing on this device."
+    },
+    "iCloud Sync is off. Your players and rounds are saved on this device. Enable it in Options to resume syncing after reopening the app." : {
+      "comment" : "Explanation when sync is disabled."
+    },
     "Enter gross score, net is calculated." : {
       "comment" : "Enter score guidance above the gross numeral, only on a hole receiving handicap strokes.",
       "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter gross score, net is calculated." } } }
@@ -835,9 +865,6 @@
     "Latest Scores" : {
       "comment" : "Player card: the title of the graph of the player's latest scores."
     },
-    "Leaderboard shows −2 instead of 70" : {
-      "comment" : "Settings: hint under Show to-par scores."
-    },
     "Line graph of the last %lld %lld-hole scores, from %lld on %@ to %lld on %@, best %lld on %@" : {
       "comment" : "Player card, VoiceOver: the Latest Scores graph, e.g. 'Line graph of the last 10 18-hole scores, from 82 on Sep 6 to 77 on Nov 8, best 74 on Oct 25'."
     },
@@ -996,9 +1023,6 @@
     },
     "Looking up ratings…" : {
       "comment" : "Find course: shown while a tapped course's ratings load."
-    },
-    "Made for weekend foursomes" : {
-      "comment" : "Settings: the footer under About."
     },
     "Mail isn't set up" : {
       "comment" : "Settings: alert title when there's no way to send mail."
@@ -1331,9 +1355,6 @@
     },
     "Show my location" : {
       "comment" : "Hole play: the button that shows the player's position on the map."
-    },
-    "Show to-par scores" : {
-      "comment" : "Settings option."
     },
     "Slope" : {
       "comment" : "Add course: the label of the slope rating field, shown in caps."

@@ -9,9 +9,8 @@ import StoreKit
 import SwiftUI
 import UIKit
 
-/// Settings (02-settings): Options (toggles, Default tees and Marquee player), Local rules and About, pushed from
-/// Home's gear. Changes save at once through `SettingsStore` or the player repository (SET-DT-03, 04). The iCloud backup row
-/// observes the injected account provider (SET-AB-08, IC-ST-01).
+/// Settings artboard: device options, Local rules, source link and author footer.
+/// Sync preferences persist immediately and take effect when the app next opens; local data stays intact.
 struct SettingsView: View {
     @State private var model: SettingsViewModel
     @Environment(Router.self) private var router
@@ -20,6 +19,7 @@ struct SettingsView: View {
     @State private var composingFeedback = false
     @State private var noMail = false
     @State private var cloudExplanation = false
+    @State private var syncRestartExplanation = false
 
     init(model: SettingsViewModel) {
         _model = State(initialValue: model)
@@ -34,11 +34,13 @@ struct SettingsView: View {
             }
             .padding(.horizontal, DSSpacing.gutter)
             .padding(.top, DSSpacing.xxxl)
-            .padding(.bottom, DSSpacing.xxxl * 2)
+            .padding(.bottom, DSSpacing.xl * 2)
         }
         .accessibilityIdentifier("screen.settings")
         .task { await model.loadWeatherAttribution() }
-        .task { await model.marquee.observe() }
+        .onChange(of: model.iCloudSyncEnabled) { _, _ in
+            syncRestartExplanation = model.syncRestartRequired
+        }
         .background(Color.ds.background.ignoresSafeArea())
         .dsNavigationBar(Text("Settings", comment: "Settings screen title.")) {
             Button { router.pop() } label: {
@@ -54,13 +56,20 @@ struct SettingsView: View {
         }
 
         .alert(Text("iCloud backup", comment: "Settings: backup status row and explanation title."), isPresented: $cloudExplanation) {
-            Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
-                Text("Open Settings", comment: "Opens the system Settings app for iCloud backup help.")
+            if model.cloud.status != .off {
+                Button { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } } label: {
+                    Text("Open Settings", comment: "Opens the system Settings app for iCloud backup help.")
+                }
+                .accessibilityIdentifier("settings.cloud.openSettings")
             }
-            .accessibilityIdentifier("settings.cloud.openSettings")
             Button(role: .cancel) {} label: { Text("OK", comment: "Dismisses an alert.") }
         } message: {
             Text(model.cloud.status.explanation)
+        }
+        .alert(Text("Reopen to apply iCloud Sync", comment: "Settings: sync preference change requires reopening the app."), isPresented: $syncRestartExplanation) {
+            Button(role: .cancel) {} label: { Text("OK", comment: "Dismisses an alert.") }
+        } message: {
+            Text("Fully close and reopen Maynard Golf to apply this change. Your players and rounds stay on this device. Existing iCloud data is kept.", comment: "Settings: explains when the sync switch takes effect and that data is retained.")
         }
         .alert(Text("Mail isn't set up", comment: "Settings: alert title when there's no way to send mail."), isPresented: $noMail) {
             Button(role: .cancel) {} label: { Text("OK", comment: "Dismisses an alert.") }
@@ -75,12 +84,8 @@ struct SettingsView: View {
     private var options: some View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: DSSpacing.s) {
-            SectionHeader(Text("Options", comment: "Settings section title."))
-            CardContainer {
-                toggle(Text("Show to-par scores", comment: "Settings option."),
-                       hint: Text("Leaderboard shows −2 instead of 70", comment: "Settings: hint under Show to-par scores."),
-                       isOn: $model.showToPar, id: "settings.toggle.toPar")
-                DSDivider()
+            sectionTitle(Text("Options", comment: "Settings section title."))
+            CardContainer(horizontalPadding: DSSpacing.gutter) {
                 toggle(Text("Shot line on map", comment: "Settings option."),
                        hint: Text("Dotted line from tee to pin", comment: "Settings: hint under Shot line on map."),
                        isOn: $model.showShotLine, id: "settings.toggle.shotLine")
@@ -93,25 +98,33 @@ struct SettingsView: View {
                     defaultTees(selection: $model.defaultTee)
                 }
                 DSDivider()
-                Button { router.push(.marqueePlayer) } label: {
-                    SettingsRow(Text("Marquee player", comment: "Settings option and player selection screen title.")) {
-                        HStack(spacing: DSSpacing.xs) {
-                            Text(verbatim: model.marquee.selectionName).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
-                            chevron
-                        }
-                    }
-                    .contentShape(Rectangle())
+                toggle(Text("iCloud Sync", comment: "Settings option to enable iCloud syncing on this device."),
+                       hint: Text("Keep rounds and players on all your devices", comment: "Settings: hint under iCloud Sync."),
+                       isOn: $model.iCloudSyncEnabled, id: "settings.toggle.iCloudSync")
+                if model.syncRestartRequired {
+                    Text("Reopen the app to apply this change", comment: "Settings: pending iCloud Sync preference.")
+                        .dsFont(.settingsHint).foregroundStyle(Color.ds.textSecondary)
+                        .padding(.bottom, DSSpacing.s)
+                        .accessibilityIdentifier("settings.syncRestartRequired")
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Marquee player", comment: "Settings option and player selection screen title."))
-                .accessibilityValue(Text(verbatim: model.marquee.selectionName))
-                .accessibilityIdentifier("settings.marqueePlayer")
+                if model.cloud.status != .on {
+                    DSDivider()
+                    Button { cloudExplanation = true } label: {
+                        SettingsRow(Text("iCloud backup", comment: "Settings: backup status row and explanation title."), compact: true) {
+                            Text(model.cloud.status.title).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("settings.cloud")
+                }
             }
         }
     }
 
     private func toggle(_ label: Text, hint: Text, isOn: Binding<Bool>, id: String) -> some View {
-        SettingsRow(label, hint: hint) {
+        SettingsRow(label, hint: hint, compact: true) {
             Toggle(isOn: isOn) { label }
                 .toggleStyle(.ds)
                 .labelsHidden()
@@ -135,7 +148,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.defaultTees.\(tee.id.rawValue)")
             }
         } label: {
-            SettingsRow(Text("Default tees", comment: "Settings option: the tee New round preselects.")) {
+            SettingsRow(Text("Default tees", comment: "Settings option: the tee New round preselects."), compact: true) {
                 HStack(spacing: DSSpacing.xs) {
                     if let dot = TeeDot.Tee(rawValue: model.defaultTee.rawValue) { TeeDot(dot) }
                     Text(verbatim: model.defaultTeeInfo?.localizedName ?? model.defaultTee.localizedName)
@@ -143,6 +156,7 @@ struct SettingsView: View {
                     Image(systemName: "chevron.right").foregroundStyle(Color.ds.textTertiary).accessibilityHidden(true)
                 }
             }
+            .frame(minHeight: 56)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -155,8 +169,8 @@ struct SettingsView: View {
 
     private func localRules(_ summary: (title: String, subtitle: String)) -> some View {
         VStack(alignment: .leading, spacing: DSSpacing.s) {
-            SectionHeader(Text("Local rules", comment: "Settings section title."))
-            CardContainer {
+            sectionTitle(Text("Local rules", comment: "Settings section title."))
+            CardContainer(horizontalPadding: DSSpacing.gutter) {
                 Button { router.present(.localRules) } label: {
                     HStack(spacing: DSSpacing.m) {
                         Image(systemName: "flag")
@@ -165,8 +179,8 @@ struct SettingsView: View {
                             .background(RoundedRectangle(cornerRadius: DSRadius.chip, style: .continuous).fill(Color.ds.surfaceRaised))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(verbatim: summary.title).dsFont(.bodyEmphasized).foregroundStyle(Color.ds.textPrimary)
-                            Text(verbatim: summary.subtitle).dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
+                            Text(verbatim: summary.title).dsFont(.settingsLabel).foregroundStyle(Color.ds.textPrimary)
+                            Text(verbatim: summary.subtitle).dsFont(.settingsHint).foregroundStyle(Color.ds.textSecondary)
                         }
                         Spacer(minLength: DSSpacing.s)
                         chevron
@@ -185,23 +199,13 @@ struct SettingsView: View {
 
     private var about: some View {
         VStack(alignment: .leading, spacing: DSSpacing.s) {
-            SectionHeader(Text("About", comment: "Settings section title."))
-            CardContainer {
-                SettingsRow(Text("Version", comment: "Settings: the app version row.")) {
+            sectionTitle(Text("About", comment: "Settings section title."))
+            CardContainer(horizontalPadding: DSSpacing.gutter) {
+                SettingsRow(Text("Version", comment: "Settings: the app version row."), compact: true) {
                     Text(verbatim: model.versionText).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("settings.version")
-                DSDivider()
-                Button { cloudExplanation = model.cloud.status.opensExplanation } label: {
-                    SettingsRow(Text("iCloud backup", comment: "Settings: backup status row and explanation title.")) {
-                        Text(model.cloud.status.title).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("settings.cloud")
                 DSDivider()
                 actionRow(Text("Send feedback", comment: "Settings: opens a mail to the developer."), id: "settings.feedback", action: sendFeedback)
                 DSDivider()
@@ -211,6 +215,11 @@ struct SettingsView: View {
                 DSDivider()
                 actionRow(Text("Rate the app", comment: "Settings: asks to rate the app in the App Store."), id: "settings.rate") {
                     requestReview()
+                }
+                DSDivider()
+                actionRow(Text("See the source on GitHub", comment: "Settings: opens the public source repository."), id: "settings.sourceCode",
+                          hint: Text("A free and open source project", comment: "Settings: subtitle under the GitHub source link.")) {
+                    openURL(AppLinks.sourceCode)
                 }
                 DSDivider()
                 // The only place the WeatherKit attribution appears (SET-AB-09).
@@ -226,17 +235,31 @@ struct SettingsView: View {
                     openURL(AppLinks.openGolf)
                 }
             }
-            Text("Made for weekend foursomes", comment: "Settings: the footer under About.")
-                .dsFont(.caption).foregroundStyle(Color.ds.textSecondary)
-                .frame(maxWidth: .infinity)
-                .padding(.top, DSSpacing.xs)
+            VStack(spacing: DSSpacing.s) {
+                Text("Maynard Golf by Mark Tassinari", comment: "Settings: app author footer.")
+                    .dsFont(.settingsFooter).foregroundStyle(Color.ds.textPrimary)
+                Text("Not affiliated with Maynard Golf Course", comment: "Settings: independent app disclaimer.")
+                    .dsFont(.settingsHint).foregroundStyle(Color.ds.textSecondary)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, DSSpacing.xxs)
+            .padding(.top, DSSpacing.xs)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("settings.footer")
         }
+    }
+
+    private func sectionTitle(_ title: Text) -> some View {
+        title.dsFont(.settingsSection).foregroundStyle(Color.ds.textSecondary)
+            .padding(.horizontal, DSSpacing.xxs)
+            .accessibilityAddTraits(.isHeader)
     }
 
     /// A row that does something, with a chevron and an optional trailing value (the Apple Weather mark).
     private func actionRow(_ label: Text, id: String, trailing: String? = nil, hint: Text? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            SettingsRow(label, hint: hint) {
+            SettingsRow(label, hint: hint, compact: true) {
                 HStack(spacing: DSSpacing.xs) {
                     if let trailing { Text(verbatim: trailing).dsFont(.body).foregroundStyle(Color.ds.textSecondary) }
                     chevron
@@ -305,9 +328,11 @@ struct MailComposeView: UIViewControllerRepresentable {
 
 #if DEBUG
 @MainActor
-private func settings(_ values: [SettingsStore.Key: Any] = [:], courses: CourseProvider = BundleCourseProvider(), cloud: CloudBackupStatus = .on) -> some View {
+private func settings(_ values: [SettingsStore.Key: Any] = [:], pendingSync: Bool? = nil, courses: CourseProvider = BundleCourseProvider(), cloud: CloudBackupStatus = .on) -> some View {
     let dependencies = AppDependencies.preview(.freshInstall)
-    let model = SettingsViewModel(settings: .inMemory(values), players: dependencies.players, courses: courses, about: .preview, weather: dependencies.weather, cloud: MockCloudAccountProvider(status: cloud))
+    let store = SettingsStore.inMemory(values)
+    if let pendingSync { store.iCloudSyncEnabled = pendingSync }
+    let model = SettingsViewModel(settings: store, players: dependencies.players, courses: courses, about: .preview, weather: dependencies.weather, cloud: MockCloudAccountProvider(status: cloud))
     return NavigationStack { SettingsView(model: model).environment(\.openURL, .inAppBrowser) }
         .environment(dependencies.router)
         .environment(\.dependencies, dependencies)
@@ -327,11 +352,14 @@ private struct NoRulesCourse: CourseProvider {
 #Preview("iCloud Syncing") { settings(cloud: .syncing) }
 #Preview("iCloud Sync error") { settings(cloud: .syncError) }
 #Preview("Defaults") { settings() }
-#Preview("Every toggle off") { settings([.showToPar: false, .showShotLine: false, .autoAdvance: false]) }
+#Preview("Every toggle off") { settings([.showToPar: false, .showShotLine: false, .autoAdvance: false, .iCloudSyncEnabled: false], cloud: .off) }
 #Preview("Blue tees") { settings([.defaultTee: "blue"]) }
 #Preview("Yellow tees") { settings([.defaultTee: "yellow"]) }
 #Preview("Red tees") { settings([.defaultTee: "red"]) }
 #Preview("No local rules") { settings(courses: NoRulesCourse()) }
 #Preview("Dark") { settings().preferredColorScheme(.dark) }
+#Preview("Sync change pending") { settings(pendingSync: false) }
+#Preview("Sync enable pending") { settings([.iCloudSyncEnabled: false], pendingSync: true, cloud: .off) }
+#Preview("Sync off") { settings([.iCloudSyncEnabled: false], cloud: .off) }
 #Preview("AX3") { settings().dynamicTypeSize(.accessibility3) }
 #endif

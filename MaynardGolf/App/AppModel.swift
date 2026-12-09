@@ -34,12 +34,14 @@ final class AppModel {
 
     /// The real launch for these arguments.
     static func live(arguments: LaunchArguments = LaunchArguments()) -> AppModel {
-        let configuration = AppDependencies.configuration(for: arguments)
+        let configuration = AppDependencies.configuration(for: arguments, iCloudSyncEnabled: AppDependencies.settings(for: arguments).iCloudSyncEnabled)
         return AppModel(arguments: arguments, factory: {
             if arguments.corruptStore { throw PersistenceError(underlying: "Injected corrupt store (-uiTestCorruptStore)") }
             return try PersistenceController.makeContainer(configuration, initializeCloudKitSchema: arguments.initializeCloudKitSchema)
         }, prepare: {
-            guard case .live = configuration else {
+            switch configuration {
+            case .live, .liveLocal: break
+            default:
                 #if DEBUG
                 if arguments.leftoverStore { Self.plantAndRemoveLeftovers() }
                 #endif

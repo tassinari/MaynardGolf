@@ -13,6 +13,7 @@ import Testing
 struct SettingsStoreTests {
     @Test func defaultsMatchTheDoc() {
         let settings = SettingsStore.inMemory()
+        #expect(settings.iCloudSyncEnabled)
         #expect(settings.showToPar)
         #expect(settings.showShotLine)
         #expect(settings.autoAdvance)
@@ -31,6 +32,7 @@ struct SettingsStoreTests {
     @Test func valuesRoundTrip() {
         let storage = InMemorySettingsStorage()
         let settings = SettingsStore(storage: storage)
+        settings.iCloudSyncEnabled = false
         settings.showToPar = false
         settings.showShotLine = false
         settings.autoAdvance = false
@@ -41,6 +43,7 @@ struct SettingsStoreTests {
         settings.lastAllowance = 90
         settings.lastHoleCount = .eighteen
         let reopened = SettingsStore(storage: storage)
+        #expect(!reopened.iCloudSyncEnabled)
         #expect(!reopened.showToPar)
         #expect(!reopened.showShotLine)
         #expect(!reopened.autoAdvance)
@@ -70,11 +73,14 @@ struct SettingsStoreTests {
         let settings = SettingsStore.live(defaults: defaults)
         #expect(settings.showToPar)
         #expect(settings.autoAdvance)
+        settings.iCloudSyncEnabled = false
         settings.autoAdvance = false
         settings.showToPar = false
         settings.defaultTee = .red
         #expect(defaults.object(forKey: "settings.showToPar") as? Bool == false)
         let reopened = SettingsStore.live(defaults: defaults)
+        #expect(!reopened.iCloudSyncEnabled)
+        #expect(!reopened.activeICloudSyncEnabled)
         #expect(!reopened.showToPar)
         #expect(!reopened.autoAdvance)
         #expect(reopened.defaultTee == .red)
@@ -114,6 +120,26 @@ struct SettingsViewModelTests {
         model.defaultTee = .yellow
         #expect(!settings.showToPar && !settings.showShotLine && !settings.autoAdvance && settings.defaultTee == .yellow)
         #expect(!model.showToPar && !model.showShotLine && !model.autoAdvance && model.defaultTee == .yellow)
+    }
+
+    @Test func syncPreferencePersistsAndOnlyRequiresRestartWhileChanged() {
+        let storage = InMemorySettingsStorage()
+        let settings = SettingsStore(storage: storage)
+        let model = SettingsViewModel(settings: settings, players: dependencies.players, courses: BundleCourseProvider(), about: about, weather: noWeather)
+        #expect(!model.syncRestartRequired)
+        model.iCloudSyncEnabled = false
+        #expect(model.syncRestartRequired)
+        #expect(!model.iCloudSyncEnabled)
+        let revisited = SettingsViewModel(settings: settings, players: dependencies.players, courses: BundleCourseProvider(), about: about, weather: noWeather)
+        #expect(revisited.syncRestartRequired)
+        let reopened = SettingsStore(storage: storage)
+        #expect(!reopened.iCloudSyncEnabled)
+        let nextLaunch = SettingsViewModel(settings: reopened, players: dependencies.players, courses: BundleCourseProvider(), about: about, weather: noWeather)
+        #expect(!nextLaunch.syncRestartRequired)
+        nextLaunch.iCloudSyncEnabled = true
+        #expect(nextLaunch.syncRestartRequired)
+        model.iCloudSyncEnabled = true
+        #expect(!model.syncRestartRequired)
     }
 
     @Test func teesAndLocalRulesComeFromTheCourse() throws {
@@ -211,6 +237,7 @@ struct SettingsAboutTests {
 
     /// SET-AB-05, 07, 09: the links live in AppLinks.
     @Test func links() {
+        #expect(AppLinks.sourceCode.absoluteString == "https://github.com/tassinari/MaynardGolf")
         #expect(AppLinks.supportEmail == "tassinari@yahoo.com")
         #expect(AppLinks.privacyPolicy.absoluteString == "https://maynardgolf.tassinari.org/privacy")
         #expect(AppLinks.weatherAttribution.absoluteString == "https://weatherkit.apple.com/legal-attribution.html")

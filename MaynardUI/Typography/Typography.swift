@@ -61,10 +61,16 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
     case historyMatchResult
     /// Solo Round detail gross total, 48 pt bold and tabular (RD-PL-02).
     case roundTotal
+    /// Settings artboard: 18 pt bold section title, 16 pt medium row, 12 pt hint and 13 pt bold author.
+    case settingsSection, settingsLabel, settingsHint, settingsFooter
 
     /// Point size at the default (Large) content size.
     public var size: CGFloat {
         switch self {
+        case .settingsSection: 18
+        case .settingsLabel: 16
+        case .settingsHint: 12
+        case .settingsFooter: 13
         case .roundTotal: 48
         case .display: 72
         case .titleXL: 44
@@ -92,9 +98,10 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
 
     public var weight: Font.Weight {
         switch self {
-        case .roundTotal, .display, .titleXL, .title, .section, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeNumeral, .chipScore, .chipScoreWide, .historyMatchResult: .bold
+        case .settingsSection, .settingsFooter, .roundTotal, .display, .titleXL, .title, .section, .chipNumeral, .scoreNumeral, .dateDay, .holeStat, .holeNumeral, .chipScore, .chipScoreWide, .historyMatchResult: .bold
         case .numeral, .label, .labelSmall, .bodyEmphasized, .cardName, .holeYards, .holeHandicap, .labelMicro, .profileName, .linkCompact: .semibold
-        case .body, .caption: .regular
+        case .settingsLabel: .medium
+        case .settingsHint, .body, .caption: .regular
         }
     }
 
@@ -109,9 +116,9 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
         case .holeYards: .title3
         case .holeHandicap: .headline
         case .labelMicro: .caption2
-        case .section: .title2
-        case .label, .labelSmall, .caption, .historyMatchResult: .caption1
-        case .body, .bodyEmphasized, .scoreNumeral, .chipScore: .body
+        case .settingsSection, .section: .title2
+        case .settingsHint, .settingsFooter, .label, .labelSmall, .caption, .historyMatchResult: .caption1
+        case .settingsLabel, .body, .bodyEmphasized, .scoreNumeral, .chipScore: .body
         }
     }
 
@@ -119,7 +126,8 @@ public enum DSTextStyle: String, CaseIterable, Sendable {
     /// (DS-TY-03) and section titles tighten, as SF Pro Display headings do (DS-TY-07).
     public var tracking: CGFloat? {
         switch self {
-        case .section: -0.015
+        case .section, .settingsSection: -0.015
+        case .settingsFooter: 0.02
         case .label, .labelSmall, .labelMicro, .historyMatchResult: 0.04
         default: nil
         }

@@ -10,16 +10,18 @@ import UIKit
 /// with `DSDivider`.
 public struct CardContainer<Content: View>: View {
     private let radius: CGFloat
+    private let horizontalPadding: CGFloat
     private let content: Content
 
-    public init(radius: CGFloat = DSRadius.listCard, @ViewBuilder content: () -> Content) {
+    public init(radius: CGFloat = DSRadius.listCard, horizontalPadding: CGFloat = DSSpacing.ml, @ViewBuilder content: () -> Content) {
         self.radius = radius
+        self.horizontalPadding = horizontalPadding
         self.content = content()
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
-            .padding(.horizontal, DSSpacing.ml)
+            .padding(.horizontal, horizontalPadding)
             .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.ds.surfaceCard))
             .dsCardElevation(cornerRadius: radius)
     }

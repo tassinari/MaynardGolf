@@ -1,0 +1,34 @@
+# App Store data
+
+`appstore.store` is the SwiftData store `scripts/screenshots.sh` shows by default (#400). It's generated; never
+edit it by hand.
+
+**What's in it** (`MaynardGolf/Data/Fixtures/AppStoreStoreBuilder.swift`):
+- Four golfers: Mark Tassinari (the marquee golfer), Scottie, Phil and Tiger, with photos from `avatars/`
+  (file names in [avatars/README.md](avatars/README.md)).
+- 25 finished rounds, one every six days up to 3 days before 1 June 2026 (the screenshots' fixed date): 9 and
+  18 holes, stroke play, singles matches and best-ball matches with handicaps. Each golfer plays about 20.
+- Today's round: a 9-hole best-ball match, Mark and Tiger against Scottie and Phil, standing on hole 4.
+- Scores made so the calculated handicap indexes come out at Mark 21.0, Phil 3.0, Scottie 1.0 and Tiger 10.0
+  (within 0.3). No starting indexes, so the calculated ones show everywhere.
+
+**Use it:**
+
+```sh
+scripts/screenshots.sh                        # uses appstore/appstore.store when it's here
+scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
+scripts/screenshots.sh --seed                 # the made-up golfers (the appStore seed) instead
+```
+
+**Regenerate it** after adding photos or changing the builder:
+
+```sh
+scripts/make-appstore-store.sh
+```
+
+It runs the `AppStoreStoreWriter` unit test on a simulator, which writes `appstore.store` (and the hidden
+`.appstore_SUPPORT` folder where large photos live; keep the two together), then folds the write-ahead log into
+the file. Commit `appstore.store`, `.appstore_SUPPORT/` and the photos.
+
+The golfers' first names are real professional golfers' names. Check that's acceptable before submitting the
+listing to App Review: Apple can reject screenshots that use real people's names without permission.

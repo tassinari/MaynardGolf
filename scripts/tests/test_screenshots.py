@@ -35,7 +35,7 @@ class TypeTests(unittest.TestCase):
 
     def test_all_expands_to_every_type_in_order(self):
         self.assertEqual(screenshots.parse_types("all"),
-                         ["homeScreen", "hole4", "scoreEntry", "courseMap", "scorecard", "roundDetail", "playerCard",
+                         ["homeScreen", "hole1", "hole4", "scoreEntry", "courseMap", "scorecard", "roundDetail", "playerCard",
                           "handicap", "newRound", "allRounds", "allPlayers", "settings"])
 
     def test_all_combines_with_other_types(self):
@@ -43,13 +43,15 @@ class TypeTests(unittest.TestCase):
 
     def test_a_type_named_twice_is_shot_once(self):
         self.assertEqual(screenshots.parse_types("all,homeScreen"), screenshots.ALL_TYPES)
+        self.assertEqual(screenshots.parse_types("all,hole1"), screenshots.ALL_TYPES)
+        self.assertEqual(len(screenshots.ALL_TYPES), 13)
         self.assertEqual(screenshots.parse_types("scorecard,homeScreen,scorecard"), ["scorecard", "homeScreen"])
 
     def test_list_names_all(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             self.assertEqual(screenshots.main(["--list"]), 0)
-        self.assertIn("all (every type above, hole4 for hole<N>)", out.getvalue().splitlines())
+        self.assertIn("all (every type above, hole1 and hole4 for hole<N>)", out.getvalue().splitlines())
 
     def test_the_default_types_are_known(self):
         self.assertEqual(screenshots.parse_types(",".join(screenshots.DEFAULT_TYPES)), screenshots.DEFAULT_TYPES)

@@ -8,13 +8,14 @@ App Store Connect accepts.
     scripts/screenshots.sh --types playerCard --appearance both --devices "iPhone 18 Pro Max,iPhone 18 Pro"
     scripts/screenshots.sh --store ~/Desktop/my.store        # data from another store file
     scripts/screenshots.sh --seed                            # the made-up appStore seed instead of the store
-    scripts/screenshots.sh --types all                       # every type (hole4 for hole<N>)
+    scripts/screenshots.sh --types all                       # every type (hole1 and hole4 for hole<N>)
     scripts/screenshots.sh --list                            # every type
 
 Types (ScreenshotUITests.ScreenshotType; hole<N> is Hole play on hole N of the round in progress):
   homeScreen, hole<N>, scoreEntry, courseMap, scorecard, roundDetail, playerCard, handicap, newRound,
   allRounds, allPlayers, settings
-`all` stands for every type above in that order, with hole4 (the round in progress's hole) for hole<N>; it can be
+`all` stands for every type above in that order, with hole1 and hole4 (the round in progress's first and current
+holes) for hole<N>; it can be
 combined with others (`all,hole7`), and a type named twice is shot once.
 
 Data: appstore/appstore.store (Mark, Scottie, Phil and Tiger). It holds real photos, so it and appstore/avatars/
@@ -53,8 +54,10 @@ EXIT_USAGE = 64
 TYPES = ["homeScreen", "hole<N>", "scoreEntry", "courseMap", "scorecard", "roundDetail", "playerCard", "handicap",
          "newRound", "allRounds", "allPlayers", "settings"]
 # The listing's shots (#121): Home, Hole play, Enter score, Scorecard, Round detail, Player card.
-# What `--types all` means: every type in TYPES order, hole<N> as hole4 (the hole the round in progress is on).
-ALL_TYPES = ["hole4" if t == "hole<N>" else t for t in TYPES]
+# What `--types all` means: every type in TYPES order, hole<N> as hole1 and hole4 (the round in progress's first
+# hole, already scored, and the hole it's on).
+ALL_HOLES = ["hole1", "hole4"]
+ALL_TYPES = [name for t in TYPES for name in (ALL_HOLES if t == "hole<N>" else [t])]
 DEFAULT_TYPES = ["homeScreen", "hole4", "scoreEntry", "scorecard", "roundDetail", "playerCard"]
 DEFAULT_DEVICES = ["iPhone 18 Pro Max"]
 # The listing's data, used unless --store or --seed is given. It holds real photos, so it's gitignored and
@@ -267,7 +270,7 @@ def main(argv: List[str]) -> int:
     except SystemExit as exit_:
         return 0 if exit_.code == 0 else EXIT_USAGE
     if args.list:
-        print("\n".join(TYPES + ["all (every type above, hole4 for hole<N>)"]))
+        print("\n".join(TYPES + ["all (every type above, hole1 and hole4 for hole<N>)"]))
         return 0
     try:
         types = parse_types(args.types)

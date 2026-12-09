@@ -34,6 +34,7 @@ scripts/build.sh test-optimized  # unit tests in an optimized Release build (tes
 scripts/build.sh test-ui     # UI tests only (slow; when the change touches UI or flows)
 scripts/build.sh lint        # String Catalog lint only
 scripts/build.sh release     # TestFlight upload (--dry-run first); key setup in scripts/README.md
+scripts/screenshots.sh --types homeScreen,hole4,scoreEntry  # App Store screenshots → build/screenshots/ (#400)
 ```
 
 Exit codes: 0 pass, 1 test failure, 2 coverage below the gate, 3 lint failure, 4 release
@@ -50,6 +51,10 @@ xcodebuild test -scheme MaynardGolf -destination "id=$(python3 scripts/simulator
 To try GPS features without the course, run from Xcode and pick a spot (Hole 3 Tee, Hole 3 Walk…) from the
 debug bar's Simulate Location arrow; `Simulation/README.md` has the details. Any other coordinate: the Simulator's
 Features › Location › Custom Location….
+
+App Store screenshots: the screens are the `ScreenshotUITests.ScreenshotType` enum (`--list`); data is the `appStore`
+seed (made-up golfers, never real names) or `--store FILE` (`-screenshotStore`, a copy, no CloudKit). A new screen is a
+new enum case plus its name in `scripts/screenshots.py`'s `TYPES`; scripts/README.md has the rest.
 
 The deployment target lives in `Config/Shared.xcconfig`. New pure-logic folders get a 100 %
 group in `scripts/coverage.json` in the story that creates them.

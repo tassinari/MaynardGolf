@@ -108,6 +108,9 @@ final class AppDependencies {
     /// The store configuration for these launch arguments: in memory for any UI test, live otherwise.
     nonisolated static func configuration(for arguments: LaunchArguments, iCloudSyncEnabled: Bool = true) -> PersistenceController.Configuration {
         #if DEBUG
+        if let store = arguments.screenshotStore {
+            return .file(ScreenshotStore.workingURL(for: ScreenshotStore.sourceURL(store)))
+        }
         if arguments.isUITest { return .seeded(arguments.seed ?? .freshInstall) }
         #endif
         return iCloudSyncEnabled ? .live : .liveLocal
@@ -201,8 +204,16 @@ final class AppDependencies {
         // A share interrupted by the app quitting leaves its PDF behind; nothing is kept (RP-EX-03).
         dependencies.pdf.removeLeftovers()
         if let route = arguments.route {
-            let player = try? dependencies.players.allPlayers().first?.id
-            let round = (try? dependencies.rounds.allRounds(offset: 0, limit: 1))?.first?.id
+            let player = try? (arguments.routePlayer ?? .first).player(in: dependencies.players)
+            let round = try? (arguments.routeRound ?? .latest).round(in: dependencies.rounds)
+            if let hole = arguments.hole, let round, let model = try? dependencies.rounds.round(id: round) {
+                do {
+                    try dependencies.rounds.setCurrentHole(hole, for: model)
+                } catch {
+                    Logger(subsystem: "MaynardGolf", category: "Launch")
+                        .error("-uiTestHole \(hole) wasn't applied: \(String(describing: error), privacy: .public)")
+                }
+            }
             router.open(routeNamed: route, player: player, round: round)
         }
         return dependencies

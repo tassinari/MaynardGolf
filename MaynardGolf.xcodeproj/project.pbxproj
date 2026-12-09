@@ -85,6 +85,7 @@
 		004D73E94D6C592F8477AE09 /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69D15CDA65AD21B94738CAD /* ButtonStyles.swift */; };
 		07A2ABD81B0AD5484C4FD4EE /* ModelChangeTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61115653A21B804C083776CE /* ModelChangeTracking.swift */; };
 		08597826E9EAA1B2E0C566DD /* ModelFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8323DE5FE3A8DD9B2E3E6537 /* ModelFixtures.swift */; };
+		DE87C87A6954087E106B5806 /* AppStoreFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50A8226DCA37D970382AA3F /* AppStoreFixture.swift */; };
 		0A6833051AE485061619F128 /* Chips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45389793886E10D10BF25993 /* Chips.swift */; };
 		0CF6D3236F507DFC4DD5B9C7 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 35EC374FEF178C70B53B8520 /* InfoPlist.xcstrings */; };
 		1149F5FA25716AF3959C6E56 /* Contrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9E65DA642E535B62C9B93A9 /* Contrast.swift */; };
@@ -103,6 +104,7 @@
 		307FD9AD61A33DF961687FB5 /* SettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7973E9E20E349F3913DEAA2 /* SettingsTests.swift */; };
 		316890C77DDC82A9D8F00B53 /* ModelDeletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22B48A268528E1B627FB7075 /* ModelDeletion.swift */; };
 		334DB7406DF2F13CD9BE5481 /* LaunchArguments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D6261EE663E65B42AF10385 /* LaunchArguments.swift */; };
+		FCFD08882C58FCD25A4B91C2 /* ScreenshotLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 972FA0299EE2ED57E86C0D14 /* ScreenshotLaunch.swift */; };
 		366C28EA148652A3FFE37DF0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 00E1537C5D2E6F95EF559A65 /* Localizable.xcstrings */; };
 		36B98574B50C5811F09DEE6A /* MaterialTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F0AD9EB01F1364C9569E4B /* MaterialTests.swift */; };
 		3744D3C9726006543FD796AD /* Colors.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 939BA34F06446265701A4070 /* Colors.xcassets */; };
@@ -181,6 +183,7 @@
 		BA99B105DA419421362F4374 /* MaynardUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7E64FB824EA5E3D6E08E803D /* MaynardUI.framework */; };
 		BAB4B10E0BBD1C92627DC7A9 /* CourseOverlays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FCCC850CC77E754A5086612 /* CourseOverlays.swift */; };
 		BBC884B944EFE01F1CA9E322 /* AppShellFoundationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B8C73EAF83CDC551800B028 /* AppShellFoundationTests.swift */; };
+		793D7482CAE834AD20206C9D /* ScreenshotLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 686383A1AD4E4D943DF01DCB /* ScreenshotLaunchTests.swift */; };
 		BE6FAF02ED268073A4657C6D /* Localizable.xcstrings in Copy String Catalog source */ = {isa = PBXBuildFile; fileRef = 00E1537C5D2E6F95EF559A65 /* Localizable.xcstrings */; };
 		BE86FDA2C7D329E333D77693 /* PlayerColor+Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C676512C1BA87C187CB58AF /* PlayerColor+Palette.swift */; };
 		BEA03A599DEB5133017E647C /* Layout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCF52431E9818F814EAB2A68 /* Layout.swift */; };
@@ -266,6 +269,7 @@
 		6D6307ECC96DC23F2AED2CA7 /* ScoreBoardPages.swift in Sources */ = {isa = PBXBuildFile; fileRef = 739D210154BD09AD42CAA795 /* ScoreBoardPages.swift */; };
 		73EA69018CC02F512FA62B5D /* HolePlayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E925CCA782A64F10B25E332F /* HolePlayTests.swift */; };
 		5C051DB230504CA45A78ECE4 /* HolePlayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B559FE2893875D40AD08835F /* HolePlayUITests.swift */; };
+		31040E95849990F2E1E12331 /* ScreenshotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268F7F8227AF20E0DA90A8A8 /* ScreenshotUITests.swift */; };
 		3E85353C3103E61FE46ACF49 /* ScrambleEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E30469E9F02D56DCCC2E803C /* ScrambleEntryUITests.swift */; };
 		661B175F6513A8CD720D25EA /* NetEntryUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F48D2C584522B2E45C615857 /* NetEntryUITests.swift */; };
 		FC21569FD079478A8861AFFF /* MatchHolePlayUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */; };
@@ -557,6 +561,7 @@
 		2ADB83585E5CE60E7EFF6E15 /* AppShellTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellTests.swift; sourceTree = "<group>"; };
 		2B58CA6F0BC6DF7E2C7D2BDA /* RoundTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RoundTests.swift; sourceTree = "<group>"; };
 		2B8C73EAF83CDC551800B028 /* AppShellFoundationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppShellFoundationTests.swift; sourceTree = "<group>"; };
+		686383A1AD4E4D943DF01DCB /* ScreenshotLaunchTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenshotLaunchTests.swift; sourceTree = "<group>"; };
 		2D2372E1B31C1541DE6CBB7E /* CourseProvider.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseProvider.swift; sourceTree = "<group>"; };
 		35592FE90419ADECB1C4ABEF /* SettingsViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		35EC374FEF178C70B53B8520 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
@@ -581,6 +586,7 @@
 		4BEAB78D6CF9D601AFCD1278 /* PhotoEncoder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhotoEncoder.swift; sourceTree = "<group>"; };
 		4C5D198AB0748E3106C8B8BA /* GolfDisplayOverlayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GolfDisplayOverlayTests.swift; sourceTree = "<group>"; };
 		4D6261EE663E65B42AF10385 /* LaunchArguments.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LaunchArguments.swift; sourceTree = "<group>"; };
+		972FA0299EE2ED57E86C0D14 /* ScreenshotLaunch.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenshotLaunch.swift; sourceTree = "<group>"; };
 		4FC6FE5EDFD0389F3CB5B2DB /* PlayerSummaryBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerSummaryBuilder.swift; sourceTree = "<group>"; };
 		5276AF07BB67FFBF3D34CD45 /* LocalRulesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalRulesTests.swift; sourceTree = "<group>"; };
 		540D40AA563250C780B3D364 /* ComponentCatalogView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ComponentCatalogView.swift; sourceTree = "<group>"; };
@@ -613,6 +619,7 @@
 		809784B1E34F3E75A177D0F3 /* Player.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
 		81BEF5C5361EB32F72E55BD1 /* Bundle+MaynardUI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "Bundle+MaynardUI.swift"; sourceTree = "<group>"; };
 		8323DE5FE3A8DD9B2E3E6537 /* ModelFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ModelFixtures.swift; sourceTree = "<group>"; };
+		E50A8226DCA37D970382AA3F /* AppStoreFixture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppStoreFixture.swift; sourceTree = "<group>"; };
 		8375DCFB01BB57C3F9208D41 /* HandicapManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandicapManager.swift; sourceTree = "<group>"; };
 		15357026C86E7C1C5AC0B7F9 /* OutsideScoreForms.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutsideScoreForms.swift; sourceTree = "<group>"; };
 		AC8293BEF7A4E03ED110C02C /* OutsideScoreFormModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutsideScoreFormModels.swift; sourceTree = "<group>"; };
@@ -727,6 +734,7 @@
 		739D210154BD09AD42CAA795 /* ScoreBoardPages.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScoreBoardPages.swift; sourceTree = "<group>"; };
 		E925CCA782A64F10B25E332F /* HolePlayTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayTests.swift; sourceTree = "<group>"; };
 		B559FE2893875D40AD08835F /* HolePlayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HolePlayUITests.swift; sourceTree = "<group>"; };
+		268F7F8227AF20E0DA90A8A8 /* ScreenshotUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScreenshotUITests.swift; sourceTree = "<group>"; };
 		E30469E9F02D56DCCC2E803C /* ScrambleEntryUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScrambleEntryUITests.swift; sourceTree = "<group>"; };
 		F48D2C584522B2E45C615857 /* NetEntryUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NetEntryUITests.swift; sourceTree = "<group>"; };
 		D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MatchHolePlayUITests.swift; sourceTree = "<group>"; };
@@ -1031,6 +1039,7 @@
 				43192D906208C5F6D283E6BE /* AppModel.swift */,
 				7387098E929ACF59AC88B2B2 /* PlaceholderViews.swift */,
 				4D6261EE663E65B42AF10385 /* LaunchArguments.swift */,
+				972FA0299EE2ED57E86C0D14 /* ScreenshotLaunch.swift */,
 				C25B9CEFE9F0347D69397F07 /* Plurals.swift */,
 				C28365D5F9A60373321272C4 /* RootView.swift */,
 				A8756C1ED1E4FA213C6D0DAA /* Router.swift */,
@@ -1150,6 +1159,7 @@
 			children = (
 				DABF9EC352ADBB5F9231FFAC /* CourseDataTests.swift */,
 				2B8C73EAF83CDC551800B028 /* AppShellFoundationTests.swift */,
+				686383A1AD4E4D943DF01DCB /* ScreenshotLaunchTests.swift */,
 				3CD31C925AB4A234AE28135F /* CourseTests.swift */,
 				65DB4AAACE65BD01F0AD91EC /* RepositoryTests.swift */,
 				7C9399F5D60C99EB7B220F37 /* ServiceTests.swift */,
@@ -1280,6 +1290,7 @@
 				DB44CF64B2AF41744F5B7F41 /* NewRoundUITests.swift */,
 				0629A7961572F53CAB6C54E6 /* PickPlayerUITests.swift */,
 				B559FE2893875D40AD08835F /* HolePlayUITests.swift */,
+				268F7F8227AF20E0DA90A8A8 /* ScreenshotUITests.swift */,
 				E30469E9F02D56DCCC2E803C /* ScrambleEntryUITests.swift */,
 				F48D2C584522B2E45C615857 /* NetEntryUITests.swift */,
 				D62E04EA66061DA75BC591E9 /* MatchHolePlayUITests.swift */,
@@ -1594,6 +1605,7 @@
 			isa = PBXGroup;
 			children = (
 				8323DE5FE3A8DD9B2E3E6537 /* ModelFixtures.swift */,
+				E50A8226DCA37D970382AA3F /* AppStoreFixture.swift */,
 			);
 			name = Fixtures;
 			path = Fixtures;
@@ -2289,6 +2301,7 @@
 				78AB6F1014413BCC1FCBEBF8 /* PlayerCardStats.swift in Sources */,
 				480B027A2C8FB07B00287523 /* MaynardGolfApp.swift in Sources */,
 				08597826E9EAA1B2E0C566DD /* ModelFixtures.swift in Sources */,
+				DE87C87A6954087E106B5806 /* AppStoreFixture.swift in Sources */,
 				D7E01A9A0BE00213720790CC /* MaynardSchema.swift in Sources */,
 				ABCCF1253B9A2DB68E157AD9 /* ModelErrors.swift in Sources */,
 				9BCB0BEEC91F2CC715A27A84 /* Player.swift in Sources */,
@@ -2333,6 +2346,7 @@
 				42DCD949416E059B48D7FC8E /* AppLinks.swift in Sources */,
 				C22F7F8EDA50F8DB68A56B58 /* PlaceholderViews.swift in Sources */,
 				334DB7406DF2F13CD9BE5481 /* LaunchArguments.swift in Sources */,
+				FCFD08882C58FCD25A4B91C2 /* ScreenshotLaunch.swift in Sources */,
 				5D7E26A5F7B99DA97C62ED95 /* Plurals.swift in Sources */,
 				89B3D8B17CC43D024A8451DF /* RootView.swift in Sources */,
 				2B22A6B59A8F707945CB5289 /* Router.swift in Sources */,
@@ -2474,6 +2488,7 @@
 				1C6ABDB6DFDCEE0AAB5E1082 /* SnapshotTests.swift in Sources */,
 				81381A29970C65876BBB7E2F /* StoredValuesTests.swift in Sources */,
 				BBC884B944EFE01F1CA9E322 /* AppShellFoundationTests.swift in Sources */,
+				793D7482CAE834AD20206C9D /* ScreenshotLaunchTests.swift in Sources */,
 				85257AC2907FB64B7F34DB92 /* CourseTests.swift in Sources */,
 				3C982EA9F82ACEAA5D15840F /* RepositoryTests.swift in Sources */,
 				F8F854711AA2752750F73C5F /* ServiceTests.swift in Sources */,
@@ -2529,6 +2544,7 @@
 				7C750732BF383BA0BEF5E69E /* NewRoundUITests.swift in Sources */,
 				9709740A7122B2D853314DD0 /* PickPlayerUITests.swift in Sources */,
 				5C051DB230504CA45A78ECE4 /* HolePlayUITests.swift in Sources */,
+				31040E95849990F2E1E12331 /* ScreenshotUITests.swift in Sources */,
 				3E85353C3103E61FE46ACF49 /* ScrambleEntryUITests.swift in Sources */,
 				661B175F6513A8CD720D25EA /* NetEntryUITests.swift in Sources */,
 				FC21569FD079478A8861AFFF /* MatchHolePlayUITests.swift in Sources */,

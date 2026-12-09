@@ -53,7 +53,7 @@ To try GPS features without the course, run from Xcode and pick a spot (Hole 3 T
 debug bar's Simulate Location arrow; `Simulation/README.md` has the details. Any other coordinate: the Simulator's
 Features › Location › Custom Location….
 
-App Store screenshots: the screens are the `ScreenshotUITests.ScreenshotType` enum (`--list`); data is the `appStore`
+App Store screenshots: the screens are the `ScreenshotUITests.ScreenshotType` enum (`--list`; `--types all` takes every one); data is the `appStore`
 seed (made-up golfers, never real names) or `--store FILE` (`-screenshotStore`, a copy, no CloudKit). A new screen is a
 new enum case plus its name in `scripts/screenshots.py`'s `TYPES`; scripts/README.md has the rest.
 

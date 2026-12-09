@@ -172,12 +172,14 @@ scripts/screenshots.sh --types playerCard --appearance both    # Light and Dark
 scripts/screenshots.sh --devices "iPhone 18 Pro Max,iPhone 18 Pro"
 scripts/screenshots.sh --store ~/Desktop/my.store              # another store instead of appstore/appstore.store
 scripts/screenshots.sh --seed                                  # the made-up appStore seed instead
+scripts/screenshots.sh --types all                             # every screen (hole4 for hole<N>)
 scripts/screenshots.sh --list                                  # every screenshot type
 ```
 
 **Types** (`ScreenshotUITests.ScreenshotType`): `homeScreen`, `hole<N>` (Hole play on hole N of the round in
 progress, e.g. `hole4`), `scoreEntry`, `courseMap`, `scorecard`, `roundDetail`, `playerCard`, `handicap`,
-`newRound`, `allRounds`, `allPlayers`, `settings`. Hole play, Enter score and Course map use the round in progress;
+`newRound`, `allRounds`, `allPlayers`, `settings`. `all` stands for every one in that order, with `hole4` for
+`hole<N>`; combined with others (`all,hole7`) they follow it, and a type named twice is shot once. Hole play, Enter score and Course map use the round in progress;
 Scorecard and Round detail the latest finished match; Player card and Handicap the marquee golfer. To add a screen,
 add a case to the enum (how it's opened, any taps, the identifier that means it's ready) and its name to `TYPES`
 in `screenshots.py`; the self-test checks the two lists agree.

@@ -153,8 +153,10 @@ struct RouteSelectorTests {
         let deps = try dependencies(.appStore)
         #expect(try RouteSelector.latest.player(in: deps.players) == nil)
         #expect(try RouteSelector.marquee.round(in: deps.rounds) == nil)
-        #expect(try RouteSelector.marquee.player(in: dependencies(.onePlayer).players) == nil) // nobody featured
-        #expect(try RouteSelector.latestMatch.round(in: dependencies(.onePlayer).rounds) == nil)
+        // Kept in a local: a repository's ModelContext doesn't keep its container alive (CLAUDE.md).
+        let onePlayer = try dependencies(.onePlayer)
+        #expect(try RouteSelector.marquee.player(in: onePlayer.players) == nil) // nobody featured
+        #expect(try RouteSelector.latestMatch.round(in: onePlayer.rounds) == nil)
         let id = UUID()
         #expect(try RouteSelector.id(id).player(in: deps.players) == id)
         #expect(try RouteSelector.id(id).round(in: deps.rounds) == id)

@@ -20,7 +20,7 @@ enum AppStoreFixture {
         ("Dan", "Whitaker", .fairway, 18.5), ("Grace", "Liu", .moss, 11.0), ("Tom", "Brennan", .sand, 22.3),
     ]
     /// How many finished stroke rounds the history has (one every five days, newest first).
-    static let historyRounds = 36
+    nonisolated static let historyRounds = 36
 
     /// Strokes over par, by skill: a low, a middle and a high handicap pattern, read round-robin.
     private static let patterns: [[Int]] = [

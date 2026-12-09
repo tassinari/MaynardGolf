@@ -168,9 +168,10 @@ Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage ta
 ```sh
 scripts/screenshots.sh                                         # the listing's six shots on iPhone 18 Pro Max
 scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
-scripts/screenshots.sh -types playerCard --appearance both     # Light and Dark
+scripts/screenshots.sh --types playerCard --appearance both    # Light and Dark
 scripts/screenshots.sh --devices "iPhone 18 Pro Max,iPhone 18 Pro"
-scripts/screenshots.sh --store ~/Desktop/appstore.store        # your own data instead of the appStore seed
+scripts/screenshots.sh --store ~/Desktop/my.store              # another store instead of appstore/appstore.store
+scripts/screenshots.sh --seed                                  # the made-up appStore seed instead
 scripts/screenshots.sh --list                                  # every screenshot type
 ```
 
@@ -188,7 +189,9 @@ bar, exports the attachments from `build/screenshots-<device>.xcresult` and writ
 Store Connect accepts (and that it has no alpha channel). The log is `build/screenshots-<device>.log`. Exit codes:
 0 done, 1 a shot failed (missing screen, store that won't open, build failure), 2 a size or alpha problem, 64 usage.
 
-**Data.** By default the `appStore` seed (`AppStoreFixture`: six made-up golfers, a match in progress on hole 4).
+**Data.** By default `appstore/appstore.store` (Mark Tassinari, Scottie, Phil and Tiger; [appstore/README.md](../appstore/README.md)),
+or the `appStore` seed (`AppStoreFixture`: six made-up golfers) with `--seed` or when that file is missing. Both
+have a match in progress on hole 4.
 `--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-80): the app
 opens a copy without CloudKit and never writes the file. To make one from real play, play some rounds on a
 simulator, then copy its live store (and `-wal` / `-shm`) out, with the hidden `.MaynardGolf_SUPPORT` folder beside
@@ -229,6 +232,9 @@ works the same way. Without the runner, `-uiTestSeed appStore` shows the seed.
   ones, keeping `manual` entries (keys looked up at run time, such as local rules). Run it after a
   build, then add a translator comment to anything new.
 - `simulator.py [--name] [--os]` prints the UDID `build.sh` uses.
+- `make-appstore-store.sh` rebuilds `appstore/appstore.store` (four golfers, 25 rounds, target handicap indexes,
+  photos from `appstore/avatars/`): it runs the `AppStoreStoreWriter` unit test with `APPSTORE_STORE_OUT` set, then
+  folds the WAL into the file. `--help`; details in [appstore/README.md](../appstore/README.md).
 - `screenshots.py` is `screenshots.sh` (above); its helpers (types, size table, PNG check) are tested in `scripts/tests/test_screenshots.py`.
 - `asc.py check|latest-build|whats-new --bundle-id ID …` and `release.py build-number|dirty|notes`:
   the release helpers (`--help` on each).

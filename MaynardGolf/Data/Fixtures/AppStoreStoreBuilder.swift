@@ -11,7 +11,8 @@ import UIKit
 /// The data in `appstore/appstore.store` (#400): the store `scripts/screenshots.sh` shows by default. Four golfers
 /// (Mark Tassinari, Scottie, Phil, Tiger; Mark is the marquee golfer), 25 finished rounds over five months before
 /// `ModelFixtures.referenceDate` (9 and 18 holes, stroke play, singles and best-ball matches with handicaps) and a
-/// best-ball match in progress on hole 4, so the Hole play and Enter score shots still have a round to show.
+/// best-ball match in progress on hole 4, so the Hole play and Enter score shots still have a round to show. Mark
+/// also has one low round posted from another course, Stow Acres, which his Handicap screen lists as counting.
 ///
 /// The scores are made, not random: each golfer gets a skill level (strokes over par per 18 holes) that
 /// `skillLevels` searches for until the real `HandicapCalculator` gives their target index (Mark 21.0, Phil 3.0,
@@ -97,6 +98,37 @@ enum AppStoreStoreBuilder {
     /// The holes today's round has scores for.
     nonisolated static let inProgressThrough = 3
 
+    /// A score posted from an outside course (HC-CA-12, #252): no hole scores, only the gross and the course's values.
+    struct OutsideRound: Sendable {
+        let golfer: Int
+        let courseName: String
+        let teeName: String
+        let courseRating: Double
+        let slope: Int
+        let gross: Int
+        let holeCount: HoleCount
+        /// Days before `ModelFixtures.referenceDate` it was played.
+        let daysAgo: Int
+
+        /// The day it counts as played, stored as the repository stores a day (DM-OS-04): 12:00 UTC.
+        var playedOn: Date {
+            var utc = Calendar(identifier: .gregorian)
+            utc.timeZone = .gmt
+            return OutsideScoreRules.storedDay(ModelFixtures.daysAgo(daysAgo), calendar: utc)
+        }
+
+        /// Its 18-hole differential as the calculator works it out (HC-CA-12).
+        var differential: Double { 113 / Double(slope) * (Double(gross) - courseRating) }
+    }
+
+    /// Mark's low round away from Maynard: 88 at Stow Acres (North) from the white tees, rating 70.7 and slope 127
+    /// (the published scorecard), a differential of 15.4, his best by far, so it counts toward his 21.0. It's 17 days
+    /// before the reference date, among his newest 20.
+    static let outsideRounds = [
+        OutsideRound(golfer: 0, courseName: "Stow Acres (North)", teeName: "White", courseRating: 70.7, slope: 127,
+                     gross: 88, holeCount: .eighteen, daysAgo: 17),
+    ]
+
     // MARK: Scores
 
     /// A deterministic number in 0..<1 for three integers (SplitMix64), so the data is the same on every run.
@@ -151,9 +183,20 @@ enum AppStoreStoreBuilder {
         HandicapCalculator(course: course).handicap(startingIndex: nil, rounds: handicapRounds(golfer: golfer, levels: levels, course: course)).index
     }
 
-    /// `golfer`'s finished rounds as the calculator reads them (the same values `HandicapRound.rounds` makes from the
-    /// store).
+    /// `golfer`'s finished rounds and outside scores as the calculator reads them (the same values
+    /// `HandicapRound.rounds` and `HandicapRound.outside` make from the store), oldest first.
     static func handicapRounds(golfer: Int, levels: [Int: Double], course: Course) -> [HandicapRound] {
+        let outside = outsideRounds.enumerated().filter { $0.element.golfer == golfer }.map { number, score in
+            HandicapRound(id: UUID(uuidString: String(format: "00000000-0000-0001-%04X-%012X", golfer, number))!,
+                          date: score.playedOn, holeCount: score.holeCount, tee: nil, strokes: [], isComplete: true,
+                          outside: .init(gross: score.gross, courseName: score.courseName, courseRating: score.courseRating,
+                                         slope: score.slope))
+        }
+        return (maynardRounds(golfer: golfer, levels: levels, course: course) + outside).sorted { $0.date < $1.date }
+    }
+
+    /// `golfer`'s finished Maynard rounds as the calculator reads them.
+    private static func maynardRounds(golfer: Int, levels: [Int: Double], course: Course) -> [HandicapRound] {
         plans.filter { $0.members.contains(golfer) }.map { plan in
             let holes = RoundHoleBuilder.holes(course: course, holeCount: plan.holeCount)
             let strokes = card(golfer: golfer, spread: golfers[golfer].spread, level: levels[golfer] ?? 0, round: plan.number, holes: holes)
@@ -205,6 +248,13 @@ enum AppStoreStoreBuilder {
                 }
             }
             round.currentHole = plan == inProgress ? inProgressThrough + 1 : plan.holeCount.rawValue
+        }
+        for score in outsideRounds {
+            let outsideCourse = ModelFixtures.outsideCourse(score.courseName, tee: score.teeName, rating: score.courseRating,
+                                                            slope: score.slope, in: context,
+                                                            createdAt: ModelFixtures.daysAgo(score.daysAgo))
+            ModelFixtures.outsideScore(score.gross, holeCount: score.holeCount, for: players[score.golfer], at: outsideCourse,
+                                       playedOn: ModelFixtures.daysAgo(score.daysAgo), in: context)
         }
         try context.save()
     }

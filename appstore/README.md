@@ -7,10 +7,13 @@ edit it by hand.
 - Four golfers: Mark Tassinari (the marquee golfer), Scottie, Phil and Tiger, with photos from `avatars/`
   (file names in [avatars/README.md](avatars/README.md)).
 - 25 finished rounds, one every six days up to 3 days before 1 June 2026 (the screenshots' fixed date): 9 and
-  18 holes, stroke play, singles matches and best-ball matches with handicaps. Each golfer plays about 20.
+  18 holes, stroke play, singles matches and best-ball matches with handicaps. Mark plays 23, Scottie 21, Phil 20
+  and Tiger 21.
+- One outside score for Mark: 88 at Stow Acres (North), white tees (rating 70.7, slope 127), 17 days before
+  1 June. Its differential, 15.4, is his lowest, so his Handicap screen lists it as counting.
 - Today's round: a 9-hole best-ball match, Mark and Tiger against Scottie and Phil, standing on hole 4.
-- Scores made so the calculated handicap indexes come out at Mark 21.0, Phil 3.0, Scottie 1.0 and Tiger 10.0
-  (within 0.3). No starting indexes, so the calculated ones show everywhere.
+- Scores made so the calculated handicap indexes, the Stow Acres score included, come out at Mark 21.0, Phil 3.0,
+  Scottie 1.0 and Tiger 10.0 (within 0.3). No starting indexes, so the calculated ones show everywhere.
 
 **Use it:**
 

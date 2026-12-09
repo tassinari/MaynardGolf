@@ -50,18 +50,44 @@ struct AppStoreStoreBuilderTests {
         }
     }
 
-    /// The index each golfer's card shows, worked out as `HandicapManager` does from the stored rounds.
+    /// Each golfer's handicap breakdown, worked out as `HandicapManager` does from the stored rounds and outside scores.
+    private func breakdowns(_ container: ModelContainer, _ players: [Player]) throws -> [HandicapBreakdown] {
+        let course = try BundleCourseProvider().course(id: AppDependencies.courseID)
+        let context = ModelContext(container)
+        let snapshots = try context.fetch(FetchDescriptor<Round>()).map(RoundSnapshot.init)
+        let outside = try context.fetch(FetchDescriptor<OutsideScore>()).map(OutsideScoreSnapshot.init)
+        return players.map { player in
+            let rounds = (HandicapRound.rounds(for: player.id, in: snapshots).filter(\.isComplete)
+                + HandicapRound.outside(for: player.id, in: outside)).sorted { $0.date < $1.date }
+            return HandicapCalculator(course: course).breakdown(rounds: rounds)
+        }
+    }
+
+    /// The index each golfer's card shows.
     @Test func theIndexesLandOnTheirTargets() throws {
         let (container, players, _) = try built()
         let course = try BundleCourseProvider().course(id: AppDependencies.courseID)
-        let snapshots = try ModelContext(container).fetch(FetchDescriptor<Round>()).map(RoundSnapshot.init)
-        for (player, golfer) in zip(players, AppStoreStoreBuilder.golfers) {
-            let rounds = HandicapRound.rounds(for: player.id, in: snapshots).filter(\.isComplete)
-            let handicap = HandicapCalculator(course: course).handicap(startingIndex: nil, rounds: rounds)
+        for (breakdown, golfer) in zip(try breakdowns(container, players), AppStoreStoreBuilder.golfers) {
+            let handicap = HandicapCalculator(course: course).handicap(startingIndex: nil, breakdown: breakdown)
             let index = try #require(handicap.index)
             #expect(handicap.source == .calculated)
             #expect(abs(index - golfer.targetIndex) <= AppStoreStoreBuilder.tolerance, "\(golfer.first): \(index)")
         }
+    }
+
+    /// Mark's one outside score, at Stow Acres, is listed on his Handicap screen and counts toward his index.
+    @Test func marksStowAcresRoundCounts() throws {
+        let (container, players, _) = try built()
+        let scores = try ModelContext(container).fetch(FetchDescriptor<OutsideScore>())
+        let score = try #require(scores.only)
+        #expect(score.player?.firstName == "Mark" && score.courseName == "Stow Acres (North)" && score.teeName == "White")
+        #expect(score.courseRating == 70.7 && score.slope == 127 && score.gross == 88 && score.holeCount == .eighteen)
+        let rows = try breakdowns(container, players)
+        let stow = try #require(rows[0].rows.filter(\.isOutside).only)
+        #expect(stow.courseName == "Stow Acres (North)" && stow.differential == 15.4 && stow.counts)
+        // It's his lowest differential, and nobody else has an outside score.
+        #expect(rows[0].rows.allSatisfy { $0.differential >= stow.differential })
+        #expect(rows.dropFirst().allSatisfy { $0.rows.allSatisfy { !$0.isOutside } })
     }
 
     @Test func scoresAreBelievable() throws {

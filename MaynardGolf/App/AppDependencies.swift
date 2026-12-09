@@ -82,6 +82,8 @@ final class AppDependencies {
         self.about = about
         if let cloud {
             self.cloud = cloud
+        } else if case .liveLocal = configuration {
+            self.cloud = LiveCloudAccountProvider(isEnabled: false)
         } else if case .live = configuration {
             self.cloud = LiveCloudAccountProvider()
         } else {
@@ -104,18 +106,22 @@ final class AppDependencies {
     func course() throws -> Course { try courses.course(id: Self.courseID) }
 
     /// The store configuration for these launch arguments: in memory for any UI test, live otherwise.
-    nonisolated static func configuration(for arguments: LaunchArguments) -> PersistenceController.Configuration {
+    nonisolated static func configuration(for arguments: LaunchArguments, iCloudSyncEnabled: Bool = true) -> PersistenceController.Configuration {
         #if DEBUG
         if arguments.isUITest { return .seeded(arguments.seed ?? .freshInstall) }
         #endif
-        return .live
+        return iCloudSyncEnabled ? .live : .liveLocal
     }
 
     /// `UserDefaults` settings for the app; in-memory defaults for any UI test, so a test never sees what
     /// an earlier one changed (SET-DT-01).
     static func settings(for arguments: LaunchArguments) -> SettingsStore {
         #if DEBUG
-        if arguments.isUITest { return .inMemory(arguments.autoAdvance ? [.autoAdvance: true] : [:]) }
+        if arguments.isUITest {
+            var values: [SettingsStore.Key: Any] = arguments.autoAdvance ? [.autoAdvance: true] : [:]
+            if arguments.cloud == "off" { values[.iCloudSyncEnabled] = false }
+            return .inMemory(values)
+        }
         #endif
         return .live()
     }
@@ -185,7 +191,7 @@ final class AppDependencies {
         }
         let haptics = HapticsService(performer: UIKitHapticPerformer())
         let router = Router()
-        let dependencies = AppDependencies(container: container, configuration: configuration(for: arguments),
+        let dependencies = AppDependencies(container: container, configuration: configuration(for: arguments, iCloudSyncEnabled: settings(for: arguments).iCloudSyncEnabled),
                                            courses: courses, weather: weather, location: location,
                                            haptics: haptics, clock: clock, settings: settings(for: arguments),
                                            photos: photoLoader(for: arguments),

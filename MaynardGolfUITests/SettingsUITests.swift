@@ -11,7 +11,7 @@ import XCTest
 final class SettingsUITests: MaynardUITestCase {
     /// IC-ST-01, IC-ER-01/02: rows render from fakes and explanations never appear unsolicited.
     func testCloudStatusAndExplanation() {
-        for (status, title) in [("on", "On"), ("signedOut", "Signed out of iCloud"),
+        for (status, title) in [("signedOut", "Signed out of iCloud"),
                                 ("storageFull", "iCloud storage full"), ("syncing", "Syncing…"), ("syncError", "Sync error")] {
             launch(Options(seed: .freshInstall, route: "settings", flags: ["-uiTestCloud", status]))
             let row = reveal("settings.cloud")
@@ -82,7 +82,7 @@ final class SettingsUITests: MaynardUITestCase {
     /// SET-OPT-01…03, SET-OPT-05: the toggles start at their defaults and switch.
     func testToggles() {
         openSettings()
-        let expected = ["settings.toggle.toPar": "1", "settings.toggle.shotLine": "1", "settings.toggle.autoAdvance": "1"]
+        let expected = ["settings.toggle.shotLine": "1", "settings.toggle.autoAdvance": "1"]
         for (id, value) in expected {
             let toggle = app.switches[id]
             XCTAssertTrue(toggle.waitForExistence(timeout: timeout), id)
@@ -90,6 +90,61 @@ final class SettingsUITests: MaynardUITestCase {
             toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
             XCTAssertEqual(toggle.value as? String, value == "1" ? "0" : "1", "\(id) didn't switch")
         }
+    }
+
+    func testSyncPreferenceExplainsRestartAndCanBeReverted() {
+        openSettings()
+        assertMissing("settings.toggle.toPar")
+        assertMissing("settings.marqueePlayer")
+        assertMissing("settings.cloud")
+        let sync = app.switches["settings.toggle.iCloudSync"]
+        XCTAssertEqual(sync.value as? String, "1")
+        sync.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: timeout))
+        XCTAssertTrue(app.alerts.firstMatch.label.contains("Reopen"))
+        app.alerts.buttons["OK"].tap()
+        XCTAssertEqual(sync.value as? String, "0")
+        assertExists("settings.syncRestartRequired")
+        sync.tap()
+        XCTAssertEqual(sync.value as? String, "1")
+        assertMissing("settings.syncRestartRequired")
+        XCTAssertEqual(app.alerts.count, 0)
+    }
+
+    func testEnableSyncFromOffKeepsPendingNoticeAcrossNavigation() {
+        launch(Options(seed: .freshInstall, route: "settings", flags: ["-uiTestCloud", "off"]))
+        let sync = app.switches["settings.toggle.iCloudSync"]
+        XCTAssertEqual(sync.value as? String, "0")
+        XCTAssertTrue(element("settings.cloud").label.contains("Off"))
+        sync.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: timeout))
+        app.alerts.buttons["OK"].tap()
+        tap("settings.back")
+        tap("home.settings")
+        assertExists("settings.syncRestartRequired")
+        XCTAssertEqual(app.switches["settings.toggle.iCloudSync"].value as? String, "1")
+        // The running configuration is still off until the next process launch.
+        XCTAssertTrue(element("settings.cloud").label.contains("Off"))
+    }
+
+    func testSourceLinkAndAuthorFooter() {
+        openSettings()
+        let optionsScreenshot = XCTAttachment(screenshot: app.screenshot())
+        optionsScreenshot.name = "Settings options"
+        optionsScreenshot.lifetime = .keepAlways
+        add(optionsScreenshot)
+        let footer = reveal("settings.footer")
+        XCTAssertTrue(footer.label.contains("Maynard Golf by Mark Tassinari"))
+        XCTAssertTrue(footer.label.contains("Not affiliated with Maynard Golf Course"))
+        let footerScreenshot = XCTAttachment(screenshot: app.screenshot())
+        footerScreenshot.name = "Settings About and footer"
+        footerScreenshot.lifetime = .keepAlways
+        add(footerScreenshot)
+        let source = reveal("settings.sourceCode")
+        XCTAssertTrue(source.label.contains("A free and open source project"))
+        source.tap()
+        let browser = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'BrowserView'")).firstMatch
+        XCTAssertTrue(browser.waitForExistence(timeout: timeout))
     }
 
     /// SET-OPT-04, NR-TEE-05: White by default; choosing Blue preselects Blue on New round.
@@ -137,7 +192,7 @@ final class SettingsUITests: MaynardUITestCase {
     func testAbout() {
         openSettings()
         XCTAssertTrue(reveal("settings.version").label.contains("1.2 (211)"), element("settings.version").label) // fixed in UI tests
-        let ids = ["settings.version", "settings.feedback", "settings.privacy", "settings.rate", "settings.weatherAttribution", "settings.courseData"]
+        let ids = ["settings.version", "settings.feedback", "settings.privacy", "settings.rate", "settings.sourceCode", "settings.weatherAttribution", "settings.courseData"]
         // Measure a single scroll position: revealing each row separately can move the later rows
         // above earlier measurements when Options gains another setting (SET-MQ-01).
         reveal("settings.courseData")

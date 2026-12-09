@@ -24,6 +24,7 @@ struct PersistenceTests {
     /// DM-SC-09: the CloudKit-synced live store never prunes history; the others keep a week.
     @Test func historyRetentionComesFromTheConfiguration() throws {
         #expect(PersistenceController.Configuration.live.historyRetention == nil)
+        #expect(PersistenceController.Configuration.liveLocal.historyRetention == nil)
         #expect(PersistenceController.Configuration.inMemory.historyRetention == HistoryProcessor.localRetention)
         #expect(PersistenceController.Configuration.file(URL(filePath: "/tmp/x.store")).historyRetention == HistoryProcessor.localRetention)
         #expect(PersistenceController.Configuration.seeded(.onePlayer).historyRetention == HistoryProcessor.localRetention)
@@ -41,6 +42,9 @@ struct PersistenceTests {
 
     /// IC-TS-05: configuration inspection never opens the live store or calls iCloud.
     @Test func cloudKitIsExplicitAndOnlyLive() throws {
+        let local = try PersistenceController.modelConfiguration(.liveLocal)
+        #expect(local.cloudKitContainerIdentifier == nil)
+        #expect(local.url == (try PersistenceController.liveStoreURL()))
         let live = try PersistenceController.modelConfiguration(.live)
         #expect(live.cloudKitContainerIdentifier == "iCloud.org.tassinari.MaynardGolf")
         for configuration: PersistenceController.Configuration in [.inMemory, .file(URL(filePath: "/tmp/test.store")), .seeded(.freshInstall), .preview(.onePlayer)] {
@@ -487,6 +491,27 @@ extension DuplicateImportTests {
 @MainActor
 @Suite(.timeLimit(.minutes(1)))
 struct CloudAccountTests {
+    @Test func disabledSyncNeverQueriesTheAccount() async {
+        var queried = false
+        let provider = LiveCloudAccountProvider(isEnabled: false, notifications: nil, accountStatus: {
+            queried = true
+            return .available
+        })
+        await provider.start()
+        await provider.refresh()
+        #expect(!queried)
+        #expect(provider.status == .off)
+        #expect(!provider.isImporting)
+        guard case .liveLocal = AppDependencies.configuration(for: LaunchArguments([]), iCloudSyncEnabled: false) else {
+            Issue.record("Disabled sync must open the local live store")
+            return
+        }
+        guard case .seeded = AppDependencies.configuration(for: LaunchArguments(["-uiTestSeed", "freshInstall"]), iCloudSyncEnabled: false) else {
+            Issue.record("UI tests must stay isolated")
+            return
+        }
+    }
+
     @Test(arguments: CloudBackupStatus.allCases)
     func everyStatusHasTextAndTapBehavior(status: CloudBackupStatus) {
         #expect(!status.title.isEmpty)

@@ -7,6 +7,8 @@ import Foundation
 
 /// The app's outside links and support address, in one place rather than inline in views (SET-AB-07).
 enum AppLinks {
+    /// Public source repository, linked from Settings.
+    static let sourceCode = URL(string: "https://github.com/tassinari/MaynardGolf")!
     /// Where Send feedback writes to (SET-AB-04).
     static let supportEmail = "tassinari@yahoo.com"
     /// The privacy policy, opened in the in-app browser (SET-AB-05).

@@ -16,6 +16,8 @@ enum PersistenceController {
         /// `MaynardGolf.store` in Application Support, synced to the user's private CloudKit database
         /// explicitly (IC-DM-01).
         case live
+        /// The same live store with mirroring disabled; keep history so sync can resume later.
+        case liveLocal
         /// In memory, empty. Unit tests.
         case inMemory
         /// A store file at a given URL, without CloudKit. Tests that need persistent history or reopening.
@@ -32,7 +34,7 @@ enum PersistenceController {
         /// `default`: a new configuration doesn't compile until someone decides whether it may prune.
         var historyRetention: TimeInterval? {
             switch self {
-            case .live:
+            case .live, .liveLocal:
                 return nil
             case .inMemory, .file:
                 return HistoryProcessor.localRetention
@@ -88,6 +90,8 @@ enum PersistenceController {
         switch configuration {
         case .live:
             modelConfiguration = ModelConfiguration(schema: schema, url: try liveStoreURL(), cloudKitDatabase: .private(cloudContainerID))
+        case .liveLocal:
+            modelConfiguration = ModelConfiguration(schema: schema, url: try liveStoreURL(), cloudKitDatabase: .none)
         case .file(let url):
             modelConfiguration = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         case .inMemory:

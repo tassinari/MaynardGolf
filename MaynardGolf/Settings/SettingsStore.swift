@@ -45,6 +45,7 @@ final class InMemorySettingsStorage: SettingsStorage {
 final class SettingsStore {
     /// The storage keys, namespaced `settings.*` (SET-DT-01).
     enum Key: String, CaseIterable {
+        case iCloudSyncEnabled = "settings.iCloudSyncEnabled"
         case showToPar = "settings.showToPar"
         case showShotLine = "settings.showShotLine"
         case autoAdvance = "settings.autoAdvance"
@@ -56,11 +57,15 @@ final class SettingsStore {
         case lastHoleCount = "settings.lastHoleCount"
     }
 
+    /// The launch preference, retained across Settings screen recreation until the process reopens.
+    let activeICloudSyncEnabled: Bool
+    /// CloudKit mirroring on the next launch; turning it off keeps the local store and history.
+    var iCloudSyncEnabled: Bool { didSet { storage.set(iCloudSyncEnabled, forKey: Key.iCloudSyncEnabled.rawValue) } }
     /// Show to-par scores instead of gross totals (SET-OPT-01). Default on.
     var showToPar: Bool { didSet { storage.set(showToPar, forKey: Key.showToPar.rawValue) } }
     /// Show the shot line on the hole map (SET-OPT-02). Default on.
     var showShotLine: Bool { didSet { storage.set(showShotLine, forKey: Key.showShotLine.rawValue) } }
-    /// Move to the next hole once every score is in (SET-OPT-03). Default off.
+    /// Move to the next hole once every score is in (SET-OPT-03). Default on.
     var autoAdvance: Bool { didSet { storage.set(autoAdvance, forKey: Key.autoAdvance.rawValue) } }
     /// The tee New round preselects (SET-OPT-04, NR-TEE-05). Default White.
     var defaultTee: Tee { didSet { storage.set(defaultTee.rawValue, forKey: Key.defaultTee.rawValue) } }
@@ -85,6 +90,9 @@ final class SettingsStore {
         lastUsesHandicaps = storage.value(forKey: Key.lastUsesHandicaps.rawValue) as? Bool ?? false
         let allowance = storage.value(forKey: Key.lastAllowance.rawValue) as? Int ?? 85
         lastAllowance = (0...100).contains(allowance) ? allowance : 85
+        let syncEnabled = storage.value(forKey: Key.iCloudSyncEnabled.rawValue) as? Bool ?? true
+        iCloudSyncEnabled = syncEnabled
+        activeICloudSyncEnabled = syncEnabled
         showToPar = storage.value(forKey: Key.showToPar.rawValue) as? Bool ?? true
         showShotLine = storage.value(forKey: Key.showShotLine.rawValue) as? Bool ?? true
         autoAdvance = storage.value(forKey: Key.autoAdvance.rawValue) as? Bool ?? true

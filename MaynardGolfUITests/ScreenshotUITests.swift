@@ -3,6 +3,7 @@
 //  MaynardGolfUITests
 //
 
+import UniformTypeIdentifiers
 import XCTest
 
 /// The App Store screenshot runner (#400, testing-standards TS-SS). `scripts/screenshots.sh` runs it with the shots to
@@ -163,7 +164,7 @@ final class ScreenshotUITests: MaynardUITestCase {
         }
         // Let springs, the map's fly-in and image loads finish before the shot (TS-SS-06).
         Thread.sleep(forTimeInterval: 2)
-        let attachment = XCTAttachment(data: Self.opaquePNG(XCUIScreen.main.screenshot().image), uniformTypeIdentifier: "public.png")
+        let attachment = XCTAttachment(data: try Self.opaquePNG(XCUIScreen.main.screenshot().image), uniformTypeIdentifier: "public.png")
         attachment.name = name
         attachment.lifetime = keep ? .keepAlways : .deleteOnSuccess
         add(attachment)
@@ -171,11 +172,22 @@ final class ScreenshotUITests: MaynardUITestCase {
 
     /// The screenshot as a PNG without an alpha channel, at its full pixel size: App Store Connect refuses images
     /// with transparency (TS-SS-04).
-    static func opaquePNG(_ image: UIImage) -> Data {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(at: .zero) }
+    /// `UIGraphicsImageRenderer.pngData` writes RGBA even when `opaque` is set, so this draws into an RGB context
+    /// with no alpha (`noneSkipLast`) and encodes that with ImageIO, which writes an RGB PNG.
+    static func opaquePNG(_ image: UIImage) throws -> Data {
+        guard let source = image.cgImage,
+              let context = CGContext(data: nil, width: source.width, height: source.height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+        else { throw RequestError("couldn't flatten the screenshot") }
+        context.draw(source, in: CGRect(x: 0, y: 0, width: source.width, height: source.height))
+        let data = NSMutableData()
+        guard let opaque = context.makeImage(),
+              let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+        else { throw RequestError("couldn't encode the screenshot") }
+        CGImageDestinationAddImage(destination, opaque, nil)
+        guard CGImageDestinationFinalize(destination) else { throw RequestError("couldn't encode the screenshot") }
+        return data as Data
     }
 
     /// The interactions a shot needs after launch (TS-SS-03): found by identifier, never by text.

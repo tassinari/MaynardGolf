@@ -64,7 +64,7 @@ enum RouteSelector: Equatable, Sendable {
     }
 }
 
-/// `-screenshotStore <path>` (12-data-model DM-TS-70…73, #400, #401): a SwiftData store file given at launch, for
+/// `-screenshotStore <path>` (12-data-model DM-TS-80…73, #400, #401): a SwiftData store file given at launch, for
 /// App Store screenshots and demos with chosen data. Debug only, like every launch option. The app opens a copy in
 /// `{tmp}/ScreenshotStore/`, without CloudKit, so the file given is never written (a run can be repeated) and the
 /// live store and iCloud are never opened. A file that's missing or won't open shows the store error screen

@@ -8,7 +8,7 @@ import SwiftData
 import Testing
 @testable import MaynardGolf
 
-/// #400, #401: the screenshot launch options, route selectors and the injected store (DM-TS-70…73).
+/// #400, #401: the screenshot launch options, route selectors and the injected store (DM-TS-80…73).
 struct ScreenshotLaunchArgumentsTests {
     @Test func screenshotOptionsParse() {
         let id = UUID()
@@ -127,7 +127,7 @@ struct ScreenshotStoreTests {
     }
 
     /// A large photo is an `.externalStorage` blob kept beside the store in `.<name>_SUPPORT`, not in the SQLite
-    /// file, so the copy takes that folder too or the player shows without a photo (DM-TS-71).
+    /// file, so the copy takes that folder too or the player shows without a photo (DM-TS-81).
     @Test func aLargePhotoComesAlongWithTheStore() throws {
         let root = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: root) }

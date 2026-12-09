@@ -189,7 +189,7 @@ Store Connect accepts (and that it has no alpha channel). The log is `build/scre
 0 done, 1 a shot failed (missing screen, store that won't open, build failure), 2 a size or alpha problem, 64 usage.
 
 **Data.** By default the `appStore` seed (`AppStoreFixture`: six made-up golfers, a match in progress on hole 4).
-`--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-70): the app
+`--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-80): the app
 opens a copy without CloudKit and never writes the file. To make one from real play, play some rounds on a
 simulator, then copy its live store (and `-wal` / `-shm`) out, with the hidden `.MaynardGolf_SUPPORT` folder beside
 it: large player photos are stored there, not in the file, and without it players show their initials. It carries

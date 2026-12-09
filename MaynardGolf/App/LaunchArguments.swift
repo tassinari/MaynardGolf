@@ -24,7 +24,7 @@ import Foundation
 /// | `-uiTestRoutePlayer <selector>` | The player the route opens: `first` (default), `marquee` or a UUID (`RouteSelector`, #400). |
 /// | `-uiTestRouteRound <selector>` | The round the route opens: `latest` (default), `inProgress`, `latestComplete`, `latestMatch` or a UUID. |
 /// | `-uiTestHole <n>` | With a round route, make hole `n` the round's current hole first, so Hole play opens on it (#400). |
-/// | `-screenshotStore <path>` | Open a copy of this SwiftData store file instead of a seed or the live store, without CloudKit (`ScreenshotStore`, DM-TS-70, #401). A relative path is in the app's Documents folder. Counts as a UI-test launch (mocks, in-memory settings) and wins over `-uiTestSeed`. |
+/// | `-screenshotStore <path>` | Open a copy of this SwiftData store file instead of a seed or the live store, without CloudKit (`ScreenshotStore`, DM-TS-80, #401). A relative path is in the app's Documents folder. Counts as a UI-test launch (mocks, in-memory settings) and wins over `-uiTestSeed`. |
 /// | `-uiTestAppearance light\|dark` | Force Light or Dark (TS-UI-06). |
 /// | `-uiTestCatalog` | Open the MaynardUI component catalog instead of the app (#2). |
 /// | `-uiTestCatalogSection <group>` | With `-uiTestCatalog`, open scrolled to that component group (`ComponentCatalogView.Group` raw value, e.g. `Golf display`), so UI tests don't scroll the long list. |
@@ -65,7 +65,7 @@ struct LaunchArguments: Equatable, Sendable {
     var routeRound: RouteSelector?
     /// `-uiTestHole`: the hole a round route opens on (#400).
     var hole: Int?
-    /// `-screenshotStore`: the store file to open a copy of, as given (DM-TS-70, #401).
+    /// `-screenshotStore`: the store file to open a copy of, as given (DM-TS-80, #401).
     var screenshotStore: String?
     var appearance: Appearance?
     var catalog = false

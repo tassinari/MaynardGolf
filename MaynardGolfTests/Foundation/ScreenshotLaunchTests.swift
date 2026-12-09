@@ -125,6 +125,32 @@ struct ScreenshotStoreTests {
         #expect(try dependencies.players.allPlayers().map(\.firstName) == ["Mark"])
         #expect(try Data(contentsOf: source) == before)
     }
+
+    /// A large photo is an `.externalStorage` blob kept beside the store in `.<name>_SUPPORT`, not in the SQLite
+    /// file, so the copy takes that folder too or the player shows without a photo (DM-TS-71).
+    @Test func aLargePhotoComesAlongWithTheStore() throws {
+        let root = try temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appending(path: "photos.store")
+        // Deterministic, incompressible bytes, well past Core Data's in-row limit for external storage.
+        var state: UInt64 = 0x9E37_79B9_7F4A_7C15
+        let photo = Data((0..<500_000).map { _ in
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return UInt8(truncatingIfNeeded: state >> 33)
+        })
+        do {
+            let container = try PersistenceController.makeContainer(.file(source))
+            container.mainContext.insert(Player(firstName: "Ellen", photoData: photo))
+            try container.mainContext.save()
+        }
+        let support = root.appending(path: ScreenshotStore.supportFolderName(for: source))
+        #expect(ScreenshotStore.supportFolderName(for: source) == ".photos_SUPPORT")
+        #expect(FileManager.default.fileExists(atPath: support.path(percentEncoded: false)))
+        let model = AppModel.live(arguments: LaunchArguments(["app", "-screenshotStore", source.path(percentEncoded: false)]))
+        model.load()
+        guard case .ready(let dependencies) = model.state else { Issue.record("expected ready"); return }
+        #expect(try dependencies.players.allPlayers().first?.photoData == photo)
+    }
 }
 
 @MainActor

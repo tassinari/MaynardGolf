@@ -191,12 +191,18 @@ Store Connect accepts (and that it has no alpha channel). The log is `build/scre
 **Data.** By default the `appStore` seed (`AppStoreFixture`: six made-up golfers, a match in progress on hole 4).
 `--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-70): the app
 opens a copy without CloudKit and never writes the file. To make one from real play, play some rounds on a
-simulator, then copy its live store (and `-wal` / `-shm`) out; it carries real names:
+simulator, then copy its live store (and `-wal` / `-shm`) out, with the hidden `.MaynardGolf_SUPPORT` folder beside
+it: large player photos are stored there, not in the file, and without it players show their initials. It carries
+real names:
 
 ```sh
 app=$(xcrun simctl get_app_container booted org.tassinari.MaynardGolf data)
 cp "$app/Library/Application Support/MaynardGolf.store"* ~/Desktop/
+cp -R "$app/Library/Application Support/.MaynardGolf_SUPPORT" ~/Desktop/   # absent until a large photo is saved
 ```
+
+The folder is named after the store: keep it next to the file and rename both together (`appstore.store` needs
+`.appstore_SUPPORT`).
 
 **On a phone** (review at the phone's size; the status bar can't be overridden). Install a Debug build from
 Xcode, then:
@@ -204,6 +210,8 @@ Xcode, then:
 ```sh
 xcrun devicectl device copy to --device <udid> --domain-type appDataContainer \
   --domain-identifier org.tassinari.MaynardGolf --source appstore.store --destination Documents/appstore.store
+xcrun devicectl device copy to --device <udid> --domain-type appDataContainer \
+  --domain-identifier org.tassinari.MaynardGolf --source .appstore_SUPPORT --destination Documents/.appstore_SUPPORT
 xcrun devicectl device process launch --device <udid> org.tassinari.MaynardGolf -- \
   -screenshotStore appstore.store -uiTestFixedDate 2026-06-01T15:00:00Z -uiTestRoute playerCard -uiTestRoutePlayer marquee
 ```

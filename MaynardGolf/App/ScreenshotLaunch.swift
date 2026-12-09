@@ -81,13 +81,18 @@ enum ScreenshotStore {
         path.hasPrefix("/") ? URL(filePath: path) : documents.appending(path: path)
     }
 
+    /// Core Data's folder for a store's external-storage data: `.MaynardGolf_SUPPORT` for `MaynardGolf.store`.
+    static func supportFolderName(for store: URL) -> String {
+        ".\(store.deletingPathExtension().lastPathComponent)_SUPPORT"
+    }
+
     /// The copy the app opens for `source`.
     static func workingURL(for source: URL, temporary: URL = FileManager.default.temporaryDirectory) -> URL {
         workingFolder(temporary: temporary).appending(path: source.lastPathComponent)
     }
 
-    /// Copies `source` and its `-wal` / `-shm` siblings (when present) to `workingURL`, replacing an earlier copy,
-    /// and returns the copy's URL. Throws a `PersistenceError` naming the file when there's nothing to copy.
+    /// Copies `source`, its `-wal` / `-shm` siblings and its external-storage folder (`supportFolderName`), when
+    /// present, to `workingURL`'s folder, replacing an earlier copy, and returns the copy's URL. Throws a `PersistenceError` naming the file when there's nothing to copy.
     @discardableResult
     static func prepareCopy(of source: URL, temporary: URL = FileManager.default.temporaryDirectory,
                             fileManager: FileManager = .default) throws -> URL {
@@ -102,6 +107,12 @@ enum ScreenshotStore {
             let from = URL(filePath: source.path(percentEncoded: false) + suffix)
             guard fileManager.fileExists(atPath: from.path(percentEncoded: false)) else { continue }
             try fileManager.copyItem(at: from, to: URL(filePath: target.path(percentEncoded: false) + suffix))
+        }
+        // Large `.externalStorage` blobs (player photos) live outside the SQLite file, in this hidden folder.
+        let supportName = supportFolderName(for: source)
+        let support = source.deletingLastPathComponent().appending(path: supportName, directoryHint: .isDirectory)
+        if fileManager.fileExists(atPath: support.path(percentEncoded: false)) {
+            try fileManager.copyItem(at: support, to: folder.appending(path: supportName, directoryHint: .isDirectory))
         }
         return target
     }

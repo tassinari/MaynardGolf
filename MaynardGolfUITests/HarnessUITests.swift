@@ -19,6 +19,7 @@ final class HarnessUITests: MaynardUITestCase {
             (.strokeNet, 2, 1, 0), (.matchSingles, 2, 1, 0), (.matchTwoVsOne, 3, 1, 0),
             (.matchScrambleTwoVsOne, 3, 1, 0), (.matchBestBallAllSquare, 4, 1, 0), (.matchBestBall, 4, 1, 0), (.matchScramble, 4, 1, 0), (.matchScrambleThreeVsOne, 4, 1, 0),
             (.matchBestBallClosedEarly, 4, 1, 0), (.matchClosedEarly, 2, 1, 0), (.matchHalved, 2, 0, 1),
+            (.appStore, 6, 1, 3),
         ]
         for row in expected {
             launch(seed: row.seed)

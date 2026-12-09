@@ -15,7 +15,7 @@ class MaynardUITestCase: XCTestCase {
     enum Seed: String {
         case freshInstall, onePlayer, twoPlayers, noRound, inProgress, twoInProgress, outOfOrder, fullHistory, marquee, twoPlayersMarquee, outsideScores
         case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne, matchClosedEarly, matchHalved, matchBestBallClosedEarly, matchBestBallAllSquare, matchScrambleTwoVsOne
-        case matchBestBallFinishing, matchBestBallFinished, matchScrambleFinished, strokeNetFinished
+        case matchBestBallFinishing, matchBestBallFinished, matchScrambleFinished, strokeNetFinished, appStore
     }
 
     /// `-uiTestAppearance` values; typed so a typo doesn't compile (and silently test the default).

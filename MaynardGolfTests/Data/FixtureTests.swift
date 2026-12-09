@@ -29,6 +29,7 @@ struct FixtureTests {
         (.matchScrambleTwoVsOne, 3, 0, 1), (.matchBestBallAllSquare, 4, 0, 1), (.matchBestBall, 4, 0, 1), (.matchScramble, 4, 0, 1), (.matchScrambleThreeVsOne, 4, 0, 1),
         (.matchBestBallClosedEarly, 4, 0, 1), (.matchClosedEarly, 2, 0, 1), (.matchHalved, 2, 1, 0),
         (.inProgress, 3, 2, 1), (.twoInProgress, 3, 1, 2), (.outOfOrder, 3, 1, 1),
+        (.appStore, 6, AppStoreFixture.historyRounds + 1, 1),
     ])
     func dataSetsHaveWhatTheirNamesSay(fixture: Fixture, players: Int, completed: Int, inProgress: Int) throws {
         let c = try counts(load(fixture))
@@ -104,9 +105,23 @@ struct FixtureTests {
         #expect(ModelFixtures.pars(for: .eighteen).count == 18)
     }
 
+    /// #400: the App Store data has what the screenshots show: a featured golfer, a finished best-ball match
+    /// and a best-ball match in progress on hole 4, and no real people's names.
+    @Test func appStoreHasWhatTheScreenshotsShow() throws {
+        let context = try load(.appStore)
+        let players = try context.fetch(FetchDescriptor<Player>())
+        #expect(players.filter(\.isMarquee).map(\.firstName) == ["Ellen"])
+        #expect(players.allSatisfy { !["Scottie", "Tiger", "Phil"].contains($0.firstName) })
+        let completed = try context.fetch(Round.completedDescriptor)
+        #expect(completed.contains { $0.format == .match && $0.teamFormat == .bestBall && $0.usesHandicaps })
+        let playing = try #require(try context.fetch(Round.inProgressDescriptor).first)
+        #expect(playing.format == .match && playing.sortedEntries.count == 4 && playing.currentHole == 4)
+        #expect(playing.sortedEntries.allSatisfy { $0.strokes(forHole: 3) != nil && $0.strokes(forHole: 4) == nil })
+    }
+
     @Test func everyFixtureHasACase() {
         #expect(Fixture.allCases.map(\.rawValue) ==
-                ["freshInstall", "onePlayer", "twoPlayers", "noRound", "inProgress", "twoInProgress", "outOfOrder", "fullHistory", "marquee", "twoPlayersMarquee", "outsideScores", "strokeNet", "matchSingles", "matchTwoVsOne", "matchBestBall", "matchScramble", "matchScrambleThreeVsOne", "matchClosedEarly", "matchHalved", "matchBestBallClosedEarly", "matchBestBallAllSquare", "matchScrambleTwoVsOne", "matchBestBallFinishing", "matchBestBallFinished", "matchScrambleFinished", "strokeNetFinished"])
+                ["freshInstall", "onePlayer", "twoPlayers", "noRound", "inProgress", "twoInProgress", "outOfOrder", "fullHistory", "marquee", "twoPlayersMarquee", "outsideScores", "strokeNet", "matchSingles", "matchTwoVsOne", "matchBestBall", "matchScramble", "matchScrambleThreeVsOne", "matchClosedEarly", "matchHalved", "matchBestBallClosedEarly", "matchBestBallAllSquare", "matchScrambleTwoVsOne", "matchBestBallFinishing", "matchBestBallFinished", "matchScrambleFinished", "strokeNetFinished", "appStore"])
     }
 }
 

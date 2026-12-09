@@ -156,6 +156,9 @@ enum Fixture: String, CaseIterable, Sendable {
     case strokeNet, matchSingles, matchTwoVsOne, matchBestBall, matchScramble, matchScrambleThreeVsOne
     case matchClosedEarly, matchHalved, matchBestBallClosedEarly, matchBestBallAllSquare, matchScrambleTwoVsOne
     case matchBestBallFinishing, matchBestBallFinished, matchScrambleFinished, strokeNetFinished
+    /// The App Store screenshots' data (`AppStoreFixture`, #400): six made-up golfers, Ellen featured, half a year
+    /// of rounds, a finished best-ball match and one in progress on hole 4.
+    case appStore
 
     /// Inserts the data set into `context` and saves.
     /// #340: a fixed 3 & 2 best-ball close-out, final-hole transition, scramble team scores, and stroke net.
@@ -230,6 +233,8 @@ enum Fixture: String, CaseIterable, Sendable {
             round.currentHole = min(holes + 1, 9)
         case .freshInstall:
             break
+        case .appStore:
+            try AppStoreFixture.populate(context)
         case .marquee:
             try Fixture.fullHistory.populate(context)
             let nina = try context.fetch(FetchDescriptor<Player>()).first { $0.firstName == "Nina" }

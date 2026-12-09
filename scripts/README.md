@@ -226,6 +226,32 @@ A relative `-screenshotStore` path is in the app's Documents folder. The phone's
 opened. On a simulator, `xcrun simctl launch booted org.tassinari.MaynardGolf -screenshotStore /abs/path.store …`
 works the same way. Without the runner, `-uiTestSeed appStore` shows the seed.
 
+## App Store images (`appstore-images.sh`, #400)
+
+Puts screenshots in a phone on the design canvas's "App Store 1 — Score together" artboard
+(`project/AS-1-Score.dc.html`): a colored background, an uppercase chip and a headline above the phone, which runs off
+the bottom edge. Every image is 1290×2796 (the 6.9" size; App Store Connect scales it for smaller iPhones), opaque RGB,
+checked after drawing.
+
+```sh
+scripts/screenshots.sh --types all       # the screenshots, iPhone 18 Pro Max → build/screenshots/iPhone-18-Pro-Max/
+scripts/appstore-images.sh               # appstore/appstore-images.json → build/appstore/NN-<headline>.png
+scripts/appstore-images.sh --config my.json --out ~/Desktop/listing
+scripts/appstore-images.sh --colors      # the colors a screen may use, with their hex values
+```
+
+The config is `{"output": "…", "screens": [{"color", "chipText", "headline", "img"}, …]}`: `color` is a Fairway C
+palette color (a `DSPaletteColor` case; its hex is read from MaynardUI's asset catalog), `img` a screenshot path
+relative to the config file or absolute, `output` optional (default `build/appstore`). A dark color gets the
+artboard's white headline and a white chip in the background color; a light one gets them in `gray900`, like the
+light artboards. Images are numbered in config order; earlier numbered images in a folder under `build/` are removed
+first. Exit codes: 0 done, 1 drawing failed, 2 a size or alpha problem, 64 a usage or config error.
+
+`appstore_images.py` reads the config, checks it (unknown colors list the valid ones) and checks the PNGs;
+`appstore_images.swift` draws with AppKit and CoreText, so the headline is SF Pro as on the artboard. The geometry is
+the artboard's, in `Layout` at the top of the Swift file; change it there when the artboard changes. Tests:
+`scripts/tests/test_appstore_images.py`.
+
 ## Other scripts
 - `coverage_gate.py REPORT.json [--config] [--root] [--markdown FILE] [--report-only]`
 - `catalog_lint.py --catalog FILE --derived-data DIR [--target MaynardGolf] [--fix]` reads the

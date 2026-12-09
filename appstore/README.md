@@ -28,6 +28,11 @@ scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
 scripts/screenshots.sh --seed                 # the made-up golfers (the appStore seed) instead
 ```
 
+**App Store images:** `appstore-images.json` lists the listing's images: for each, a palette color, the chip,
+the headline and a screenshot from `build/screenshots/iPhone-18-Pro-Max/`. `scripts/appstore-images.sh` draws them on
+the AS-1 artboard into `build/appstore/` (details in [scripts/README.md](../scripts/README.md)). Shoot first with
+`scripts/screenshots.sh --types all`.
+
 **Regenerate it** after adding photos or changing the builder:
 
 ```sh

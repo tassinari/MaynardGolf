@@ -14,6 +14,8 @@ show initials).
   and Tiger 21.
 - One outside score for Mark: 88 at Stow Acres (North), white tees (rating 70.7, slope 127), 17 days before
   1 June. Its differential, 15.4, is his lowest, so his Handicap screen lists it as counting.
+- The newest finished round (Round detail, Scorecard): a 9-hole best-ball match Mark and Tiger win 1 UP on the
+  last hole after trailing Scottie and Phil 2 down through holes 3 and 4.
 - Today's round: a 9-hole best-ball match, Mark and Tiger against Scottie and Phil, standing on hole 4.
 - Scores made so the calculated handicap indexes, the Stow Acres score included, come out at Mark 21.0, Phil 3.0,
   Scottie 1.0 and Tiger 10.0 (within 0.3). No starting indexes, so the calculated ones show everywhere.

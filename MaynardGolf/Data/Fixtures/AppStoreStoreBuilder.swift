@@ -65,7 +65,8 @@ enum AppStoreStoreBuilder {
     /// The finished rounds, oldest first: every sixth day back from three days before the reference date, teeing off
     /// between 8 AM and 1 PM in Massachusetts (the reference date is 11 AM there). Counted
     /// back from the newest, the kinds repeat best ball, stroke (all four), singles, stroke (three) and stroke (all
-    /// four), so the newest finished round is a best-ball match for Round detail and the Scorecard. The first three
+    /// four), so the newest finished round is a best-ball match for Round detail and the Scorecard, played from
+    /// `comebackCards`. The first three
     /// are 18 holes, so nobody's first 9-hole round is scored without an index (HC-CA-11); after that every third.
     static let plans: [Plan] = (0..<finishedRounds).map { number in
         let fromNewest = finishedRounds - 1 - number
@@ -97,6 +98,24 @@ enum AppStoreStoreBuilder {
                                  startedAt: ModelFixtures.daysAgo(0, hour: -1), weather: .sunny, temperatureF: 72)
     /// The holes today's round has scores for.
     nonisolated static let inProgressThrough = 3
+
+    /// The newest finished round's scores, by golfer: the best-ball match Round detail and the Scorecard show,
+    /// which Mark and Tiger win 1 UP after coming from behind. Net best ball with their frozen strokes (Mark 9,
+    /// Tiger 4 on holes 1, 4, 5 and 8, Phil 1 on hole 1, Scottie 0), Mark and Tiger's margin runs AS, 1 DN, 2 DN,
+    /// 2 DN, 1 DN, 1 DN, AS, AS, then 1 UP on the 9th. Each hole's result holds if a re-tune moves anyone's strokes
+    /// by one: a hole where that stroke would land is decided by a player it doesn't touch.
+    nonisolated static let comebackCards: [Int: [Int]] = [
+        0: [6, 7, 5, 5, 4, 5, 4, 5, 4], // Mark
+        1: [4, 4, 3, 3, 4, 3, 4, 4, 4], // Scottie
+        2: [6, 5, 2, 4, 5, 4, 5, 5, 4], // Phil
+        3: [5, 6, 4, 4, 5, 3, 5, 6, 5], // Tiger
+    ]
+
+    /// `golfer`'s scores in `plan`: the scripted comeback for the newest finished round, otherwise `card` at `level`.
+    static func strokes(golfer: Int, plan: Plan, level: Double, holes: [RoundHole]) -> [Int] {
+        if plan.number == finishedRounds - 1, let scripted = comebackCards[golfer] { return scripted }
+        return card(golfer: golfer, spread: golfers[golfer].spread, level: level, round: plan.number, holes: holes)
+    }
 
     /// A score posted from an outside course (HC-CA-12, #252): no hole scores, only the gross and the course's values.
     struct OutsideRound: Sendable {
@@ -199,7 +218,7 @@ enum AppStoreStoreBuilder {
     private static func maynardRounds(golfer: Int, levels: [Int: Double], course: Course) -> [HandicapRound] {
         plans.filter { $0.members.contains(golfer) }.map { plan in
             let holes = RoundHoleBuilder.holes(course: course, holeCount: plan.holeCount)
-            let strokes = card(golfer: golfer, spread: golfers[golfer].spread, level: levels[golfer] ?? 0, round: plan.number, holes: holes)
+            let strokes = strokes(golfer: golfer, plan: plan, level: levels[golfer] ?? 0, holes: holes)
             return HandicapRound(id: UUID(uuidString: String(format: "00000000-0000-0000-%04X-%012X", golfer, plan.number))!,
                                  date: plan.startedAt, holeCount: plan.holeCount, tee: golfers[golfer].tee, strokes: strokes,
                                  isComplete: true)
@@ -242,7 +261,7 @@ enum AppStoreStoreBuilder {
             let through = plan == inProgress ? inProgressThrough : plan.holeCount.rawValue
             for entry in round.sortedEntries {
                 let golfer = plan.members[entry.cardPosition]
-                let strokes = card(golfer: golfer, spread: golfers[golfer].spread, level: levels[golfer], round: plan.number, holes: holes)
+                let strokes = strokes(golfer: golfer, plan: plan, level: levels[golfer], holes: holes)
                 for hole in 1...through {
                     try entry.setStrokes(strokes[hole - 1], forHole: hole, at: plan.startedAt.addingTimeInterval(Double(hole) * 840))
                 }

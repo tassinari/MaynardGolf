@@ -242,7 +242,7 @@ def generate_default_store(default: Path, run=subprocess.run) -> bool:
     """Writes `default` with scripts/make-appstore-store.sh; true when it ran and the file is there. The store and
     the photos it holds stay local (gitignored), so a fresh checkout makes its own."""
     name = default.relative_to(ROOT) if default.is_relative_to(ROOT) else default
-    print(f"No {name} yet: writing it with scripts/make-appstore-store.sh (photos from appstore/avatars/)")
+    print(f"No {name} yet: writing it with scripts/make-appstore-store.sh (photos from appstore/avatars/)", flush=True)
     return run([str(MAKE_STORE)], cwd=ROOT).returncode == 0 and default.is_file()
 
 

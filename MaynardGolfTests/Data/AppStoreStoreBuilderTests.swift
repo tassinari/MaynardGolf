@@ -90,6 +90,22 @@ struct AppStoreStoreBuilderTests {
         #expect(rows.dropFirst().allSatisfy { $0.rows.allSatisfy { !$0.isOutside } })
     }
 
+    /// The match Round detail and the Scorecard show: Mark and Tiger come from 2 down to beat Scottie and Phil 1 UP
+    /// on the last hole, worked out as the app does, net best ball with the strokes frozen at tee off.
+    @Test func marksSideComesFromBehindToWinOneUp() throws {
+        let (_, _, rounds) = try built()
+        let match = try #require(rounds.filter(\.isComplete).last)
+        let snapshot = RoundSnapshot(match)
+        let course = try BundleCourseProvider().course(id: AppDependencies.courseID)
+        let holes = RoundHoleBuilder.holes(course: course, holeCount: snapshot.holeCount)
+        let sides = Dictionary(grouping: match.sortedEntries) { $0.side ?? -1 }.mapValues { Set($0.compactMap { $0.player?.firstName }) }
+        #expect(sides == [0: ["Mark", "Tiger"], 1: ["Scottie", "Phil"]])
+        let scoring = try #require(MatchLeaderboard(round: snapshot, holes: holes)).match
+        #expect(scoring.referenceSide == .a)
+        #expect(scoring.state == .wonOnLast(winner: .a, 1))
+        #expect(scoring.holes.map(\.margin) == [0, -1, -2, -2, -1, -1, 0, 0, 1])
+    }
+
     @Test func scoresAreBelievable() throws {
         let (_, _, rounds) = try built()
         let entries = rounds.flatMap(\.sortedEntries)

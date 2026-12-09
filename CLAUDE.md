@@ -35,7 +35,7 @@ scripts/build.sh test-ui     # UI tests only (slow; when the change touches UI o
 scripts/build.sh lint        # String Catalog lint only
 scripts/build.sh release     # TestFlight upload (--dry-run first); key setup in scripts/README.md
 scripts/screenshots.sh --types homeScreen,hole4,scoreEntry  # App Store screenshots → build/screenshots/ (#400)
-scripts/make-appstore-store.sh  # rebuild appstore/appstore.store, the screenshots' data (appstore/README.md)
+scripts/make-appstore-store.sh  # rebuild appstore/appstore.store, the screenshots' data; local only, gitignored (appstore/README.md)
 ```
 
 Exit codes: 0 pass, 1 test failure, 2 coverage below the gate, 3 lint failure, 4 release

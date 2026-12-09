@@ -17,9 +17,9 @@ Types (ScreenshotUITests.ScreenshotType; hole<N> is Hole play on hole N of the r
 `all` stands for every type above in that order, with hole4 (the round in progress's hole) for hole<N>; it can be
 combined with others (`all,hole7`), and a type named twice is shot once.
 
-Data: appstore/appstore.store when it exists (scripts/make-appstore-store.sh writes it: Mark, Scottie, Phil and
-Tiger), otherwise the `appStore` seed (made-up golfers); `--store FILE` names another SwiftData store file and
-`--seed` forces the seed. Either way there's a match in progress on hole 4. A store is opened as a copy
+Data: appstore/appstore.store (Mark, Scottie, Phil and Tiger). It holds real photos, so it and appstore/avatars/
+stay on this Mac and are never committed; when it's missing, scripts/make-appstore-store.sh writes it first.
+`--store FILE` names another SwiftData store file and `--seed` shows the `appStore` seed (made-up golfers). Either way there's a match in progress on hole 4. A store is opened as a copy
 (`-screenshotStore`, with its .<name>_SUPPORT photo folder) and never synced. The clock is fixed, weather and location are mocked
 and nothing touches the network, so the same arguments give the same images.
 
@@ -57,8 +57,10 @@ TYPES = ["homeScreen", "hole<N>", "scoreEntry", "courseMap", "scorecard", "round
 ALL_TYPES = ["hole4" if t == "hole<N>" else t for t in TYPES]
 DEFAULT_TYPES = ["homeScreen", "hole4", "scoreEntry", "scorecard", "roundDetail", "playerCard"]
 DEFAULT_DEVICES = ["iPhone 18 Pro Max"]
-# The listing's data (scripts/make-appstore-store.sh); used when it exists and neither --store nor --seed is given.
+# The listing's data, used unless --store or --seed is given. It holds real photos, so it's gitignored and
+# scripts/make-appstore-store.sh writes it on each Mac (MAKE_STORE runs it when the file is missing).
 DEFAULT_STORE = ROOT / "appstore" / "appstore.store"
+MAKE_STORE = ROOT / "scripts" / "make-appstore-store.sh"
 
 # Portrait pixel sizes App Store Connect accepts for iPhone, by display (App Store Connect Help › Screenshot
 # specifications, checked 2026-12-09). Landscape is the same pairs swapped.
@@ -231,6 +233,19 @@ def default_store(given: Optional[Path], seed: bool, default: Path) -> Optional[
     return default
 
 
+def needs_default_store(given: Optional[Path], seed: bool, default: Path) -> bool:
+    """Whether the default store is wanted (no --store, no --seed) but isn't on this Mac yet."""
+    return given is None and not seed and not default.is_file()
+
+
+def generate_default_store(default: Path, run=subprocess.run) -> bool:
+    """Writes `default` with scripts/make-appstore-store.sh; true when it ran and the file is there. The store and
+    the photos it holds stay local (gitignored), so a fresh checkout makes its own."""
+    name = default.relative_to(ROOT) if default.is_relative_to(ROOT) else default
+    print(f"No {name} yet: writing it with scripts/make-appstore-store.sh (photos from appstore/avatars/)")
+    return run([str(MAKE_STORE)], cwd=ROOT).returncode == 0 and default.is_file()
+
+
 def main(argv: List[str]) -> int:
     # `-types` reads like the other `-flag` options people type; accept it as `--types`.
     argv = ["--types" if a == "-types" else a for a in argv]
@@ -243,8 +258,8 @@ def main(argv: List[str]) -> int:
                         help='comma-separated simulator names (default "iPhone 18 Pro Max", the 6.9" set)')
     parser.add_argument("--os", default="27", help="iOS runtime of the simulators (default 27; `any` for the newest)")
     parser.add_argument("--store", type=Path,
-                        help="a SwiftData store file to show (default appstore/appstore.store when it exists)")
-    parser.add_argument("--seed", action="store_true", help="show the appStore seed even when appstore/appstore.store exists")
+                        help="a SwiftData store file to show (default appstore/appstore.store, written first when missing)")
+    parser.add_argument("--seed", action="store_true", help="show the made-up appStore seed instead of appstore/appstore.store")
     parser.add_argument("--out", type=Path, default=BUILD / "screenshots", help="output folder (default build/screenshots)")
     parser.add_argument("--list", action="store_true", help="print every screenshot type and exit")
     try:
@@ -262,6 +277,10 @@ def main(argv: List[str]) -> int:
     if args.store and args.seed:
         print("--store and --seed can't be used together", file=sys.stderr)
         return EXIT_USAGE
+    if needs_default_store(args.store, args.seed, DEFAULT_STORE) and not generate_default_store(DEFAULT_STORE):
+        print("✘ scripts/make-appstore-store.sh didn't write the store (build/make-appstore-store.log); "
+              "--seed shows the made-up golfers instead", file=sys.stderr)
+        return EXIT_SHOT
     store = default_store(args.store, args.seed, DEFAULT_STORE)
     if store is not None:
         if not store.is_file():

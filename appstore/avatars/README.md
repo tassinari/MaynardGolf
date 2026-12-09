@@ -13,7 +13,8 @@ Put one photo per golfer here, named exactly:
 shape: `scripts/make-appstore-store.sh` crops the centered square and stores it the way Add photo does (a square
 JPEG, at most 1024 × 1024). A missing photo means that golfer shows their initials.
 
-Then rebuild the store and commit both the photos and the store:
+**The photos stay on this Mac; never commit them.** They're real people's photos and the repository is public,
+so `.gitignore` keeps everything here but this README out. Then rebuild the store (also local):
 
 ```sh
 scripts/make-appstore-store.sh

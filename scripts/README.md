@@ -192,8 +192,9 @@ Store Connect accepts (and that it has no alpha channel). The log is `build/scre
 0 done, 1 a shot failed (missing screen, store that won't open, build failure), 2 a size or alpha problem, 64 usage.
 
 **Data.** By default `appstore/appstore.store` (Mark Tassinari, Scottie, Phil and Tiger; [appstore/README.md](../appstore/README.md)),
-or the `appStore` seed (`AppStoreFixture`: six made-up golfers) with `--seed` or when that file is missing. Both
-have a match in progress on hole 4.
+or the `appStore` seed (`AppStoreFixture`: six made-up golfers) with `--seed`. Both have a match in progress on
+hole 4. The store and the photos it's made from are gitignored (real photos; the repository is public), so each Mac
+makes its own: when the file is missing, `screenshots.sh` runs `make-appstore-store.sh` first.
 `--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-80): the app
 opens a copy without CloudKit and never writes the file. To make one from real play, play some rounds on a
 simulator, then copy its live store (and `-wal` / `-shm`) out, with the hidden `.MaynardGolf_SUPPORT` folder beside
@@ -236,7 +237,7 @@ works the same way. Without the runner, `-uiTestSeed appStore` shows the seed.
 - `simulator.py [--name] [--os]` prints the UDID `build.sh` uses.
 - `make-appstore-store.sh` rebuilds `appstore/appstore.store` (four golfers, 25 rounds, target handicap indexes,
   photos from `appstore/avatars/`): it runs the `AppStoreStoreWriter` unit test with `APPSTORE_STORE_OUT` set, then
-  folds the WAL into the file. `--help`; details in [appstore/README.md](../appstore/README.md).
+  folds the WAL into the file. The store and photos stay local (gitignored). `--help`; details in [appstore/README.md](../appstore/README.md).
 - `screenshots.py` is `screenshots.sh` (above); its helpers (types, size table, PNG check) are tested in `scripts/tests/test_screenshots.py`.
 - `asc.py check|latest-build|whats-new --bundle-id ID …` and `release.py build-number|dirty|notes`:
   the release helpers (`--help` on each).

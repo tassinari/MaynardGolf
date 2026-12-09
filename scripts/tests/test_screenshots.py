@@ -5,6 +5,7 @@ import io
 import os
 import re
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -140,6 +141,36 @@ class DefaultStoreTests(unittest.TestCase):
             self.assertEqual(screenshots.default_store(None, False, default), default)
             self.assertIsNone(screenshots.default_store(None, True, default))
             self.assertEqual(screenshots.default_store(other, False, default), other.resolve())
+
+    def test_a_missing_default_store_is_generated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            default = Path(folder) / "appstore.store"
+            self.assertTrue(screenshots.needs_default_store(None, False, default))
+            self.assertFalse(screenshots.needs_default_store(None, True, default))  # --seed
+            self.assertFalse(screenshots.needs_default_store(Path("x.store"), False, default))  # --store
+            calls = []
+
+            def writes(command, cwd):
+                calls.append((command, cwd))
+                default.write_bytes(b"db")
+                return subprocess.CompletedProcess(command, 0)
+
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertTrue(screenshots.generate_default_store(default, run=writes))
+            self.assertEqual(calls, [([str(screenshots.MAKE_STORE)], screenshots.ROOT)])
+            self.assertIn("make-appstore-store.sh", out.getvalue())
+            self.assertFalse(screenshots.needs_default_store(None, False, default))
+
+    def test_a_failed_generation_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            default = Path(folder) / "appstore.store"
+            fails = lambda command, cwd: subprocess.CompletedProcess(command, 1)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(screenshots.generate_default_store(default, run=fails))
+            # Exit 0 without a file still counts as a failure.
+            quiet = lambda command, cwd: subprocess.CompletedProcess(command, 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(screenshots.generate_default_store(default, run=quiet))
 
     def test_store_and_seed_together_is_a_usage_error(self):
         with contextlib.redirect_stderr(io.StringIO()):

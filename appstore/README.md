@@ -1,7 +1,10 @@
 # App Store data
 
 `appstore.store` is the SwiftData store `scripts/screenshots.sh` shows by default (#400). It's generated; never
-edit it by hand.
+edit it by hand. **It stays on this Mac:** the store holds the golfers' real photos and the repository is public, so
+the store, `.appstore_SUPPORT/` and the photos in `avatars/` are gitignored. A fresh checkout makes its own:
+`scripts/screenshots.sh` runs `scripts/make-appstore-store.sh` when the file is missing (without photos, the golfers
+show initials).
 
 **What's in it** (`MaynardGolf/Data/Fixtures/AppStoreStoreBuilder.swift`):
 - Four golfers: Mark Tassinari (the marquee golfer), Scottie, Phil and Tiger, with photos from `avatars/`
@@ -18,7 +21,7 @@ edit it by hand.
 **Use it:**
 
 ```sh
-scripts/screenshots.sh                        # uses appstore/appstore.store when it's here
+scripts/screenshots.sh                        # uses appstore/appstore.store, writing it first when it's missing
 scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
 scripts/screenshots.sh --seed                 # the made-up golfers (the appStore seed) instead
 ```
@@ -31,7 +34,7 @@ scripts/make-appstore-store.sh
 
 It runs the `AppStoreStoreWriter` unit test on a simulator, which writes `appstore.store` (and the hidden
 `.appstore_SUPPORT` folder where large photos live; keep the two together), then folds the write-ahead log into
-the file. Commit `appstore.store`, `.appstore_SUPPORT/` and the photos.
+the file. Never commit `appstore.store`, `.appstore_SUPPORT/` or the photos; `.gitignore` keeps them out.
 
 The golfers' first names are real professional golfers' names. Check that's acceptable before submitting the
 listing to App Review: Apple can reject screenshots that use real people's names without permission.

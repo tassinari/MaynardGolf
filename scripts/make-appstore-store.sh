@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Writes appstore/appstore.store, the data scripts/screenshots.sh shows by default (#400): four golfers, 25 finished
 # rounds and a match in progress (AppStoreStoreBuilder). Photos come from appstore/avatars/ (see its README).
+# The store and the photos are gitignored (real photos, public repository): each Mac writes its own.
 #
 #   scripts/make-appstore-store.sh            # rebuild appstore/appstore.store
 #   scripts/make-appstore-store.sh --help

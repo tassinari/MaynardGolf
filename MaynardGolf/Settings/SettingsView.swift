@@ -209,10 +209,6 @@ struct SettingsView: View {
                 DSDivider()
                 actionRow(Text("Send feedback", comment: "Settings: opens a mail to the developer."), id: "settings.feedback", action: sendFeedback)
                 DSDivider()
-                actionRow(Text("Privacy policy", comment: "Settings: opens the privacy policy."), id: "settings.privacy") {
-                    openURL(AppLinks.privacyPolicy)
-                }
-                DSDivider()
                 actionRow(Text("Rate the app", comment: "Settings: asks to rate the app in the App Store."), id: "settings.rate") {
                     requestReview()
                 }

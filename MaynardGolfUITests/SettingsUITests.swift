@@ -191,8 +191,9 @@ final class SettingsUITests: MaynardUITestCase {
     /// opens Safari in the app.
     func testAbout() {
         openSettings()
+        assertMissing("settings.privacy")
         XCTAssertTrue(reveal("settings.version").label.contains("1.2 (211)"), element("settings.version").label) // fixed in UI tests
-        let ids = ["settings.version", "settings.feedback", "settings.privacy", "settings.rate", "settings.sourceCode", "settings.weatherAttribution", "settings.courseData"]
+        let ids = ["settings.version", "settings.feedback", "settings.rate", "settings.sourceCode", "settings.weatherAttribution", "settings.courseData"]
         // Measure a single scroll position: revealing each row separately can move the later rows
         // above earlier measurements when Options gains another setting (SET-MQ-01).
         reveal("settings.courseData")

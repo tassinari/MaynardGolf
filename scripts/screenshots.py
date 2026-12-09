@@ -6,15 +6,18 @@ App Store Connect accepts.
     scripts/screenshots.sh                                   # the listing's six shots on iPhone 18 Pro Max
     scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
     scripts/screenshots.sh --types playerCard --appearance both --devices "iPhone 18 Pro Max,iPhone 18 Pro"
-    scripts/screenshots.sh --store ~/Desktop/appstore.store  # data from a store file instead of the appStore seed
+    scripts/screenshots.sh --store ~/Desktop/my.store        # data from another store file
+    scripts/screenshots.sh --seed                            # the made-up appStore seed instead of the store
     scripts/screenshots.sh --list                            # every type
 
 Types (ScreenshotUITests.ScreenshotType; hole<N> is Hole play on hole N of the round in progress):
   homeScreen, hole<N>, scoreEntry, courseMap, scorecard, roundDetail, playerCard, handicap, newRound,
   allRounds, allPlayers, settings
 
-Data: the `appStore` seed (made-up golfers, a match in progress on hole 4), or `--store` with a SwiftData store
-file (`-screenshotStore`, opened as a copy, never synced). The clock is fixed, weather and location are mocked
+Data: appstore/appstore.store when it exists (scripts/make-appstore-store.sh writes it: Mark, Scottie, Phil and
+Tiger), otherwise the `appStore` seed (made-up golfers); `--store FILE` names another SwiftData store file and
+`--seed` forces the seed. Either way there's a match in progress on hole 4. A store is opened as a copy
+(`-screenshotStore`, with its .<name>_SUPPORT photo folder) and never synced. The clock is fixed, weather and location are mocked
 and nothing touches the network, so the same arguments give the same images.
 
 Exit codes: 0 every shot taken and sized right, 1 a shot failed (screen missing, store won't open, build or
@@ -49,6 +52,8 @@ TYPES = ["homeScreen", "hole<N>", "scoreEntry", "courseMap", "scorecard", "round
 # The listing's shots (#121): Home, Hole play, Enter score, Scorecard, Round detail, Player card.
 DEFAULT_TYPES = ["homeScreen", "hole4", "scoreEntry", "scorecard", "roundDetail", "playerCard"]
 DEFAULT_DEVICES = ["iPhone 18 Pro Max"]
+# The listing's data (scripts/make-appstore-store.sh); used when it exists and neither --store nor --seed is given.
+DEFAULT_STORE = ROOT / "appstore" / "appstore.store"
 
 # Portrait pixel sizes App Store Connect accepts for iPhone, by display (App Store Connect Help › Screenshot
 # specifications, checked 2026-12-09). Landscape is the same pairs swapped.
@@ -207,6 +212,15 @@ def check_sizes(paths: List[Path]) -> List[str]:
     return problems
 
 
+def default_store(given: Optional[Path], seed: bool, default: Path) -> Optional[Path]:
+    """The store to show: the one given, none with --seed, else `default` when that file exists (else the seed)."""
+    if given is not None:
+        return given.expanduser().resolve()
+    if seed or not default.is_file():
+        return None
+    return default
+
+
 def main(argv: List[str]) -> int:
     # `-types` reads like the other `-flag` options people type; accept it as `--types`.
     argv = ["--types" if a == "-types" else a for a in argv]
@@ -218,7 +232,9 @@ def main(argv: List[str]) -> int:
     parser.add_argument("--devices", default=",".join(DEFAULT_DEVICES),
                         help='comma-separated simulator names (default "iPhone 18 Pro Max", the 6.9" set)')
     parser.add_argument("--os", default="27", help="iOS runtime of the simulators (default 27; `any` for the newest)")
-    parser.add_argument("--store", type=Path, help="a SwiftData store file to show instead of the appStore seed")
+    parser.add_argument("--store", type=Path,
+                        help="a SwiftData store file to show (default appstore/appstore.store when it exists)")
+    parser.add_argument("--seed", action="store_true", help="show the appStore seed even when appstore/appstore.store exists")
     parser.add_argument("--out", type=Path, default=BUILD / "screenshots", help="output folder (default build/screenshots)")
     parser.add_argument("--list", action="store_true", help="print every screenshot type and exit")
     try:
@@ -233,12 +249,15 @@ def main(argv: List[str]) -> int:
     except ValueError as error:
         print(error, file=sys.stderr)
         return EXIT_USAGE
-    store = None
-    if args.store:
-        store = args.store.expanduser().resolve()
+    if args.store and args.seed:
+        print("--store and --seed can't be used together", file=sys.stderr)
+        return EXIT_USAGE
+    store = default_store(args.store, args.seed, DEFAULT_STORE)
+    if store is not None:
         if not store.is_file():
             print(f"No store at {store}", file=sys.stderr)
             return EXIT_USAGE
+    print(f"Data: {store if store else 'the appStore seed'}")
     devices = [d.strip() for d in args.devices.split(",") if d.strip()]
     BUILD.mkdir(exist_ok=True)
     written: List[Path] = []

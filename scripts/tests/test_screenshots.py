@@ -1,11 +1,15 @@
 """Unit tests for scripts/screenshots.py (#400): types, sizes, PNG checks, attachment names."""
 
+import contextlib
+import io
 import os
 import re
 import struct
 import sys
+import tempfile
 import unittest
 import zlib
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import screenshots  # noqa: E402
@@ -106,6 +110,22 @@ class AttachmentTests(unittest.TestCase):
 
     def test_device_folders(self):
         self.assertEqual(screenshots.device_folder("iPhone 18 Pro Max"), "iPhone-18-Pro-Max")
+
+
+class DefaultStoreTests(unittest.TestCase):
+    def test_the_given_store_wins_then_seed_then_the_default_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            default = Path(folder) / "appstore.store"
+            other = Path(folder) / "other.store"
+            self.assertIsNone(screenshots.default_store(None, False, default))  # no file yet: the seed
+            default.write_bytes(b"db")
+            self.assertEqual(screenshots.default_store(None, False, default), default)
+            self.assertIsNone(screenshots.default_store(None, True, default))
+            self.assertEqual(screenshots.default_store(other, False, default), other.resolve())
+
+    def test_store_and_seed_together_is_a_usage_error(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(screenshots.main(["--store", "x.store", "--seed"]), screenshots.EXIT_USAGE)
 
 
 if __name__ == "__main__":

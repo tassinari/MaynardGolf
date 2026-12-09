@@ -163,6 +163,55 @@ Coverage counts unit and UI tests together, which is why only `test` is gated.
 are labeled partial-suite coverage: neither can establish whether the combined coverage gate passes.
 Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage table.
 
+## App Store screenshots (`screenshots.sh`, #400)
+
+```sh
+scripts/screenshots.sh                                         # the listing's six shots on iPhone 18 Pro Max
+scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
+scripts/screenshots.sh -types playerCard --appearance both     # Light and Dark
+scripts/screenshots.sh --devices "iPhone 18 Pro Max,iPhone 18 Pro"
+scripts/screenshots.sh --store ~/Desktop/appstore.store        # your own data instead of the appStore seed
+scripts/screenshots.sh --list                                  # every screenshot type
+```
+
+**Types** (`ScreenshotUITests.ScreenshotType`): `homeScreen`, `hole<N>` (Hole play on hole N of the round in
+progress, e.g. `hole4`), `scoreEntry`, `courseMap`, `scorecard`, `roundDetail`, `playerCard`, `handicap`,
+`newRound`, `allRounds`, `allPlayers`, `settings`. Hole play, Enter score and Course map use the round in progress;
+Scorecard and Round detail the latest finished match; Player card and Handicap the marquee golfer. To add a screen,
+add a case to the enum (how it's opened, any taps, the identifier that means it's ready) and its name to `TYPES`
+in `screenshots.py`; the self-test checks the two lists agree.
+
+**What it does,** per device: boots the simulator, overrides the status bar (9:41, full battery and signal), runs
+`MaynardGolfUITests/ScreenshotUITests` with the request in `TEST_RUNNER_SCREENSHOT_*` variables, clears the status
+bar, exports the attachments from `build/screenshots-<device>.xcresult` and writes
+`build/screenshots/<device>/<NN>-<type>[-dark].png`. Then it checks every PNG's pixel size against the sizes App
+Store Connect accepts (and that it has no alpha channel). The log is `build/screenshots-<device>.log`. Exit codes:
+0 done, 1 a shot failed (missing screen, store that won't open, build failure), 2 a size or alpha problem, 64 usage.
+
+**Data.** By default the `appStore` seed (`AppStoreFixture`: six made-up golfers, a match in progress on hole 4).
+`--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-70): the app
+opens a copy without CloudKit and never writes the file. To make one from real play, play some rounds on a
+simulator, then copy its live store (and `-wal` / `-shm`) out; it carries real names:
+
+```sh
+app=$(xcrun simctl get_app_container booted org.tassinari.MaynardGolf data)
+cp "$app/Library/Application Support/MaynardGolf.store"* ~/Desktop/
+```
+
+**On a phone** (review at the phone's size; the status bar can't be overridden). Install a Debug build from
+Xcode, then:
+
+```sh
+xcrun devicectl device copy to --device <udid> --domain-type appDataContainer \
+  --domain-identifier org.tassinari.MaynardGolf --source appstore.store --destination Documents/appstore.store
+xcrun devicectl device process launch --device <udid> org.tassinari.MaynardGolf -- \
+  -screenshotStore appstore.store -uiTestFixedDate 2026-06-01T15:00:00Z -uiTestRoute playerCard -uiTestRoutePlayer marquee
+```
+
+A relative `-screenshotStore` path is in the app's Documents folder. The phone's live store and iCloud data aren't
+opened. On a simulator, `xcrun simctl launch booted org.tassinari.MaynardGolf -screenshotStore /abs/path.store …`
+works the same way. Without the runner, `-uiTestSeed appStore` shows the seed.
+
 ## Other scripts
 - `coverage_gate.py REPORT.json [--config] [--root] [--markdown FILE] [--report-only]`
 - `catalog_lint.py --catalog FILE --derived-data DIR [--target MaynardGolf] [--fix]` reads the
@@ -172,6 +221,7 @@ Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage ta
   ones, keeping `manual` entries (keys looked up at run time, such as local rules). Run it after a
   build, then add a translator comment to anything new.
 - `simulator.py [--name] [--os]` prints the UDID `build.sh` uses.
+- `screenshots.py` is `screenshots.sh` (above); its helpers (types, size table, PNG check) are tested in `scripts/tests/test_screenshots.py`.
 - `asc.py check|latest-build|whats-new --bundle-id ID …` and `release.py build-number|dirty|notes`:
   the release helpers (`--help` on each).
 

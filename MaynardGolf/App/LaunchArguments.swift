@@ -21,6 +21,10 @@ import Foundation
 /// | `-uiTestCorruptStore` | The store can't be opened: the error screen shows (DM-SC-05). |
 /// | `-uiTestLeftoverStore` | Development leftovers are planted, then cleaned up (DM-MG-02). |
 /// | `-uiTestRoute <name>` | Open a screen at launch (`Router.open(routeNamed:)`). |
+/// | `-uiTestRoutePlayer <selector>` | The player the route opens: `first` (default), `marquee` or a UUID (`RouteSelector`, #400). |
+/// | `-uiTestRouteRound <selector>` | The round the route opens: `latest` (default), `inProgress`, `latestComplete`, `latestMatch` or a UUID. |
+/// | `-uiTestHole <n>` | With a round route, make hole `n` the round's current hole first, so Hole play opens on it (#400). |
+/// | `-screenshotStore <path>` | Open a copy of this SwiftData store file instead of a seed or the live store, without CloudKit (`ScreenshotStore`, DM-TS-70, #401). A relative path is in the app's Documents folder. Counts as a UI-test launch (mocks, in-memory settings) and wins over `-uiTestSeed`. |
 /// | `-uiTestAppearance light\|dark` | Force Light or Dark (TS-UI-06). |
 /// | `-uiTestCatalog` | Open the MaynardUI component catalog instead of the app (#2). |
 /// | `-uiTestCatalogSection <group>` | With `-uiTestCatalog`, open scrolled to that component group (`ComponentCatalogView.Group` raw value, e.g. `Golf display`), so UI tests don't scroll the long list. |
@@ -55,6 +59,14 @@ struct LaunchArguments: Equatable, Sendable {
     var corruptStore = false
     var leftoverStore = false
     var route: String?
+    /// `-uiTestRoutePlayer`: which player a player route opens (#400).
+    var routePlayer: RouteSelector?
+    /// `-uiTestRouteRound`: which round a round route opens (#400).
+    var routeRound: RouteSelector?
+    /// `-uiTestHole`: the hole a round route opens on (#400).
+    var hole: Int?
+    /// `-screenshotStore`: the store file to open a copy of, as given (DM-TS-70, #401).
+    var screenshotStore: String?
     var appearance: Appearance?
     var catalog = false
     /// The catalog group to open at (`-uiTestCatalogSection`); nil, or an unknown name, opens at the top.
@@ -85,7 +97,9 @@ struct LaunchArguments: Equatable, Sendable {
         }
         initializeCloudKitSchema = arguments.contains("-initializeCloudKitSchema")
         cloud = value(after: "-uiTestCloud")
-        isUITest = arguments.contains { $0.hasPrefix("-uiTest") }
+        screenshotStore = value(after: "-screenshotStore")
+        // A screenshot store gets the UI-test treatment too: mocked services, in-memory settings, no CloudKit.
+        isUITest = arguments.contains { $0.hasPrefix("-uiTest") } || screenshotStore != nil
         seed = value(after: "-uiTestSeed").flatMap(Fixture.init(rawValue:))
         fixedDate = value(after: "-uiTestFixedDate").flatMap { try? Date($0, strategy: .iso8601) }
         weather = value(after: "-uiTestMockWeather").flatMap(WeatherMock.init(rawValue:))
@@ -97,6 +111,9 @@ struct LaunchArguments: Equatable, Sendable {
         corruptStore = arguments.contains("-uiTestCorruptStore")
         leftoverStore = arguments.contains("-uiTestLeftoverStore")
         route = value(after: "-uiTestRoute")
+        routePlayer = value(after: "-uiTestRoutePlayer").flatMap(RouteSelector.init)
+        routeRound = value(after: "-uiTestRouteRound").flatMap(RouteSelector.init)
+        hole = value(after: "-uiTestHole").flatMap(Int.init)
         appearance = value(after: "-uiTestAppearance").flatMap(Appearance.init(rawValue:))
         catalog = arguments.contains("-uiTestCatalog")
         catalogSection = value(after: "-uiTestCatalogSection")

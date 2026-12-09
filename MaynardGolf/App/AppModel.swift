@@ -37,6 +37,16 @@ final class AppModel {
         let configuration = AppDependencies.configuration(for: arguments, iCloudSyncEnabled: AppDependencies.settings(for: arguments).iCloudSyncEnabled)
         return AppModel(arguments: arguments, factory: {
             if arguments.corruptStore { throw PersistenceError(underlying: "Injected corrupt store (-uiTestCorruptStore)") }
+            #if DEBUG
+            if let store = arguments.screenshotStore {
+                // A fresh copy on every open (Try again too), so the file given is never written (DM-TS-71).
+                if arguments.seed != nil {
+                    Logger(subsystem: "MaynardGolf", category: "Persistence")
+                        .warning("-screenshotStore wins over -uiTestSeed; the seed is ignored")
+                }
+                try ScreenshotStore.prepareCopy(of: ScreenshotStore.sourceURL(store))
+            }
+            #endif
             return try PersistenceController.makeContainer(configuration, initializeCloudKitSchema: arguments.initializeCloudKitSchema)
         }, prepare: {
             switch configuration {

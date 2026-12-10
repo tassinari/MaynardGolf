@@ -1,33 +1,35 @@
-# Publishes website/ (the app's home, Support and Privacy pages) to GitHub Pages at
-# https://maynardgolf.tassinari.org whenever it changes on main. See website/README.md.
+# The site is hosted on Firebase, not GitHub Pages. Validate before publishing;
+# deployment uses the Firebase CLI as documented in website/README.md.
 name: Website
 
 on:
   push:
     branches: [main]
-    paths: ["website/**", ".github/workflows/website.yml"]
+    paths: ["website/**", "firebase.json", ".firebaserc", ".github/workflows/website.yml"]
+  pull_request:
+    paths: ["website/**", "firebase.json", ".firebaserc", ".github/workflows/website.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  deploy:
+  validate:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: website
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Validate hosting files and feature switches
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          hosting = json.loads(Path("firebase.json").read_text())["hosting"]
+          public = Path(hosting["public"])
+          control = json.loads((public / "appcontrol.json").read_text())
+          assert type(control.get("weatherData")) is bool, "weatherData must be a JSON boolean"
+          assert not hosting.get("rewrites"), "Static site must return 404 for missing files, not HTML fallback"
+          for name in ("index.html", "support/index.html", "privacy/index.html", "style.css"):
+              assert (public / name).is_file(), f"Missing public file: {name}"
+          print("Firebase hosting files and appcontrol.json are valid")
+          PY

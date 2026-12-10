@@ -85,6 +85,7 @@
 		004D73E94D6C592F8477AE09 /* ButtonStyles.swift in Sources */ = {isa = PBXBuildFile; fileRef = E69D15CDA65AD21B94738CAD /* ButtonStyles.swift */; };
 		07A2ABD81B0AD5484C4FD4EE /* ModelChangeTracking.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61115653A21B804C083776CE /* ModelChangeTracking.swift */; };
 		08597826E9EAA1B2E0C566DD /* ModelFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8323DE5FE3A8DD9B2E3E6537 /* ModelFixtures.swift */; };
+		C87EC6047221BA60F9ACBAE6 /* AppStoreStoreBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF92DEED05F8D0C971712A62 /* AppStoreStoreBuilder.swift */; };
 		DE87C87A6954087E106B5806 /* AppStoreFixture.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50A8226DCA37D970382AA3F /* AppStoreFixture.swift */; };
 		0A6833051AE485061619F128 /* Chips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45389793886E10D10BF25993 /* Chips.swift */; };
 		0CF6D3236F507DFC4DD5B9C7 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 35EC374FEF178C70B53B8520 /* InfoPlist.xcstrings */; };
@@ -171,6 +172,7 @@
 		9B4C4D544CA88B4069F0A2AA /* HapticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD5A8BC2E34626B56BCD5274 /* HapticsService.swift */; };
 		9BCB0BEEC91F2CC715A27A84 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = 809784B1E34F3E75A177D0F3 /* Player.swift */; };
 		9EDC5E33C0C94BC4BE82406B /* MaynardUI.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 7E64FB824EA5E3D6E08E803D /* MaynardUI.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		D5943EDE16DB01E3FD8ED31A /* AppStoreStoreBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64B75B4EB351C3C98D1D4C0A /* AppStoreStoreBuilderTests.swift */; };
 		A73F91DB8C47732C49F1193D /* FixtureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2CC569F61CE989B3F9742AA /* FixtureTests.swift */; };
 		A78CFB932B50417FB9E888CA /* HarnessUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4B5C32775AA631D9C298D22 /* HarnessUITests.swift */; };
 		ABCCF1253B9A2DB68E157AD9 /* ModelErrors.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC2493B5A5C2AAF77C26AD64 /* ModelErrors.swift */; };
@@ -623,6 +625,7 @@
 		81BEF5C5361EB32F72E55BD1 /* Bundle+MaynardUI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "Bundle+MaynardUI.swift"; sourceTree = "<group>"; };
 		8323DE5FE3A8DD9B2E3E6537 /* ModelFixtures.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ModelFixtures.swift; sourceTree = "<group>"; };
 		E50A8226DCA37D970382AA3F /* AppStoreFixture.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppStoreFixture.swift; sourceTree = "<group>"; };
+		FF92DEED05F8D0C971712A62 /* AppStoreStoreBuilder.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppStoreStoreBuilder.swift; sourceTree = "<group>"; };
 		8375DCFB01BB57C3F9208D41 /* HandicapManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HandicapManager.swift; sourceTree = "<group>"; };
 		15357026C86E7C1C5AC0B7F9 /* OutsideScoreForms.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutsideScoreForms.swift; sourceTree = "<group>"; };
 		AC8293BEF7A4E03ED110C02C /* OutsideScoreFormModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OutsideScoreFormModels.swift; sourceTree = "<group>"; };
@@ -652,6 +655,7 @@
 		AF750BBD078DCF813CE2FC70 /* Materials.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Materials.swift; sourceTree = "<group>"; };
 		B0E12F2A61A803681C0DC0AF /* App.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		B2CC569F61CE989B3F9742AA /* FixtureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FixtureTests.swift; sourceTree = "<group>"; };
+		64B75B4EB351C3C98D1D4C0A /* AppStoreStoreBuilderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppStoreStoreBuilderTests.swift; sourceTree = "<group>"; };
 		B78BA5AF19A76F737C32946E /* DevelopmentLeftoverCleanup.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DevelopmentLeftoverCleanup.swift; sourceTree = "<group>"; };
 		B7973E9E20E349F3913DEAA2 /* SettingsTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsTests.swift; sourceTree = "<group>"; };
 		B7E69D99E830C12F3B9F2529 /* ScorecardModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ScorecardModel.swift; sourceTree = "<group>"; };
@@ -1612,6 +1616,7 @@
 			children = (
 				8323DE5FE3A8DD9B2E3E6537 /* ModelFixtures.swift */,
 				E50A8226DCA37D970382AA3F /* AppStoreFixture.swift */,
+				FF92DEED05F8D0C971712A62 /* AppStoreStoreBuilder.swift */,
 			);
 			name = Fixtures;
 			path = Fixtures;
@@ -1647,6 +1652,7 @@
 				C7C224B255648D27CFFB0582 /* DataTestSupport.swift */,
 				1457DAD957E17C8E81D8CB2D /* DeletionTests.swift */,
 				B2CC569F61CE989B3F9742AA /* FixtureTests.swift */,
+				64B75B4EB351C3C98D1D4C0A /* AppStoreStoreBuilderTests.swift */,
 				5B28B219DC0D5DD724775A1B /* PersistenceTests.swift */,
 				44E4515E062B946323ED4A9A /* PlayerTests.swift */,
 				29D743649629AEB04835FCA4 /* RoundEntryTests.swift */,
@@ -2308,6 +2314,7 @@
 				480B027A2C8FB07B00287523 /* MaynardGolfApp.swift in Sources */,
 				08597826E9EAA1B2E0C566DD /* ModelFixtures.swift in Sources */,
 				DE87C87A6954087E106B5806 /* AppStoreFixture.swift in Sources */,
+				C87EC6047221BA60F9ACBAE6 /* AppStoreStoreBuilder.swift in Sources */,
 				D7E01A9A0BE00213720790CC /* MaynardSchema.swift in Sources */,
 				ABCCF1253B9A2DB68E157AD9 /* ModelErrors.swift in Sources */,
 				9BCB0BEEC91F2CC715A27A84 /* Player.swift in Sources */,
@@ -2487,6 +2494,7 @@
 				F285F4D96EB5EECE400408D4 /* DataTestSupport.swift in Sources */,
 				6EB734886A79668A86132FF2 /* DeletionTests.swift in Sources */,
 				A73F91DB8C47732C49F1193D /* FixtureTests.swift in Sources */,
+				D5943EDE16DB01E3FD8ED31A /* AppStoreStoreBuilderTests.swift in Sources */,
 				11B7C2B0F50D2C38AD4A806E /* PersistenceTests.swift in Sources */,
 				141B9A14A825EE7212C59391 /* PlayerTests.swift in Sources */,
 				ADF00E73436A04CBB2ED5D4B /* RoundEntryTests.swift in Sources */,

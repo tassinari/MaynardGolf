@@ -168,15 +168,18 @@ Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage ta
 ```sh
 scripts/screenshots.sh                                         # the listing's six shots on iPhone 18 Pro Max
 scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
-scripts/screenshots.sh -types playerCard --appearance both     # Light and Dark
+scripts/screenshots.sh --types playerCard --appearance both    # Light and Dark
 scripts/screenshots.sh --devices "iPhone 18 Pro Max,iPhone 18 Pro"
-scripts/screenshots.sh --store ~/Desktop/appstore.store        # your own data instead of the appStore seed
+scripts/screenshots.sh --store ~/Desktop/my.store              # another store instead of appstore/appstore.store
+scripts/screenshots.sh --seed                                  # the made-up appStore seed instead
+scripts/screenshots.sh --types all                             # every screen (hole1 and hole4 for hole<N>)
 scripts/screenshots.sh --list                                  # every screenshot type
 ```
 
 **Types** (`ScreenshotUITests.ScreenshotType`): `homeScreen`, `hole<N>` (Hole play on hole N of the round in
 progress, e.g. `hole4`), `scoreEntry`, `courseMap`, `scorecard`, `roundDetail`, `playerCard`, `handicap`,
-`newRound`, `allRounds`, `allPlayers`, `settings`. Hole play, Enter score and Course map use the round in progress;
+`newRound`, `allRounds`, `allPlayers`, `settings`. `all` stands for every one in that order (13 shots), with
+`hole1` and `hole4` for `hole<N>`; combined with others (`all,hole7`) they follow it, and a type named twice is shot once. Hole play, Enter score and Course map use the round in progress;
 Scorecard and Round detail the latest finished match; Player card and Handicap the marquee golfer. To add a screen,
 add a case to the enum (how it's opened, any taps, the identifier that means it's ready) and its name to `TYPES`
 in `screenshots.py`; the self-test checks the two lists agree.
@@ -188,7 +191,10 @@ bar, exports the attachments from `build/screenshots-<device>.xcresult` and writ
 Store Connect accepts (and that it has no alpha channel). The log is `build/screenshots-<device>.log`. Exit codes:
 0 done, 1 a shot failed (missing screen, store that won't open, build failure), 2 a size or alpha problem, 64 usage.
 
-**Data.** By default the `appStore` seed (`AppStoreFixture`: six made-up golfers, a match in progress on hole 4).
+**Data.** By default `appstore/appstore.store` (Mark Tassinari, Scottie, Phil and Tiger; [appstore/README.md](../appstore/README.md)),
+or the `appStore` seed (`AppStoreFixture`: six made-up golfers) with `--seed`. Both have a match in progress on
+hole 4. The store and the photos it's made from are gitignored (real photos; the repository is public), so each Mac
+makes its own: when the file is missing, `screenshots.sh` runs `make-appstore-store.sh` first.
 `--store FILE` shows a SwiftData store file instead, through `-screenshotStore` (12-data-model DM-TS-80): the app
 opens a copy without CloudKit and never writes the file. To make one from real play, play some rounds on a
 simulator, then copy its live store (and `-wal` / `-shm`) out, with the hidden `.MaynardGolf_SUPPORT` folder beside
@@ -220,6 +226,39 @@ A relative `-screenshotStore` path is in the app's Documents folder. The phone's
 opened. On a simulator, `xcrun simctl launch booted org.tassinari.MaynardGolf -screenshotStore /abs/path.store …`
 works the same way. Without the runner, `-uiTestSeed appStore` shows the seed.
 
+## App Store images (`appstore-images.sh`, #400)
+
+Puts screenshots in a phone on the design canvas's "App Store 1 — Score together" artboard
+(`project/AS-1-Score.dc.html`): a colored background, an uppercase chip and a headline above the phone, which runs off
+the bottom edge. Every image is drawn into a bitmap of exactly the size asked for, opaque RGB at 72 dpi, and its PNG
+header is read back and checked. `--size` picks it: `1320x2868` (default, the iPhone Pro Max's own 6.9" size),
+`1290x2796` or `1260x2736` (6.9"), `1284x2778` or `1242x2688` (6.5"), `1206x2622` or `1179x2556` (6.1"/6.3"); other
+sizes are refused. App Store Connect's drop area names the sizes its slot takes; when it asks for the iPhone 6.1" or
+6.3" displays, upload the `1206x2622` set. Which folder goes where: 6.9" `build/appstore/`, 6.3" `build/appstore-6.3/`,
+6.5" `build/appstore-6.5/` (with the `--out` folders below). The artboard is
+1290×2796; another size draws the same layout scaled to its width, so only how much of the phone's bottom shows changes.
+
+```sh
+scripts/screenshots.sh --types all       # the screenshots, iPhone 18 Pro Max → build/screenshots/iPhone-18-Pro-Max/
+scripts/appstore-images.sh               # appstore/appstore-images.json → build/appstore/NN-<headline>.png
+scripts/appstore-images.sh --config my.json --out ~/Desktop/listing
+scripts/appstore-images.sh --size 1206x2622 --out build/appstore-6.3   # the 6.1"/6.3" set
+scripts/appstore-images.sh --size 1242x2688 --out build/appstore-6.5   # the 6.5" set
+scripts/appstore-images.sh --colors      # the colors a screen may use, with their hex values
+```
+
+The config is `{"output": "…", "screens": [{"color", "chipText", "headline", "img"}, …]}`: `color` is a Fairway C
+palette color (a `DSPaletteColor` case; its hex is read from MaynardUI's asset catalog), `img` a screenshot path
+relative to the config file or absolute, `output` optional (default `build/appstore`). A dark color gets the
+artboard's white headline and a white chip in the background color; a light one gets them in `gray900`, like the
+light artboards. Images are numbered in config order; earlier numbered images in a folder under `build/` are removed
+first. Exit codes: 0 done, 1 drawing failed, 2 a size or alpha problem, 64 a usage or config error.
+
+`appstore_images.py` reads the config, checks it (unknown colors list the valid ones) and checks the PNGs;
+`appstore_images.swift` draws with AppKit and CoreText, so the headline is SF Pro as on the artboard. The geometry is
+the artboard's, in `Layout` at the top of the Swift file; change it there when the artboard changes. Tests:
+`scripts/tests/test_appstore_images.py`.
+
 ## Other scripts
 - `coverage_gate.py REPORT.json [--config] [--root] [--markdown FILE] [--report-only]`
 - `catalog_lint.py --catalog FILE --derived-data DIR [--target MaynardGolf] [--fix]` reads the
@@ -229,6 +268,9 @@ works the same way. Without the runner, `-uiTestSeed appStore` shows the seed.
   ones, keeping `manual` entries (keys looked up at run time, such as local rules). Run it after a
   build, then add a translator comment to anything new.
 - `simulator.py [--name] [--os]` prints the UDID `build.sh` uses.
+- `make-appstore-store.sh` rebuilds `appstore/appstore.store` (four golfers, 25 rounds, target handicap indexes,
+  photos from `appstore/avatars/`): it runs the `AppStoreStoreWriter` unit test with `APPSTORE_STORE_OUT` set, then
+  folds the WAL into the file. The store and photos stay local (gitignored). `--help`; details in [appstore/README.md](../appstore/README.md).
 - `screenshots.py` is `screenshots.sh` (above); its helpers (types, size table, PNG check) are tested in `scripts/tests/test_screenshots.py`.
 - `asc.py check|latest-build|whats-new --bundle-id ID …` and `release.py build-number|dirty|notes`:
   the release helpers (`--help` on each).

@@ -16,6 +16,43 @@
 # App Store Connect API keys live outside the repo (scripts/README.md, Release); never commit one.
 *.p8
 
+# Local environment credentials (commit sanitized templates only).
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+!.env.sample
+!.env.template
+!*.env.example
+!*.env.sample
+!*.env.template
+/Config/*[Ss]ecrets*.xcconfig
+/Config/*.local.xcconfig
+
+# Private keys, signing identities and provisioning profiles.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+
+# Local credential stores and downloaded service-account keys.
+.netrc
+.pypirc
+.aws/
+.ssh/
+.appstoreconnect/
+credentials.json
+client_secret*.json
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
+
 # Python
 __pycache__/
 *.pyc

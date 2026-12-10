@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 """Makes the App Store images (#400): each screenshot in a phone on the "App Store 1 — Score together" artboard
-(the design canvas's project/AS-1-Score.dc.html), with a colored background, a chip and a headline above it, at
-1290×2796, a 6.9" size App Store Connect accepts (it scales it down for the smaller iPhones).
+(the design canvas's project/AS-1-Score.dc.html), with a colored background, a chip and a headline above it, at an
+exact pixel size App Store Connect accepts: 1320×2868 by default (6.9", iPhone Pro Max), or --size.
 
     scripts/appstore-images.sh                                     # appstore/appstore-images.json → build/appstore/
     scripts/appstore-images.sh --config my.json --out ~/Desktop/shots
+    scripts/appstore-images.sh --size 1242x2688                    # the 6.5" set instead
     scripts/appstore-images.sh --colors                            # the colors a screen may use
+
+Sizes (--size, portrait pixels): 1320x2868 (default), 1290x2796 and 1260x2736 for the 6.9" display; 1284x2778 and
+1242x2688 for 6.5". The artboard is 1290×2796; another size draws the same layout scaled to its width, and the
+phone runs off the bottom edge either way. Every PNG is opaque RGB at 72 dpi, checked after drawing.
 
 The config is JSON:
 
@@ -39,7 +44,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import screenshots
 
@@ -49,7 +54,10 @@ COLORSETS = ROOT / "MaynardUI" / "Resources" / "Colors.xcassets"
 RENDERER = ROOT / "scripts" / "appstore_images.swift"
 DEFAULT_CONFIG = ROOT / "appstore" / "appstore-images.json"
 DEFAULT_OUT = ROOT / "build" / "appstore"
-SIZE = (1290, 2796)
+# Portrait sizes App Store Connect accepts for the 6.9" and 6.5" iPhone displays (screenshots.ACCEPTED_SIZES), the
+# default first: 1320×2868 is the iPhone 16–18 Pro Max's own size.
+SIZES = [(1320, 2868), (1290, 2796), (1260, 2736), (1284, 2778), (1242, 2688)]
+DEFAULT_SIZE = SIZES[0]
 # The dark text the light artboards use (gray900), and white for the dark ones.
 DARK_TEXT = "gray900"
 WHITE = "#FFFFFF"
@@ -144,25 +152,34 @@ def output_folder(data: dict, base: Path, given: Optional[Path]) -> Path:
     return DEFAULT_OUT
 
 
-def jobs(screens: List[Screen], colors: Dict[str, str], out: Path) -> List[dict]:
+def parse_size(text: str) -> Tuple[int, int]:
+    """`"1320x2868"` → (1320, 2868); only the sizes in SIZES."""
+    match = re.fullmatch(r"\s*(\d+)\s*[x×]\s*(\d+)\s*", text)
+    size = (int(match.group(1)), int(match.group(2))) if match else None
+    if size not in SIZES:
+        raise ConfigError(f"--size {text!r} isn't one of {', '.join(f'{w}x{h}' for w, h in SIZES)}")
+    return size
+
+
+def jobs(screens: List[Screen], colors: Dict[str, str], out: Path, size: Tuple[int, int] = DEFAULT_SIZE) -> List[dict]:
     """What the Swift renderer draws, one per screen, with the text colors worked out."""
     result = []
     for number, screen in enumerate(screens, 1):
         background = colors[screen.color]
         text = colors.get(DARK_TEXT, "#1D1D1F") if is_light(background) else WHITE
-        result.append({"background": background, "headlineColor": text, "chipBackground": text, "chipText": background,
+        result.append({"width": size[0], "height": size[1], "background": background, "headlineColor": text, "chipBackground": text, "chipText": background,
                        "chip": screen.chip, "headline": screen.headline, "img": str(screen.img),
                        "out": str(out / f"{number:02d}-{slug(screen.headline)}.png")})
     return result
 
 
-def check(paths: List[Path]) -> List[str]:
-    """Problems with the written PNGs: wrong size or an alpha channel."""
+def check(paths: List[Path], size: Tuple[int, int] = DEFAULT_SIZE) -> List[str]:
+    """Problems with the written PNGs, read from each file's IHDR: wrong pixel size (a @2x drawing, say) or alpha."""
     problems = []
     for path in paths:
         width, height, alpha = screenshots.png_info(path.read_bytes())
-        if (width, height) != SIZE:
-            problems.append(f"{path}: {width}×{height}, not {SIZE[0]}×{SIZE[1]}")
+        if (width, height) != size:
+            problems.append(f"{path}: {width}×{height}, not {size[0]}×{size[1]}")
         elif alpha:
             problems.append(f"{path} has an alpha channel, which App Store Connect refuses")
     return problems
@@ -174,6 +191,8 @@ def main(argv: List[str]) -> int:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
                         help="the JSON config (default appstore/appstore-images.json)")
     parser.add_argument("--out", type=Path, help="output folder (default the config's \"output\", else build/appstore)")
+    parser.add_argument("--size", default="1320x2868",
+                        help="pixel size: 1320x2868 (default), 1290x2796, 1260x2736 (6.9\"); 1284x2778, 1242x2688 (6.5\")")
     parser.add_argument("--colors", action="store_true", help="list the palette colors with their hex values and exit")
     try:
         args = parser.parse_args(argv)
@@ -183,6 +202,11 @@ def main(argv: List[str]) -> int:
     if args.colors:
         print("\n".join(f"{name:14} {value}" for name, value in colors.items()))
         return 0
+    try:
+        size = parse_size(args.size)
+    except ConfigError as error:
+        print(f"✘ {error}", file=sys.stderr)
+        return EXIT_USAGE
     config = args.config.expanduser().resolve()
     try:
         data = json.loads(config.read_text())
@@ -196,7 +220,7 @@ def main(argv: List[str]) -> int:
     if out.is_relative_to(ROOT / "build"):
         for stale in out.glob("[0-9][0-9]-*.png"):
             stale.unlink()
-    work = jobs(screens, colors, out)
+    work = jobs(screens, colors, out, size)
     job_file = ROOT / "build" / "appstore-images-job.json"
     job_file.parent.mkdir(exist_ok=True)
     job_file.write_text(json.dumps(work, indent=2))
@@ -204,13 +228,13 @@ def main(argv: List[str]) -> int:
     if subprocess.run(["xcrun", "swift", str(RENDERER), str(job_file)]).returncode != 0:
         return EXIT_DRAW
     paths = [Path(job["out"]) for job in work]
-    problems = check(paths)
+    problems = check(paths, size)
     for problem in problems:
         print(f"✘ {problem}", file=sys.stderr)
     if problems:
         return EXIT_SIZE
     for path in paths:
-        print(f"   ✔ {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {SIZE[0]}×{SIZE[1]}, opaque")
+        print(f"   ✔ {path.relative_to(ROOT) if path.is_relative_to(ROOT) else path}: {size[0]}×{size[1]}, opaque")
     print(f"== {len(paths)} App Store images in {out}")
     return 0
 

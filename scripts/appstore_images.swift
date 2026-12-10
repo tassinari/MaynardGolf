@@ -4,9 +4,10 @@
 //
 //   swift scripts/appstore_images.swift JOB.json
 //
-// JOB.json is an array of {"background": "#RRGGBB", "headlineColor": "#RRGGBB", "chipBackground": "#RRGGBB",
+// JOB.json is an array of {"width": 1320, "height": 2868, "background": "#RRGGBB", "headlineColor": "#RRGGBB", "chipBackground": "#RRGGBB",
 // "chipText": "#RRGGBB", "chip": "…", "headline": "…", "img": "/abs/screenshot.png", "out": "/abs/out.png"}.
-// Every measurement below is the artboard's, in pixels on its 1290 × 2796 canvas (an App Store 6.9" size).
+// Every measurement below is the artboard's, in pixels on its 1290 × 2796 canvas. Another size draws the same layout
+// scaled to its width (the phone runs off the bottom edge either way), into a bitmap of exactly width × height pixels.
 // AppKit and CoreText draw the system font (SF Pro), as the artboard's -apple-system does.
 
 import AppKit
@@ -14,6 +15,7 @@ import CoreText
 import Foundation
 
 struct Job: Decodable {
+    let width, height: Int
     let background, headlineColor, chipBackground, chipText: String
     let chip, headline, img, out: String
 }
@@ -105,11 +107,13 @@ func drawText(_ job: Job, in context: CGContext) {
     }
 }
 
-func drawPhone(screenshot: CGImage, in context: CGContext) {
+func drawPhone(screenshot: CGImage, scale artboardScale: CGFloat, in context: CGContext) {
     let frame = Layout.frame, framePath = roundedRect(frame, Layout.frameRadius)
     // Frame with its drop shadow (0 40px 80px rgba(0,0,0,0.28)); shadow offsets are y-up.
     context.saveGState()
-    context.setShadow(offset: CGSize(width: 0, height: -40), blur: 80, color: CGColor(gray: 0, alpha: 0.28))
+    // Shadows ignore the transform, so they're scaled by hand.
+    context.setShadow(offset: CGSize(width: 0, height: -40 * artboardScale), blur: 80 * artboardScale,
+                      color: CGColor(gray: 0, alpha: 0.28))
     context.addPath(framePath)
     context.setFillColor(color("#111312"))
     context.fillPath()
@@ -141,8 +145,8 @@ func drawPhone(screenshot: CGImage, in context: CGContext) {
     context.clip()
     context.setFillColor(color("#E8E8ED"))
     context.fill(screen)
-    let scale = max(screen.width / CGFloat(screenshot.width), screen.height / CGFloat(screenshot.height))
-    let size = CGSize(width: CGFloat(screenshot.width) * scale, height: CGFloat(screenshot.height) * scale)
+    let fill = max(screen.width / CGFloat(screenshot.width), screen.height / CGFloat(screenshot.height))
+    let size = CGSize(width: CGFloat(screenshot.width) * fill, height: CGFloat(screenshot.height) * fill)
     let drawn = CGRect(x: screen.midX - size.width / 2, y: screen.midY - size.height / 2, width: size.width, height: size.height)
     // CGImage draws y-up; flip it locally so the screenshot isn't upside down.
     context.translateBy(x: 0, y: drawn.minY + drawn.maxY)
@@ -161,7 +165,7 @@ func render(_ job: Job) throws {
           let screenshot = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
         throw NSError(domain: "appstore_images", code: 1, userInfo: [NSLocalizedDescriptionKey: "can't read \(job.img)"])
     }
-    let width = Int(Layout.canvas.width), height = Int(Layout.canvas.height)
+    let width = job.width, height = job.height
     // Opaque RGB: App Store Connect refuses screenshots with an alpha channel.
     guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                   space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -172,14 +176,17 @@ func render(_ job: Job) throws {
     context.translateBy(x: 0, y: CGFloat(height))
     context.scaleBy(x: 1, y: -1)
     context.setFillColor(color(job.background))
-    context.fill(CGRect(origin: .zero, size: Layout.canvas))
-    drawPhone(screenshot: screenshot, in: context)
+    context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+    // The artboard's layout, scaled to the width.
+    let scale = CGFloat(width) / Layout.canvas.width
+    context.scaleBy(x: scale, y: scale)
+    drawPhone(screenshot: screenshot, scale: scale, in: context)
     drawText(job, in: context)
     guard let image = context.makeImage(),
           let destination = CGImageDestinationCreateWithURL(URL(fileURLWithPath: job.out) as CFURL, "public.png" as CFString, 1, nil) else {
         throw NSError(domain: "appstore_images", code: 3, userInfo: [NSLocalizedDescriptionKey: "can't write \(job.out)"])
     }
-    CGImageDestinationAddImage(destination, image, nil)
+    CGImageDestinationAddImage(destination, image, [kCGImagePropertyDPIWidth: 72, kCGImagePropertyDPIHeight: 72] as CFDictionary)
     guard CGImageDestinationFinalize(destination) else {
         throw NSError(domain: "appstore_images", code: 3, userInfo: [NSLocalizedDescriptionKey: "can't write \(job.out)"])
     }

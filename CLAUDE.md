@@ -36,7 +36,7 @@ scripts/build.sh lint        # String Catalog lint only
 scripts/build.sh release     # TestFlight upload (--dry-run first); key setup in scripts/README.md
 scripts/screenshots.sh --types homeScreen,hole4,scoreEntry  # App Store screenshots → build/screenshots/ (#400)
 scripts/make-appstore-store.sh  # rebuild appstore/appstore.store, the screenshots' data; local only, gitignored (appstore/README.md)
-scripts/appstore-images.sh      # App Store images: screenshots on the AS-1 artboard → build/appstore/ (appstore/appstore-images.json)
+scripts/appstore-images.sh      # App Store images: screenshots on the AS-1 artboard → build/appstore/, 1320×2868 (--size; appstore/appstore-images.json)
 ```
 
 Exit codes: 0 pass, 1 test failure, 2 coverage below the gate, 3 lint failure, 4 release

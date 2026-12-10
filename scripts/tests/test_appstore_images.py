@@ -89,6 +89,8 @@ class ConfigTests(unittest.TestCase):
         screens = ai.parse_config({"screens": [self.screen(), self.screen(color="gray50", headline="Every round, saved.")]},
                                   self.base, self.colors)
         work = ai.jobs(screens, self.colors, Path("/out"))
+        self.assertEqual((work[0]["width"], work[0]["height"]), (1320, 2868))
+        self.assertEqual(ai.jobs(screens, self.colors, Path("/out"), (1242, 2688))[1]["width"], 1242)
         self.assertEqual([job["out"] for job in work], ["/out/01-keep-score.png", "/out/02-every-round-saved.png"])
         self.assertEqual((work[0]["headlineColor"], work[0]["chipBackground"], work[0]["chipText"]),
                          ("#FFFFFF", "#FFFFFF", "#0071E3"))
@@ -105,19 +107,37 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(ai.slug("¡!"), "screen")
 
     def test_check_finds_wrong_sizes_and_alpha(self):
-        good, small, alpha = (self.base / n for n in ("good.png", "small.png", "alpha.png"))
-        good.write_bytes(png(1290, 2796))
-        small.write_bytes(png(1320, 2868))
-        alpha.write_bytes(png(1290, 2796, color_type=6))
-        problems = ai.check([good, small, alpha])
-        self.assertEqual(len(problems), 2)
-        self.assertIn("1320×2868", problems[0])
-        self.assertIn("alpha", problems[1])
+        good, other, retina, alpha = (self.base / n for n in ("good.png", "other.png", "retina.png", "alpha.png"))
+        good.write_bytes(png(1320, 2868))
+        other.write_bytes(png(1290, 2796))
+        retina.write_bytes(png(2640, 5736))  # a @2x drawing of the default size
+        alpha.write_bytes(png(1320, 2868, color_type=6))
+        problems = ai.check([good, other, retina, alpha])
+        self.assertEqual(len(problems), 3)
+        self.assertIn("1290×2796, not 1320×2868", problems[0])
+        self.assertIn("2640×5736", problems[1])
+        self.assertIn("alpha", problems[2])
+        self.assertEqual(ai.check([other], (1290, 2796)), [])
+        self.assertEqual(len(ai.check([good], (1242, 2688))), 1)
+
+    def test_sizes(self):
+        self.assertEqual(ai.DEFAULT_SIZE, (1320, 2868))
+        self.assertEqual(ai.parse_size("1320x2868"), (1320, 2868))
+        self.assertEqual(ai.parse_size(" 1242 × 2688 "), (1242, 2688))
+        for bad in ["2580x5592", "1290", "big", "2868x1320"]:
+            with self.subTest(bad=bad), self.assertRaises(ai.ConfigError):
+                ai.parse_size(bad)
+        # Every size is one App Store Connect accepts for iPhone.
+        for width, height in ai.SIZES:
+            self.assertIsNotNone(ai.screenshots.display_for(width, height))
 
     def test_the_starter_config_is_valid_once_shot(self):
         data = json.loads(ai.DEFAULT_CONFIG.read_text())
-        self.assertEqual(len(data["screens"]), 5)
-        self.assertTrue(all(screen["color"] in ai.palette() for screen in data["screens"]))
+        self.assertTrue(data["screens"])  # any number of screens; people edit it
+        colors = ai.palette()
+        for screen in data["screens"]:
+            self.assertIn(screen["color"], colors)
+            self.assertTrue(all(isinstance(screen.get(k), str) for k in ("chipText", "headline", "img")))
 
 
 if __name__ == "__main__":

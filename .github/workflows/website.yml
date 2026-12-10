@@ -1,5 +1,4 @@
-# The site is hosted on Firebase, not GitHub Pages. Validate before publishing;
-# deployment uses the Firebase CLI as documented in website/README.md.
+# Validate PRs; deploy main to Firebase with short-lived GitHub OIDC credentials.
 name: Website
 
 on:
@@ -17,7 +16,7 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate hosting files and feature switches
         run: |
           python3 - <<'PY'
@@ -32,4 +31,49 @@ jobs:
           for name in ("index.html", "support/index.html", "privacy/index.html", "style.css"):
               assert (public / name).is_file(), f"Missing public file: {name}"
           print("Firebase hosting files and appcontrol.json are valid")
+          PY
+
+  deploy:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: firebase-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools@15.38.1
+      - name: Authenticate to Firebase with GitHub OIDC
+        uses: google-github-actions/auth@v3
+        with:
+          project_id: maynardgolf-83e59
+          workload_identity_provider: projects/621660772407/locations/global/workloadIdentityPools/maynardgolf-website/providers/github
+          service_account: github-website-deployer@maynardgolf-83e59.iam.gserviceaccount.com
+      - name: Deploy production hosting
+        run: firebase deploy --only hosting --project maynardgolf-83e59 --non-interactive
+      - name: Verify deployed feature switches
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          from pathlib import Path
+
+          expected = json.loads(Path("website/appcontrol.json").read_text())
+          request = urllib.request.Request(
+              "https://maynardgolf.tassinari.org/appcontrol.json",
+              headers={"Cache-Control": "no-cache"},
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              assert response.headers.get_content_type() == "application/json", "Expected JSON, not HTML"
+              assert "no-store" in response.headers.get("Cache-Control", ""), "Missing no-store header"
+              assert json.load(response) == expected, "Live switches do not match this commit"
+          print("Live feature switches match the deployed commit")
           PY

@@ -176,7 +176,7 @@ This is the required architecture for all v2 code.
   the course and hand it to Add score through `OutsideCourseHandoff`.
 - `website/`: the public home, Support and Privacy pages at https://maynardgolf.tassinari.org (the App Store marketing,
   support and privacy URLs; `AppLinks.privacyPolicy`). Static HTML in Fairway C colors, deployed with Firebase Hosting;
-  `.github/workflows/website.yml` validates the static files and switch JSON without deploying. `website/README.md`
+  `.github/workflows/website.yml` validates PRs and deploys main to Firebase using GitHub OIDC. `website/README.md`
   covers deployment and updates. Its Full policy is `privacy policy.txt`.
 - `tools/frame-hole-cameras.py`: frames the hole cameras so tee boxes, approach shots and pins clear the controls
   (HM-CAM-02, #186); then re-cut with `cut-course-map.py`. The course master isn't in the repository.
@@ -194,7 +194,8 @@ This is the required architecture for all v2 code.
   `HapticsProviding`, each with a live and a mock implementation. `AppControl.swift` holds the website's feature switches
   (X-23, #420): `RemoteAppControl` reads `website/appcontrol.json` from maynardgolf.tassinari.org once per launch and
   `SwitchedWeatherService` wraps weather behind `weatherData`. Every switch defaults to **off** when the file is missing
-  or unreadable; never default one to on. Editing the JSON takes effect only after `firebase deploy --only hosting`.
+  or unreadable; never default one to on. Editing the JSON takes effect after the main workflow deploys it (or a manual
+  `firebase deploy --only hosting`) and the app relaunches.
 - `MaynardGolf/Handicap/`: `HandicapCalculator` (pure WHS, #86; outside scores count too and `breakdown` lists the
   rounds behind an index, #253) and `HandicapManager` (every player's current index and breakdown, the only source
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen

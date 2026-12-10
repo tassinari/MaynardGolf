@@ -52,6 +52,7 @@ client_secret*.json
 *service_account*.json
 *serviceAccount*.json
 *firebase-adminsdk*.json
+gha-creds-*.json
 
 # Python
 __pycache__/

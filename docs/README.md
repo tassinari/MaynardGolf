@@ -101,13 +101,14 @@ When a phase's status changes, update its row here in the same PR that changes i
 
 ## Data that leaves the device
 Everything the app stores is on the device and in the user's private iCloud database (13-icloud-sync). Besides Apple's
-own services (WeatherKit for the weather at tee off), only one feature sends anything out:
+own services (WeatherKit for the weather at tee off), two things send anything out:
 
 | What | Where | When | Requirement |
 |----|----|----|----|
 | The name and location (latitude, longitude) of a course the golfer picked in Find course, from the course list on the device, and then that course's GolfCore id | GolfCore Course Data API (`api.golfcore.org`) | Only when the golfer taps a course in Find course, at most two requests, none when the answer is cached | 20-course-search CS-RT |
+| A request for the feature switches file, `appcontrol.json`, with nothing about the golfer, their scores or their location in it. Like any web request, the host sees the device's IP address and a User-Agent with the app's name, build and the iOS (Darwin) version | The app's website (`maynardgolf.tassinari.org`, Firebase Hosting) | Once at every launch | X-23 |
 
-Nothing about the golfer or their scores is sent; the course list itself ships with the app and is never downloaded
+Neither sends anything about the golfer or their scores; the course list itself ships with the app and is never downloaded
 (CS-DIR-03). The privacy policy (https://maynardgolf.tassinari.org/privacy, SET-AB-05) and the App Store privacy answers
 must say the same before release; neither is in this repository, so the owner updates them (#303).
 

@@ -6,15 +6,22 @@ App Store Connect accepts.
     scripts/screenshots.sh                                   # the listing's six shots on iPhone 18 Pro Max
     scripts/screenshots.sh --types homeScreen,hole4,scoreEntry,roundDetail
     scripts/screenshots.sh --types playerCard --appearance both --devices "iPhone 18 Pro Max,iPhone 18 Pro"
-    scripts/screenshots.sh --store ~/Desktop/appstore.store  # data from a store file instead of the appStore seed
+    scripts/screenshots.sh --store ~/Desktop/my.store        # data from another store file
+    scripts/screenshots.sh --seed                            # the made-up appStore seed instead of the store
+    scripts/screenshots.sh --types all                       # every type (hole1 and hole4 for hole<N>)
     scripts/screenshots.sh --list                            # every type
 
 Types (ScreenshotUITests.ScreenshotType; hole<N> is Hole play on hole N of the round in progress):
   homeScreen, hole<N>, scoreEntry, courseMap, scorecard, roundDetail, playerCard, handicap, newRound,
   allRounds, allPlayers, settings
+`all` stands for every type above in that order, with hole1 and hole4 (the round in progress's first and current
+holes) for hole<N>; it can be
+combined with others (`all,hole7`), and a type named twice is shot once.
 
-Data: the `appStore` seed (made-up golfers, a match in progress on hole 4), or `--store` with a SwiftData store
-file (`-screenshotStore`, opened as a copy, never synced). The clock is fixed, weather and location are mocked
+Data: appstore/appstore.store (Mark, Scottie, Phil and Tiger). It holds real photos, so it and appstore/avatars/
+stay on this Mac and are never committed; when it's missing, scripts/make-appstore-store.sh writes it first.
+`--store FILE` names another SwiftData store file and `--seed` shows the `appStore` seed (made-up golfers). Either way there's a match in progress on hole 4. A store is opened as a copy
+(`-screenshotStore`, with its .<name>_SUPPORT photo folder) and never synced. The clock is fixed, weather and location are mocked
 and nothing touches the network, so the same arguments give the same images.
 
 Exit codes: 0 every shot taken and sized right, 1 a shot failed (screen missing, store won't open, build or
@@ -48,8 +55,16 @@ EXIT_USAGE = 64
 TYPES = ["homeScreen", "hole<N>", "scoreEntry", "courseMap", "scorecard", "roundDetail", "playerCard", "handicap",
          "newRound", "allRounds", "allPlayers", "settings"]
 # The listing's shots (#121): Home, Hole play, Enter score, Scorecard, Round detail, Player card.
+# What `--types all` means: every type in TYPES order, hole<N> as hole1 and hole4 (the round in progress's first
+# hole, already scored, and the hole it's on).
+ALL_HOLES = ["hole1", "hole4"]
+ALL_TYPES = [name for t in TYPES for name in (ALL_HOLES if t == "hole<N>" else [t])]
 DEFAULT_TYPES = ["homeScreen", "hole4", "scoreEntry", "scorecard", "roundDetail", "playerCard"]
 DEFAULT_DEVICES = ["iPhone 18 Pro Max"]
+# The listing's data, used unless --store or --seed is given. It holds real photos, so it's gitignored and
+# scripts/make-appstore-store.sh writes it on each Mac (MAKE_STORE runs it when the file is missing).
+DEFAULT_STORE = ROOT / "appstore" / "appstore.store"
+MAKE_STORE = ROOT / "scripts" / "make-appstore-store.sh"
 
 # Portrait pixel sizes App Store Connect accepts for iPhone, by display (App Store Connect Help › Screenshot
 # specifications, checked 2026-12-09). Landscape is the same pairs swapped.
@@ -69,14 +84,19 @@ STATUS_BAR = ["--time", "9:41", "--dataNetwork", "wifi", "--wifiMode", "active",
 
 
 def parse_types(text: str) -> List[str]:
-    """`"homeScreen, hole4"` → ["homeScreen", "hole4"]; raises ValueError naming an unknown type."""
+    """`"homeScreen, hole4"` → ["homeScreen", "hole4"]; `all` expands to ALL_TYPES, and a name given twice is kept
+    once, where it first appears. Raises ValueError naming an unknown type."""
     names = [t.strip() for t in text.split(",") if t.strip()]
     if not names:
         raise ValueError("--types needs at least one type")
+    result: List[str] = []
     for name in names:
-        if not is_known_type(name):
-            raise ValueError(f"Unknown screenshot type '{name}'. Known: {', '.join(TYPES)} (hole1…hole18)")
-    return names
+        if name != "all" and not is_known_type(name):
+            raise ValueError(f"Unknown screenshot type '{name}'. Known: {', '.join(TYPES)} (hole1…hole18) or all")
+        for each in (ALL_TYPES if name == "all" else [name]):
+            if each not in result:
+                result.append(each)
+    return result
 
 
 def is_known_type(name: str) -> bool:
@@ -208,18 +228,42 @@ def check_sizes(paths: List[Path]) -> List[str]:
     return problems
 
 
+def default_store(given: Optional[Path], seed: bool, default: Path) -> Optional[Path]:
+    """The store to show: the one given, none with --seed, else `default` when that file exists (else the seed)."""
+    if given is not None:
+        return given.expanduser().resolve()
+    if seed or not default.is_file():
+        return None
+    return default
+
+
+def needs_default_store(given: Optional[Path], seed: bool, default: Path) -> bool:
+    """Whether the default store is wanted (no --store, no --seed) but isn't on this Mac yet."""
+    return given is None and not seed and not default.is_file()
+
+
+def generate_default_store(default: Path, run=subprocess.run) -> bool:
+    """Writes `default` with scripts/make-appstore-store.sh; true when it ran and the file is there. The store and
+    the photos it holds stay local (gitignored), so a fresh checkout makes its own."""
+    name = default.relative_to(ROOT) if default.is_relative_to(ROOT) else default
+    print(f"No {name} yet: writing it with scripts/make-appstore-store.sh (photos from appstore/avatars/)", flush=True)
+    return run([str(MAKE_STORE)], cwd=ROOT).returncode == 0 and default.is_file()
+
+
 def main(argv: List[str]) -> int:
     # `-types` reads like the other `-flag` options people type; accept it as `--types`.
     argv = ["--types" if a == "-types" else a for a in argv]
     parser = argparse.ArgumentParser(prog="scripts/screenshots.sh", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--types", default=",".join(DEFAULT_TYPES),
-                        help=f"comma-separated screens, in output order (default {','.join(DEFAULT_TYPES)})")
+                        help=f"comma-separated screens, in output order, or `all` for every one (default {','.join(DEFAULT_TYPES)})")
     parser.add_argument("--appearance", choices=["light", "dark", "both"], default="light")
     parser.add_argument("--devices", default=",".join(DEFAULT_DEVICES),
                         help='comma-separated simulator names (default "iPhone 18 Pro Max", the 6.9" set)')
     parser.add_argument("--os", default="27", help="iOS runtime of the simulators (default 27; `any` for the newest)")
-    parser.add_argument("--store", type=Path, help="a SwiftData store file to show instead of the appStore seed")
+    parser.add_argument("--store", type=Path,
+                        help="a SwiftData store file to show (default appstore/appstore.store, written first when missing)")
+    parser.add_argument("--seed", action="store_true", help="show the made-up appStore seed instead of appstore/appstore.store")
     parser.add_argument("--out", type=Path, default=BUILD / "appstore" / "screenshots", help="output folder (default build/appstore/screenshots)")
     parser.add_argument("--list", action="store_true", help="print every screenshot type and exit")
     try:
@@ -227,19 +271,26 @@ def main(argv: List[str]) -> int:
     except SystemExit as exit_:
         return 0 if exit_.code == 0 else EXIT_USAGE
     if args.list:
-        print("\n".join(TYPES))
+        print("\n".join(TYPES + ["all (every type above, hole1 and hole4 for hole<N>)"]))
         return 0
     try:
         types = parse_types(args.types)
     except ValueError as error:
         print(error, file=sys.stderr)
         return EXIT_USAGE
-    store = None
-    if args.store:
-        store = args.store.expanduser().resolve()
+    if args.store and args.seed:
+        print("--store and --seed can't be used together", file=sys.stderr)
+        return EXIT_USAGE
+    if needs_default_store(args.store, args.seed, DEFAULT_STORE) and not generate_default_store(DEFAULT_STORE):
+        print("✘ scripts/make-appstore-store.sh didn't write the store (build/make-appstore-store.log); "
+              "--seed shows the made-up golfers instead", file=sys.stderr)
+        return EXIT_SHOT
+    store = default_store(args.store, args.seed, DEFAULT_STORE)
+    if store is not None:
         if not store.is_file():
             print(f"No store at {store}", file=sys.stderr)
             return EXIT_USAGE
+    print(f"Data: {store if store else 'the appStore seed'}")
     devices = [d.strip() for d in args.devices.split(",") if d.strip()]
     DIAGNOSTICS.mkdir(parents=True, exist_ok=True)
     written: List[Path] = []

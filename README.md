@@ -11,6 +11,7 @@ scripts/build.sh selftest        # Python automation tests; no simulator
 scripts/build.sh test-unit       # app and UI library unit tests
 scripts/build.sh test            # full validation and coverage gate
 scripts/screenshots.sh          # App Store captures
+scripts/appstore-images.sh      # App Store images from the captures
 scripts/build.sh release --dry-run
 python3 scripts/clean.py caches  # preview; --apply deletes this category
 ```
@@ -28,7 +29,7 @@ See [scripts/README.md](scripts/README.md) for options and release setup.
 | `scripts/` | Build, test, release and screenshot automation | Tracked |
 | `tools/` | Course-data and artwork preparation | Tracked |
 | `Simulation/` | Generated GPX routes used by Xcode | Tracked |
-| `appstore/` | Marketing job settings and workflow documentation | Tracked; `local/` ignored |
+| `appstore/` | App Store image config (`appstore-images.json`) and data docs | Tracked; the generated `appstore.store`, its `.appstore_SUPPORT/` and `avatars/` photos ignored |
 | `local/` | Artwork masters, reference material and archived experiments | Ignored; back up separately |
 | `build/` | Generated outputs listed below | Ignored |
 

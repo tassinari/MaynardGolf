@@ -11,7 +11,7 @@ Maynard Golf is an iPhone scorekeeping app for Maynard Golf Club. It is being re
 first App Store release (docs/README.md X-18).
 
 - **Source of truth for v2:** `docs/requirements/` (one file per screen or system, every
-  requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-22).
+  requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-23).
 - **Design:** the canvas at https://claude.ai/artifact/S7TQE9RtU8K2aRWSNeDvz3. Artboards
   win over prose when they disagree, unless a requirement says otherwise in italics. The app
   uses the **Fairway C** design system: pages "Design system C" (tokens, type, components) and
@@ -35,6 +35,8 @@ scripts/build.sh test-ui     # UI tests only (slow; when the change touches UI o
 scripts/build.sh lint        # String Catalog lint only
 scripts/build.sh release     # TestFlight upload (--dry-run first); key setup in scripts/README.md
 scripts/screenshots.sh --types homeScreen,hole4,scoreEntry  # App Store screenshots → build/appstore/screenshots/ (#400)
+scripts/make-appstore-store.sh  # rebuild appstore/appstore.store, the screenshots' data; local only, gitignored (appstore/README.md)
+scripts/appstore-images.sh      # App Store images: screenshots on the AS-1 artboard → build/appstore/marketing/6.9/, 1320×2868 (--size; appstore/appstore-images.json)
 ```
 
 Exit codes: 0 pass, 1 test failure, 2 coverage below the gate, 3 lint failure, 4 release
@@ -52,7 +54,7 @@ To try GPS features without the course, run from Xcode and pick a spot (Hole 3 T
 debug bar's Simulate Location arrow; `Simulation/README.md` has the details. Any other coordinate: the Simulator's
 Features › Location › Custom Location….
 
-App Store screenshots: the screens are the `ScreenshotUITests.ScreenshotType` enum (`--list`); data is the `appStore`
+App Store screenshots: the screens are the `ScreenshotUITests.ScreenshotType` enum (`--list`; `--types all` takes every one); data is the `appStore`
 seed (made-up golfers, never real names) or `--store FILE` (`-screenshotStore`, a copy, no CloudKit). A new screen is a
 new enum case plus its name in `scripts/screenshots.py`'s `TYPES`; scripts/README.md has the rest.
 
@@ -172,6 +174,9 @@ This is the required architecture for all v2 code.
   Find course is here too (#301): `FindCourseView` / `FindCourseViewModel` (search, the activity view, the tee and rating
   sheets) and the pure `CourseEntry` (`ManualCourseEntry`, `ManualTee`, `TeeSheet`, `TeeSwatch`, 100 %); its sheets save
   the course and hand it to Add score through `OutsideCourseHandoff`.
+- `website/`: the public home, Support and Privacy pages at https://maynardgolf.tassinari.org (the App Store marketing,
+  support and privacy URLs; `AppLinks.privacyPolicy`). Static HTML in Fairway C colors, deployed to GitHub Pages by
+  `.github/workflows/website.yml`; `website/README.md` covers setup and updates. Its Full policy is `privacy policy.txt`.
 - `tools/frame-hole-cameras.py`: frames the hole cameras so tee boxes, approach shots and pins clear the controls
   (HM-CAM-02, #186); then re-cut with `cut-course-map.py`. The course master isn't in the repository.
 - `Simulation/`: GPX files for Xcode's Simulate Location menu, one per hole tee, green and tee-to-green walk, plus
@@ -185,7 +190,10 @@ This is the required architecture for all v2 code.
   through it isn't browsing. Open it inside the same `withAnimation` as `overviewProgress`: opened just before, the map
   jumped with no zoom (#227).
 - `MaynardGolf/Services/`: `AppClock`, `WeatherProviding`, `LocationProviding`,
-  `HapticsProviding`, each with a live and a mock implementation.
+  `HapticsProviding`, each with a live and a mock implementation. `AppControl.swift` holds the website's feature switches
+  (X-23, #420): `RemoteAppControl` reads `website/appcontrol.json` from maynardgolf.tassinari.org once per launch and
+  `SwitchedWeatherService` wraps weather behind `weatherData`. Every switch defaults to **off** when the file is missing
+  or unreadable; never default one to on. Editing the JSON takes effect only after `firebase deploy --only hosting`.
 - `MaynardGolf/Handicap/`: `HandicapCalculator` (pure WHS, #86; outside scores count too and `breakdown` lists the
   rounds behind an index, #253) and `HandicapManager` (every player's current index and breakdown, the only source
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen

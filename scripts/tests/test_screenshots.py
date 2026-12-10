@@ -1,13 +1,16 @@
 """Unit tests for scripts/screenshots.py (#400): types, sizes, PNG checks, attachment names."""
 
+import contextlib
+import io
 import os
 import re
 import struct
+import subprocess
 import sys
+import tempfile
 import unittest
 import zlib
 from pathlib import Path
-import tempfile
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -30,6 +33,26 @@ class TypeTests(unittest.TestCase):
         for bad in ["home", "hole0", "hole19", "hole<N>", "", "holeX"]:
             with self.assertRaises(ValueError, msg=bad):
                 screenshots.parse_types(bad)
+
+    def test_all_expands_to_every_type_in_order(self):
+        self.assertEqual(screenshots.parse_types("all"),
+                         ["homeScreen", "hole1", "hole4", "scoreEntry", "courseMap", "scorecard", "roundDetail", "playerCard",
+                          "handicap", "newRound", "allRounds", "allPlayers", "settings"])
+
+    def test_all_combines_with_other_types(self):
+        self.assertEqual(screenshots.parse_types("all,hole7"), screenshots.ALL_TYPES + ["hole7"])
+
+    def test_a_type_named_twice_is_shot_once(self):
+        self.assertEqual(screenshots.parse_types("all,homeScreen"), screenshots.ALL_TYPES)
+        self.assertEqual(screenshots.parse_types("all,hole1"), screenshots.ALL_TYPES)
+        self.assertEqual(len(screenshots.ALL_TYPES), 13)
+        self.assertEqual(screenshots.parse_types("scorecard,homeScreen,scorecard"), ["scorecard", "homeScreen"])
+
+    def test_list_names_all(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertEqual(screenshots.main(["--list"]), 0)
+        self.assertIn("all (every type above, hole1 and hole4 for hole<N>)", out.getvalue().splitlines())
 
     def test_the_default_types_are_known(self):
         self.assertEqual(screenshots.parse_types(",".join(screenshots.DEFAULT_TYPES)), screenshots.DEFAULT_TYPES)
@@ -110,7 +133,7 @@ class AttachmentTests(unittest.TestCase):
                     patch.object(screenshots, "DIAGNOSTICS", diagnostics), \
                     patch.object(screenshots, "simulator_udid", return_value="test-device"), \
                     patch.object(screenshots, "shoot", side_effect=capture):
-                self.assertEqual(screenshots.main(["--types", "homeScreen"]), 0)
+                self.assertEqual(screenshots.main(["--types", "homeScreen", "--seed"]), 0)
 
     def test_output_names(self):
         self.assertEqual(screenshots.output_name("01-homeScreen-light_0_1A2B.png"), "01-homeScreen.png")
@@ -126,6 +149,52 @@ class AttachmentTests(unittest.TestCase):
 
     def test_device_folders(self):
         self.assertEqual(screenshots.device_folder("iPhone 18 Pro Max"), "iPhone-18-Pro-Max")
+
+
+class DefaultStoreTests(unittest.TestCase):
+    def test_the_given_store_wins_then_seed_then_the_default_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            default = Path(folder) / "appstore.store"
+            other = Path(folder) / "other.store"
+            self.assertIsNone(screenshots.default_store(None, False, default))  # no file yet: the seed
+            default.write_bytes(b"db")
+            self.assertEqual(screenshots.default_store(None, False, default), default)
+            self.assertIsNone(screenshots.default_store(None, True, default))
+            self.assertEqual(screenshots.default_store(other, False, default), other.resolve())
+
+    def test_a_missing_default_store_is_generated(self):
+        with tempfile.TemporaryDirectory() as folder:
+            default = Path(folder) / "appstore.store"
+            self.assertTrue(screenshots.needs_default_store(None, False, default))
+            self.assertFalse(screenshots.needs_default_store(None, True, default))  # --seed
+            self.assertFalse(screenshots.needs_default_store(Path("x.store"), False, default))  # --store
+            calls = []
+
+            def writes(command, cwd):
+                calls.append((command, cwd))
+                default.write_bytes(b"db")
+                return subprocess.CompletedProcess(command, 0)
+
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertTrue(screenshots.generate_default_store(default, run=writes))
+            self.assertEqual(calls, [([str(screenshots.MAKE_STORE)], screenshots.ROOT)])
+            self.assertIn("make-appstore-store.sh", out.getvalue())
+            self.assertFalse(screenshots.needs_default_store(None, False, default))
+
+    def test_a_failed_generation_is_reported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            default = Path(folder) / "appstore.store"
+            fails = lambda command, cwd: subprocess.CompletedProcess(command, 1)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(screenshots.generate_default_store(default, run=fails))
+            # Exit 0 without a file still counts as a failure.
+            quiet = lambda command, cwd: subprocess.CompletedProcess(command, 0)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertFalse(screenshots.generate_default_store(default, run=quiet))
+
+    def test_store_and_seed_together_is_a_usage_error(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(screenshots.main(["--store", "x.store", "--seed"]), screenshots.EXIT_USAGE)
 
 
 if __name__ == "__main__":

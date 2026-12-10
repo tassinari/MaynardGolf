@@ -1,0 +1,35 @@
+{
+  "output": "../build/appstore/marketing/6.9",
+  "screens": [
+    {
+      "color": "blue500",
+      "chipText": "Golf scoring",
+      "headline": "Keep Score on Your Phone",
+      "img": "../build/appstore/screenshots/iPhone-18-Pro-Max/02-hole1.png"
+    },
+    {
+      "color": "blue600",
+      "chipText": "Match play",
+      "headline": "Every Hole of the Match",
+      "img": "../build/appstore/screenshots/iPhone-18-Pro-Max/06-scorecard.png"
+    },
+    {
+      "color": "orange100",
+      "chipText": "Handicaps",
+      "headline": "Strokes Where You Get Them",
+      "img": "../build/appstore/screenshots/iPhone-18-Pro-Max/09-handicap.png"
+    },
+    {
+      "color": "gray900",
+      "chipText": "Round history",
+      "headline": "Every Round, Saved",
+      "img": "../build/appstore/screenshots/iPhone-18-Pro-Max/08-playerCard.png"
+    },
+    {
+      "color": "gray50",
+      "chipText": "Share",
+      "headline": "Send the Scorecard to the Group",
+      "img": "../build/appstore/screenshots/iPhone-18-Pro-Max/07-roundDetail.png"
+    }
+  ]
+}

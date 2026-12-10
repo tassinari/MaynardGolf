@@ -60,3 +60,12 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# App Store mock data with real photos stays on each Mac: this repository is public (#400).
+# scripts/make-appstore-store.sh writes the store from the photos; scripts/screenshots.sh runs it when it's missing.
+appstore/avatars/*
+!appstore/avatars/README.md
+appstore/appstore.store
+appstore/appstore.store-wal
+appstore/appstore.store-shm
+appstore/.appstore_SUPPORT/

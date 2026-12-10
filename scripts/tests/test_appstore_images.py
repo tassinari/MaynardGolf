@@ -124,12 +124,15 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(ai.DEFAULT_SIZE, (1320, 2868))
         self.assertEqual(ai.parse_size("1320x2868"), (1320, 2868))
         self.assertEqual(ai.parse_size(" 1242 × 2688 "), (1242, 2688))
+        self.assertEqual(ai.parse_size("1206x2622"), (1206, 2622))  # App Store Connect's 6.1"/6.3" slot
+        self.assertEqual(ai.parse_size("1179x2556"), (1179, 2556))
         for bad in ["2580x5592", "1290", "big", "2868x1320"]:
             with self.subTest(bad=bad), self.assertRaises(ai.ConfigError):
                 ai.parse_size(bad)
         # Every size is one App Store Connect accepts for iPhone.
         for width, height in ai.SIZES:
             self.assertIsNotNone(ai.screenshots.display_for(width, height))
+        self.assertEqual(ai.screenshots.display_for(1206, 2622), 'iPhone 6.3" (Dynamic Island, medium)')
 
     def test_the_starter_config_is_valid_once_shot(self):
         data = json.loads(ai.DEFAULT_CONFIG.read_text())

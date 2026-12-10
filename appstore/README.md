@@ -30,7 +30,7 @@ scripts/screenshots.sh --seed                 # the made-up golfers (the appStor
 
 **App Store images:** `appstore-images.json` lists the listing's images: for each, a palette color, the chip,
 the headline and a screenshot from `build/screenshots/iPhone-18-Pro-Max/`. `scripts/appstore-images.sh` draws them on
-the AS-1 artboard into `build/appstore/` at 1320×2868 (`--size` for the other 6.9" and 6.5" sizes) (details in [scripts/README.md](../scripts/README.md)). Shoot first with
+the AS-1 artboard into `build/appstore/` at 1320×2868 (`--size` for the other sizes: App Store Connect's iPhone 6.1"/6.3" slot takes `--size 1206x2622 --out build/appstore-6.3`; 6.5" `1242x2688`) (details in [scripts/README.md](../scripts/README.md)). Shoot first with
 `scripts/screenshots.sh --types all`.
 
 **Regenerate it** after adding photos or changing the builder:

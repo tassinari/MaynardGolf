@@ -232,13 +232,17 @@ Puts screenshots in a phone on the design canvas's "App Store 1 — Score togeth
 (`project/AS-1-Score.dc.html`): a colored background, an uppercase chip and a headline above the phone, which runs off
 the bottom edge. Every image is drawn into a bitmap of exactly the size asked for, opaque RGB at 72 dpi, and its PNG
 header is read back and checked. `--size` picks it: `1320x2868` (default, the iPhone Pro Max's own 6.9" size),
-`1290x2796` or `1260x2736` (6.9"), `1284x2778` or `1242x2688` (6.5"); other sizes are refused. The artboard is
+`1290x2796` or `1260x2736` (6.9"), `1284x2778` or `1242x2688` (6.5"), `1206x2622` or `1179x2556` (6.1"/6.3"); other
+sizes are refused. App Store Connect's drop area names the sizes its slot takes; when it asks for the iPhone 6.1" or
+6.3" displays, upload the `1206x2622` set. Which folder goes where: 6.9" `build/appstore/`, 6.3" `build/appstore-6.3/`,
+6.5" `build/appstore-6.5/` (with the `--out` folders below). The artboard is
 1290×2796; another size draws the same layout scaled to its width, so only how much of the phone's bottom shows changes.
 
 ```sh
 scripts/screenshots.sh --types all       # the screenshots, iPhone 18 Pro Max → build/screenshots/iPhone-18-Pro-Max/
 scripts/appstore-images.sh               # appstore/appstore-images.json → build/appstore/NN-<headline>.png
 scripts/appstore-images.sh --config my.json --out ~/Desktop/listing
+scripts/appstore-images.sh --size 1206x2622 --out build/appstore-6.3   # the 6.1"/6.3" set
 scripts/appstore-images.sh --size 1242x2688 --out build/appstore-6.5   # the 6.5" set
 scripts/appstore-images.sh --colors      # the colors a screen may use, with their hex values
 ```

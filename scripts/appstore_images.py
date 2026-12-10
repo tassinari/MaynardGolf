@@ -5,11 +5,13 @@ exact pixel size App Store Connect accepts: 1320×2868 by default (6.9", iPhone 
 
     scripts/appstore-images.sh                                     # appstore/appstore-images.json → build/appstore/
     scripts/appstore-images.sh --config my.json --out ~/Desktop/shots
+    scripts/appstore-images.sh --size 1206x2622 --out build/appstore-6.3   # the 6.1"/6.3" slot
     scripts/appstore-images.sh --size 1242x2688                    # the 6.5" set instead
     scripts/appstore-images.sh --colors                            # the colors a screen may use
 
 Sizes (--size, portrait pixels): 1320x2868 (default), 1290x2796 and 1260x2736 for the 6.9" display; 1284x2778 and
-1242x2688 for 6.5". The artboard is 1290×2796; another size draws the same layout scaled to its width, and the
+1242x2688 for 6.5"; 1206x2622 and 1179x2556 for 6.1"/6.3". App Store Connect may ask for the 6.1"/6.3" slot rather than
+6.9" (its drop area names the sizes it takes): 1206x2622 there. The artboard is 1290×2796; another size draws the same layout scaled to its width, and the
 phone runs off the bottom edge either way. Every PNG is opaque RGB at 72 dpi, checked after drawing.
 
 The config is JSON:
@@ -54,9 +56,9 @@ COLORSETS = ROOT / "MaynardUI" / "Resources" / "Colors.xcassets"
 RENDERER = ROOT / "scripts" / "appstore_images.swift"
 DEFAULT_CONFIG = ROOT / "appstore" / "appstore-images.json"
 DEFAULT_OUT = ROOT / "build" / "appstore"
-# Portrait sizes App Store Connect accepts for the 6.9" and 6.5" iPhone displays (screenshots.ACCEPTED_SIZES), the
-# default first: 1320×2868 is the iPhone 16–18 Pro Max's own size.
-SIZES = [(1320, 2868), (1290, 2796), (1260, 2736), (1284, 2778), (1242, 2688)]
+# Portrait sizes App Store Connect accepts for the 6.9", 6.5" and 6.1"/6.3" iPhone displays (screenshots.ACCEPTED_SIZES),
+# the default first: 1320×2868 is the iPhone 16–18 Pro Max's own size; 1206×2622 is the iPhone 18 Pro's (6.3").
+SIZES = [(1320, 2868), (1290, 2796), (1260, 2736), (1284, 2778), (1242, 2688), (1206, 2622), (1179, 2556)]
 DEFAULT_SIZE = SIZES[0]
 # The dark text the light artboards use (gray900), and white for the dark ones.
 DARK_TEXT = "gray900"
@@ -192,7 +194,8 @@ def main(argv: List[str]) -> int:
                         help="the JSON config (default appstore/appstore-images.json)")
     parser.add_argument("--out", type=Path, help="output folder (default the config's \"output\", else build/appstore)")
     parser.add_argument("--size", default="1320x2868",
-                        help="pixel size: 1320x2868 (default), 1290x2796, 1260x2736 (6.9\"); 1284x2778, 1242x2688 (6.5\")")
+                        help="pixel size: 1320x2868 (default), 1290x2796, 1260x2736 (6.9\"); 1284x2778, 1242x2688 (6.5\"); "
+                             "1206x2622, 1179x2556 (6.1\"/6.3\")")
     parser.add_argument("--colors", action="store_true", help="list the palette colors with their hex values and exit")
     try:
         args = parser.parse_args(argv)

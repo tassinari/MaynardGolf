@@ -59,7 +59,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 | NR-CTA-01 | `StickyBottomCTA` with a full-width 56 pt `PrimaryButton` "Tee off · {9 \| 18} holes · {Stroke \| Match}". The label updates live with the hole count and format. |
 | NR-CTA-02 | Enabled with at least one player in Stroke or both sides populated in Match, with course loaded and no save in progress. |
 | NR-CTA-03 | Freeze `RoundSetup` from slots in card order: own tees, sides, format, conditional team format, manager indices and marquee reference. Save through RoundRepository, dismiss, and push Hole play at hole 1. Remember holes/format/team format only after success. |
-| NR-CTA-04 | Weather: request the current WeatherKit conditions at the course, waiting at most 4 seconds. If that fails or takes longer, save the round without weather (non-blocking). |
+| NR-CTA-04 | Weather: when the website's `weatherData` switch is on (X-23), request the current WeatherKit conditions at the course, waiting at most 4 seconds. If that fails or takes longer, save the round without weather (non-blocking). When the switch is off, or hasn't been read (it defaults to off), WeatherKit is never called and the round is saved without weather. |
 | NR-CTA-05 | A save failure shows the alert "The round couldn't be started. Try again." with OK and keeps the screen open. Tee off shows a spinner while it saves and ignores a second tap; the holes, tees and players can't be changed meanwhile, and the round uses what was selected when Tee off was tapped. |
 
 ## 7. Data

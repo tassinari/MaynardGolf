@@ -190,6 +190,7 @@
 		C20810134334D465E174D9BB /* LocationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A019A08BAA2E2DE043D3D9E /* LocationService.swift */; };
 		C22F7F8EDA50F8DB68A56B58 /* PlaceholderViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7387098E929ACF59AC88B2B2 /* PlaceholderViews.swift */; };
 		C4436F2F9CF2B20CE2A0F207 /* WeatherService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC3C2D4919EFE60020464FC4 /* WeatherService.swift */; };
+		16877501275FEAAD4775A265 /* AppControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCF865AF2BDCFA049B3D5C74 /* AppControl.swift */; };
 		CA757CCF36C0A6BBFA278997 /* ComponentSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = B97FD86D5DB9365EF54462CE /* ComponentSamples.swift */; };
 		CC53EEBD34E795034D8CFB8C /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65BDD60826852356A5619E2E /* Navigation.swift */; };
 		CCF8229A586D215F784B3D3D /* Forms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A5772C058098CEB744E8800 /* Forms.swift */; };
@@ -219,6 +220,7 @@
 		F285F4D96EB5EECE400408D4 /* DataTestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7C224B255648D27CFFB0582 /* DataTestSupport.swift */; };
 		F5450DD9737D6C7531EFBCF6 /* WeatherKind+WeatherKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7ED307FA247236D58076704 /* WeatherKind+WeatherKit.swift */; };
 		F8F854711AA2752750F73C5F /* ServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C9399F5D60C99EB7B220F37 /* ServiceTests.swift */; };
+		6132780DDB32977B9B159460 /* AppControlTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B5C59D583AB1D32465B416 /* AppControlTests.swift */; };
 		F97755CE7040D539C4783C54 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43192D906208C5F6D283E6BE /* AppModel.swift */; };
 		FA8A479D11DD9D0A44EC0733 /* RoundSummaryBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8404D963E6474C2E217263E6 /* RoundSummaryBuilder.swift */; };
 		C88CFC250FAA4D7B8EF01631 /* RoundSideSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9A1E7E6782C4DDFB1E597F0 /* RoundSideSummary.swift */; };
@@ -610,6 +612,7 @@
 		7950F6119E7D8C8C98E5C1E6 /* IconButtons.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IconButtons.swift; sourceTree = "<group>"; };
 		7C0F80A77D50BCAFE00F1426 /* HomeViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeViewModel.swift; sourceTree = "<group>"; };
 		7C9399F5D60C99EB7B220F37 /* ServiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ServiceTests.swift; sourceTree = "<group>"; };
+		13B5C59D583AB1D32465B416 /* AppControlTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppControlTests.swift; sourceTree = "<group>"; };
 		7E411B42B12872F42F23E91C /* PlayerFormViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerFormViewModelTests.swift; sourceTree = "<group>"; };
 		7E64FB824EA5E3D6E08E803D /* MaynardUI.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = MaynardUI.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		7F3194920E53A9978E445AD4 /* SnapshotTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SnapshotTests.swift; sourceTree = "<group>"; };
@@ -656,6 +659,7 @@
 		B8586D3273FA89F882F2D83B /* PlayerFormViewModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerFormViewModel.swift; sourceTree = "<group>"; };
 		B97FD86D5DB9365EF54462CE /* ComponentSamples.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ComponentSamples.swift; sourceTree = "<group>"; };
 		BC3C2D4919EFE60020464FC4 /* WeatherService.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WeatherService.swift; sourceTree = "<group>"; };
+		DCF865AF2BDCFA049B3D5C74 /* AppControl.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppControl.swift; sourceTree = "<group>"; };
 		C01D8A3AB139EF652115AD84 /* PlayerAvatar.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerAvatar.swift; sourceTree = "<group>"; };
 		6CDE14936EB342398F7A72D5 /* PlayerAvatarStack.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlayerAvatarStack.swift; sourceTree = "<group>"; };
 		C0701C08D28D478C7D47A48E /* MaynardUITestCase.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MaynardUITestCase.swift; sourceTree = "<group>"; };
@@ -1163,6 +1167,7 @@
 				3CD31C925AB4A234AE28135F /* CourseTests.swift */,
 				65DB4AAACE65BD01F0AD91EC /* RepositoryTests.swift */,
 				7C9399F5D60C99EB7B220F37 /* ServiceTests.swift */,
+				13B5C59D583AB1D32465B416 /* AppControlTests.swift */,
 			);
 			name = Foundation;
 			path = Foundation;
@@ -1392,6 +1397,7 @@
 				DD5A8BC2E34626B56BCD5274 /* HapticsService.swift */,
 				0A019A08BAA2E2DE043D3D9E /* LocationService.swift */,
 				BC3C2D4919EFE60020464FC4 /* WeatherService.swift */,
+				DCF865AF2BDCFA049B3D5C74 /* AppControl.swift */,
 			);
 			name = Services;
 			path = Services;
@@ -2339,6 +2345,7 @@
 				9B4C4D544CA88B4069F0A2AA /* HapticsService.swift in Sources */,
 				C20810134334D465E174D9BB /* LocationService.swift in Sources */,
 				C4436F2F9CF2B20CE2A0F207 /* WeatherService.swift in Sources */,
+				16877501275FEAAD4775A265 /* AppControl.swift in Sources */,
 				E80FEE283831C42EE103E37C /* AppDependencies.swift in Sources */,
 				F97755CE7040D539C4783C54 /* AppModel.swift in Sources */,
 				BA06D43C53B7E30665527691 /* AboutInfo.swift in Sources */,
@@ -2492,6 +2499,7 @@
 				85257AC2907FB64B7F34DB92 /* CourseTests.swift in Sources */,
 				3C982EA9F82ACEAA5D15840F /* RepositoryTests.swift in Sources */,
 				F8F854711AA2752750F73C5F /* ServiceTests.swift in Sources */,
+				6132780DDB32977B9B159460 /* AppControlTests.swift in Sources */,
 				574590B6742CE4FA6E2CB7F3 /* DisplayKindTests.swift in Sources */,
 				307FD9AD61A33DF961687FB5 /* SettingsTests.swift in Sources */,
 				4EB9F7FAB8D38407E7A35F36 /* LocalRulesTests.swift in Sources */,

@@ -97,16 +97,18 @@ When a phase's status changes, update its row here in the same PR that changes i
 | X-20 | **Previews for every view.** Every SwiftUI view has `#Preview`s for every state and data variation it can show, plus Dark and AX3, built from shared preview data that mirrors the UI-test seeds ([testing-standards §3](requirements/testing-standards.md#3-visual-checks), TS-VS-01, 03…06). Every story with a view has this as an acceptance criterion. |
 | X-21 | **Documentation is part of done.** A feature isn't done until its documentation is written or updated: the requirement rows match what was built, new types and non-obvious methods have `///` doc comments citing their requirement IDs, `docs/data-model.drawio` follows model changes, and any new or changed script, tool, build step or asset pipeline is documented. Missing or stale documentation means the story or task is not done. Every story and task has this as an acceptance criterion. |
 | X-22 | **Round format, tees and match results share one contract** ([21-match-play](requirements/21-match-play.md), #317). Setup freezes each player's tee and handicap inputs and the effective player/side strokes at tee off; scramble scores belong to sides. Every surface uses the shared net and derived match result for the frozen reference side. Stroke play keeps no winner; match play shows its side result. Scramble rounds appear in history but count toward no individual index or statistic. Round complete, Round detail, shared round rows and Home now use this projection for match results and frozen net scores (#340). |
+| X-23 | **Feature switches from the website** (#420). At launch the app reads `https://maynardgolf.tassinari.org/appcontrol.json` (`website/appcontrol.json` in this repository, served by Firebase Hosting) once, bypassing the local cache, through `RemoteAppControl`. Each switch is a JSON boolean and **defaults to off**: a missing file, an HTTP error, no network, a timeout (5 s), invalid JSON, or a missing or non-boolean key all mean off. `weatherData` gates WeatherKit (NR-CTA-04, SET-AB-09). A changed file takes effect at the next launch, once it's deployed (`firebase deploy --only hosting`). UI tests never read the website: `-uiTestAppControl on\|off`, on by default. |
 
 ## Data that leaves the device
 Everything the app stores is on the device and in the user's private iCloud database (13-icloud-sync). Besides Apple's
-own services (WeatherKit for the weather at tee off), only one feature sends anything out:
+own services (WeatherKit for the weather at tee off), two things send anything out:
 
 | What | Where | When | Requirement |
 |----|----|----|----|
 | The name and location (latitude, longitude) of a course the golfer picked in Find course, from the course list on the device, and then that course's GolfCore id | GolfCore Course Data API (`api.golfcore.org`) | Only when the golfer taps a course in Find course, at most two requests, none when the answer is cached | 20-course-search CS-RT |
+| A request for the feature switches file, `appcontrol.json`, with nothing about the golfer, their scores or their location in it. Like any web request, the host sees the device's IP address and a User-Agent with the app's name, build and the iOS (Darwin) version | The app's website (`maynardgolf.tassinari.org`, Firebase Hosting) | Once at every launch | X-23 |
 
-Nothing about the golfer or their scores is sent; the course list itself ships with the app and is never downloaded
+Neither sends anything about the golfer or their scores; the course list itself ships with the app and is never downloaded
 (CS-DIR-03). The privacy policy (https://maynardgolf.tassinari.org/privacy, SET-AB-05) and the App Store privacy answers
 must say the same before release; neither is in this repository, so the owner updates them (#303).
 

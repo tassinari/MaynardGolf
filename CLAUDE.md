@@ -11,7 +11,7 @@ Maynard Golf is an iPhone scorekeeping app for Maynard Golf Club. It is being re
 first App Store release (docs/README.md X-18).
 
 - **Source of truth for v2:** `docs/requirements/` (one file per screen or system, every
-  requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-22).
+  requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-23).
 - **Design:** the canvas at https://claude.ai/artifact/S7TQE9RtU8K2aRWSNeDvz3. Artboards
   win over prose when they disagree, unless a requirement says otherwise in italics. The app
   uses the **Fairway C** design system: pages "Design system C" (tokens, type, components) and
@@ -185,7 +185,10 @@ This is the required architecture for all v2 code.
   through it isn't browsing. Open it inside the same `withAnimation` as `overviewProgress`: opened just before, the map
   jumped with no zoom (#227).
 - `MaynardGolf/Services/`: `AppClock`, `WeatherProviding`, `LocationProviding`,
-  `HapticsProviding`, each with a live and a mock implementation.
+  `HapticsProviding`, each with a live and a mock implementation. `AppControl.swift` holds the website's feature switches
+  (X-23, #420): `RemoteAppControl` reads `website/appcontrol.json` from maynardgolf.tassinari.org once per launch and
+  `SwitchedWeatherService` wraps weather behind `weatherData`. Every switch defaults to **off** when the file is missing
+  or unreadable; never default one to on. Editing the JSON takes effect only after `firebase deploy --only hosting`.
 - `MaynardGolf/Handicap/`: `HandicapCalculator` (pure WHS, #86; outside scores count too and `breakdown` lists the
   rounds behind an index, #253) and `HandicapManager` (every player's current index and breakdown, the only source
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen

@@ -271,7 +271,10 @@ struct AppDependenciesTests {
     @Test func liveServicesWithoutMocks() throws {
         let dependencies = AppDependencies.make(container: try PersistenceController.makeContainer(.inMemory),
                                                 arguments: LaunchArguments(["app"]))
-        #expect(dependencies.weather is LiveWeatherService)
+        // Live weather sits behind the website's switch (X-23, #420).
+        let weather = try #require(dependencies.weather as? SwitchedWeatherService)
+        #expect(weather.base is LiveWeatherService)
+        #expect(weather.control is RemoteAppControl)
         #expect(dependencies.location is LiveLocationService)
         #expect(dependencies.clock is SystemClock)
     }

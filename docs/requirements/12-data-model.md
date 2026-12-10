@@ -60,7 +60,7 @@ The app stores three `@Model` types in one SwiftData store: **Player**, **Round*
 | DM-RD-05 | `startedAt` | `Date` = `.now` | The tee time. Indexed. |
 | DM-RD-06 | `finishedAt` | `Date?` | Set **once**, when the last missing score of the round is saved (RC-BH-02). Nil = in progress. Unchanged by edit mode (HP-ED-04). Indexed. |
 | DM-RD-07 | `currentHole` | `Int` = 1 | 1…`holeCount`. Saved on every hole change, for resume (HP-NAV-04). |
-| DM-RD-08 | `weather` | `WeatherSnapshot?` | Captured at tee off; nil if WeatherKit failed (NR-CTA-04). |
+| DM-RD-08 | `weather` | `WeatherSnapshot?` | Captured at tee off; nil if WeatherKit failed or the `weatherData` switch was off (NR-CTA-04, X-23). Screens that show weather leave it blank when nil. |
 | DM-RD-09 | `entries` | `[RoundEntry]?` | `@Relationship(deleteRule: .cascade, inverse: \RoundEntry.round)`. 1–4 entries. |
 | DM-RD-10 | Computed | `holeCount`, `sharedTee`, `isComplete`, `isInProgress`, `thru`, `duration`, `sortedEntries` | `isComplete` = `finishedAt != nil`; `isInProgress` = its opposite. `thru` = holes scored on every authoritative `scoreRows` card: entries for individual balls, surviving team cards for original scrambles. Empty archived sides do not block progress. `duration` = `finishedAt − startedAt` or nil. `sortedEntries` = by `cardPosition`. |
 | DM-RD-11 | Queries | | Normal reads (in progress, completed, paged history, per-player rounds, recency and id lookup) exclude `deletedAt != nil`. In-progress and completed predicates also check `finishedAt` and sort newest played first. Trash has its own paged query. Handicaps, player stats, charts and Home ordering ignore trashed rounds. |

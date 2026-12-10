@@ -6,6 +6,9 @@ import struct
 import sys
 import unittest
 import zlib
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import screenshots  # noqa: E402
@@ -92,6 +95,23 @@ class SizeTests(unittest.TestCase):
 
 
 class AttachmentTests(unittest.TestCase):
+    def test_default_capture_destination_and_diagnostics_are_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            build = Path(tmp) / "build"
+            diagnostics = build / "appstore/diagnostics"
+            def capture(device, udid, types, looks, store, out):
+                self.assertTrue(diagnostics.is_dir())
+                self.assertEqual(out, build / "appstore/screenshots/iPhone-18-Pro-Max")
+                out.mkdir(parents=True)
+                shot = out / "01-homeScreen.png"
+                shot.write_bytes(png(1320, 2868))
+                return [shot]
+            with patch.object(screenshots, "BUILD", build), \
+                    patch.object(screenshots, "DIAGNOSTICS", diagnostics), \
+                    patch.object(screenshots, "simulator_udid", return_value="test-device"), \
+                    patch.object(screenshots, "shoot", side_effect=capture):
+                self.assertEqual(screenshots.main(["--types", "homeScreen"]), 0)
+
     def test_output_names(self):
         self.assertEqual(screenshots.output_name("01-homeScreen-light_0_1A2B.png"), "01-homeScreen.png")
         self.assertEqual(screenshots.output_name("02-hole4-dark_0_1A2B.png"), "02-hole4-dark.png")

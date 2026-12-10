@@ -34,13 +34,13 @@ scripts/build.sh test-optimized  # unit tests in an optimized Release build (tes
 scripts/build.sh test-ui     # UI tests only (slow; when the change touches UI or flows)
 scripts/build.sh lint        # String Catalog lint only
 scripts/build.sh release     # TestFlight upload (--dry-run first); key setup in scripts/README.md
-scripts/screenshots.sh --types homeScreen,hole4,scoreEntry  # App Store screenshots → build/screenshots/ (#400)
+scripts/screenshots.sh --types homeScreen,hole4,scoreEntry  # App Store screenshots → build/appstore/screenshots/ (#400)
 ```
 
 Exit codes: 0 pass, 1 test failure, 2 coverage below the gate, 3 lint failure, 4 release
 failure. The App Store Connect key (`.p8`) and its IDs live in `~/.appstoreconnect/`, never in
 the repo. Paste
-`build/test-coverage.md` into the PR body (TS-CI-03). For a single suite, call `xcodebuild`
+`build/tests/test-coverage.md` into the PR body (TS-CI-03). For a single suite, call `xcodebuild`
 directly with the simulator `scripts/simulator.py` prints:
 
 ```bash
@@ -335,7 +335,7 @@ issue ──► fresh base ──► feature branch ──► plan (if non-trivi
    why.
 6. **Open a PR into `main`** when done. The body covers: what changed and why, the
    linked issue (`Closes #n`), the requirement IDs implemented, test results with counts
-   and the coverage table from `build/test-coverage.md`, the previews added, the
+   and the coverage table from `build/tests/test-coverage.md`, the previews added, the
    documentation added or updated, and **every new or changed user-facing string**.
 7. **Review every PR once with the `swift-review` skill** (below), then **stop**. The user reads the review
    and decides what's fixed, whether it's re-reviewed and when it merges. *Why: cost; an unattended

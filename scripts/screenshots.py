@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Takes the App Store screenshots (#400): the screens you name, on every simulator you name, with a clean
-status bar, copied to build/screenshots/<device>/<NN>-<type>[-dark].png and checked against the pixel sizes
+status bar, copied to build/appstore/screenshots/<device>/<NN>-<type>[-dark].png and checked against the pixel sizes
 App Store Connect accepts.
 
     scripts/screenshots.sh                                   # the listing's six shots on iPhone 18 Pro Max
@@ -36,6 +36,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
+DIAGNOSTICS = BUILD / "appstore" / "diagnostics"
 UI_TEST_SOURCE = ROOT / "MaynardGolfUITests" / "ScreenshotUITests.swift"
 
 EXIT_SHOT = 1
@@ -154,8 +155,8 @@ def shoot(device: str, udid: str, types: List[str], looks: List[str], store: Opt
         raise RuntimeError(f"{device}: the simulator didn't boot")
     run(["xcrun", "simctl", "status_bar", udid, "override", *STATUS_BAR], check=True)
     slug = device_folder(device)
-    result = BUILD / f"screenshots-{slug}.xcresult"
-    log = BUILD / f"screenshots-{slug}.log"
+    result = DIAGNOSTICS / f"screenshots-{slug}.xcresult"
+    log = DIAGNOSTICS / f"screenshots-{slug}.log"
     shutil.rmtree(result, ignore_errors=True)
     env = dict(os.environ, TEST_RUNNER_SCREENSHOT_TYPES=",".join(types),
                TEST_RUNNER_SCREENSHOT_APPEARANCES=",".join(looks),
@@ -172,7 +173,7 @@ def shoot(device: str, udid: str, types: List[str], looks: List[str], store: Opt
         failures = [line.strip() for line in log.read_text(errors="replace").splitlines()
                     if ": error: " in line or "RequestError" in line][:5]
         raise RuntimeError(f"{device}: the screenshot test failed\n   " + "\n   ".join(failures or [f"see {log}"]))
-    exported = BUILD / f"screenshots-{slug}-attachments"
+    exported = DIAGNOSTICS / f"screenshots-{slug}-attachments"
     shutil.rmtree(exported, ignore_errors=True)
     run(["xcrun", "xcresulttool", "export", "attachments", "--path", str(result), "--output-path", str(exported)],
         check=True, stdout=subprocess.DEVNULL)
@@ -219,7 +220,7 @@ def main(argv: List[str]) -> int:
                         help='comma-separated simulator names (default "iPhone 18 Pro Max", the 6.9" set)')
     parser.add_argument("--os", default="27", help="iOS runtime of the simulators (default 27; `any` for the newest)")
     parser.add_argument("--store", type=Path, help="a SwiftData store file to show instead of the appStore seed")
-    parser.add_argument("--out", type=Path, default=BUILD / "screenshots", help="output folder (default build/screenshots)")
+    parser.add_argument("--out", type=Path, default=BUILD / "appstore" / "screenshots", help="output folder (default build/appstore/screenshots)")
     parser.add_argument("--list", action="store_true", help="print every screenshot type and exit")
     try:
         args = parser.parse_args(argv)
@@ -240,7 +241,7 @@ def main(argv: List[str]) -> int:
             print(f"No store at {store}", file=sys.stderr)
             return EXIT_USAGE
     devices = [d.strip() for d in args.devices.split(",") if d.strip()]
-    BUILD.mkdir(exist_ok=True)
+    DIAGNOSTICS.mkdir(parents=True, exist_ok=True)
     written: List[Path] = []
     for device in devices:
         udid = simulator_udid(device, args.os)

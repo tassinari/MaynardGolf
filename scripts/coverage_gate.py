@@ -4,9 +4,9 @@
 Reads an `xcrun xccov view --report --json` report and the rules in `scripts/coverage.json`, prints
 coverage per target and per gated group, and exits non-zero when a group is under its minimum.
 
-    xcrun xccov view --report --json build/test.xcresult > build/coverage.json
-    python3 scripts/coverage_gate.py build/coverage.json [--config scripts/coverage.json]
-        [--root .] [--markdown build/coverage.md] [--report-only]
+    xcrun xccov view --report --json build/tests/test.xcresult > build/tests/coverage.json
+    python3 scripts/coverage_gate.py build/tests/coverage.json [--config scripts/coverage.json]
+        [--root .] [--markdown build/tests/coverage.md] [--report-only]
 
 Exit codes: 0 pass, 2 a group is under its minimum, its target is missing from the report, none of
 the target's files are under the repo root (a path mismatch would otherwise measure nothing), or the

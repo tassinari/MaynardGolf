@@ -1,0 +1,98 @@
+[
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#0071E3",
+    "headlineColor": "#FFFFFF",
+    "chipBackground": "#FFFFFF",
+    "chipText": "#0071E3",
+    "chip": "Scoring",
+    "headline": "Keep Score on Your Phone",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/02-hole1.png",
+    "out": "build/appstore/marketing/6.3/01-keep-score-on-your-phone.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#0058B9",
+    "headlineColor": "#FFFFFF",
+    "chipBackground": "#FFFFFF",
+    "chipText": "#0058B9",
+    "chip": "Maynard Golf",
+    "headline": "The Unofficial Maynard Golf App",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/01-homeScreen.png",
+    "out": "build/appstore/marketing/6.3/02-the-unofficial-maynard-golf-app.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#FFEBCC",
+    "headlineColor": "#1D1D1F",
+    "chipBackground": "#1D1D1F",
+    "chipText": "#FFEBCC",
+    "chip": "Match Play",
+    "headline": "Play a Match",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/07-roundDetail.png",
+    "out": "build/appstore/marketing/6.3/03-play-a-match.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#1D1D1F",
+    "headlineColor": "#FFFFFF",
+    "chipBackground": "#FFFFFF",
+    "chipText": "#1D1D1F",
+    "chip": "Handicap",
+    "headline": "Track Your Handicap",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/09-handicap.png",
+    "out": "build/appstore/marketing/6.3/04-track-your-handicap.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#F5F5F7",
+    "headlineColor": "#1D1D1F",
+    "chipBackground": "#1D1D1F",
+    "chipText": "#F5F5F7",
+    "chip": "Yardage",
+    "headline": "Get a Yardage",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/03-hole4.png",
+    "out": "build/appstore/marketing/6.3/05-get-a-yardage.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#0071E3",
+    "headlineColor": "#FFFFFF",
+    "chipBackground": "#FFFFFF",
+    "chipText": "#0071E3",
+    "chip": "Player",
+    "headline": "Player Card",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/08-playerCard.png",
+    "out": "build/appstore/marketing/6.3/06-player-card.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#0058B9",
+    "headlineColor": "#FFFFFF",
+    "chipBackground": "#FFFFFF",
+    "chipText": "#0058B9",
+    "chip": "All Rounds",
+    "headline": "Save Every Round",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/11-allRounds.png",
+    "out": "build/appstore/marketing/6.3/07-save-every-round.png"
+  },
+  {
+    "width": 1206,
+    "height": 2622,
+    "background": "#0058B9",
+    "headlineColor": "#FFFFFF",
+    "chipBackground": "#FFFFFF",
+    "chipText": "#0058B9",
+    "chip": "Score",
+    "headline": "Enter a Score",
+    "img": "build/appstore/screenshots/iPhone-18-Pro-Max/04-scoreEntry.png",
+    "out": "build/appstore/marketing/6.3/08-enter-a-score.png"
+  }
+]

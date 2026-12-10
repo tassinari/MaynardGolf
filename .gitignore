@@ -1,5 +1,17 @@
 # Build output (scripts/build.sh)
-build/
+/build/
+
+# Durable local inputs and pre-cleanup archives (see README.md).
+/local/
+/appstore/local/
+/output/
+
+# Machine-specific credentials, caches and Xcode preferences.
+/Config/Secrets.xcconfig
+**/xcuserdata/
+**/.firebase/
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
 
 # App Store Connect API keys live outside the repo (scripts/README.md, Release); never commit one.
 *.p8

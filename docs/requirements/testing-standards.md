@@ -39,7 +39,7 @@ These standards apply to every v2 story. A story isn't done until its tests meet
 |----|-------------|
 | TS-CI-01 | `scripts/build.sh test` runs the unit and UI tests on the iOS 26 simulator before every PR into `main`, on the developer's Mac. There's no hosted CI yet (Xcode Cloud or GitHub Actions); the script is written so CI can call it later. |
 | TS-CI-02 | Code coverage is on for every test run. `scripts/coverage_gate.py` parses the `xccov` report and **fails the run (exit 2) if v2 coverage drops below 90 %**, or below 100 % for the pure-logic groups in `scripts/coverage.json`. The same run lints the String Catalog for missing and stale entries (exit 3). |
-| TS-CI-03 | Coverage is reported in the PR description: `scripts/build.sh test` writes the table to `build/test-coverage.md`. |
+| TS-CI-03 | Coverage is reported in the PR description: `scripts/build.sh test` writes the table to `build/tests/test-coverage.md`. |
 | TS-CI-04 | `scripts/build.sh test` also runs the unit tests (app and MaynardUI) in an optimized Release build, as TestFlight and the App Store ship it, and fails if any fail (exit 1). *Why: a SwiftData predicate on a generic model passed every Debug test and crashed TestFlight 1.2 (637) on launch (#407).* |
 
 ## 4a. App Store screenshots (#400)
@@ -51,7 +51,7 @@ These standards apply to every v2 story. A story isn't done until its tests meet
 | TS-SS-04 | Every PNG is checked against the sizes App Store Connect accepts (App Store Connect Help › Screenshot specifications) and must have no alpha channel; the runner writes opaque PNGs. The script fails with exit 2 on any other size, exit 1 on a screen that never appears, a store that won't open or a failed build. |
 | TS-SS-05 | Simulators get a clean status bar during the run (`simctl status_bar override`: 9:41, full battery, Wi-Fi and cellular), cleared afterwards. |
 | TS-SS-06 | Determinism: fixed date (`2026-06-01T15:00:00Z`, the fixtures' reference date), mocked weather and location, no network, and a 2 s settle before each shot, so the same arguments give the same images. |
-| TS-SS-07 | Output: `build/screenshots/<device>/<NN>-<type>[-dark].png`, numbered in `--types` order. A plain `scripts/build.sh test-ui` runs the runner with one smoke shot so it can't rot between releases. |
+| TS-SS-07 | Output: `build/appstore/screenshots/<device>/<NN>-<type>[-dark].png`, numbered in `--types` order. A plain `scripts/build.sh test-ui` runs the runner with one smoke shot so it can't rot between releases. |
 | TS-SS-08 | Physical device (review only, at the phone's own size, no status bar override): copy a store into the app's Documents with `devicectl` and launch a Debug build with `-screenshotStore <name>` (scripts/README.md). |
 
 ## 5. Definition of Done (every story)

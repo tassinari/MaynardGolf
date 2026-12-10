@@ -3,6 +3,17 @@
 Command-line tools for building and testing MaynardGolf (story #99). They run on a Mac with Xcode
 and the macOS system Python 3 (standard library only; nothing to install). `release` also uses `openssl` (built into macOS).
 
+## Output and cleanup
+
+All generated outputs are ignored under `build/`; [the root README](../README.md)
+explains the folder layout and retention policy. Test reports are under `build/tests/`,
+App Store images under `build/appstore/`, and archives under versioned `build/releases/`
+folders. Release refuses to overwrite an existing archive or export.
+
+`python3 scripts/clean.py tests|caches|diagnostics|scratch` previews one category;
+`--apply` deletes it. Stop builds/tests first. Release archives, marketing exports,
+local screenshot stores, artwork masters and archived experiments are never selected.
+
 ## Prerequisites
 - Xcode with an **iOS 27** simulator runtime and an **iPhone 18 Pro** simulator (the app targets iOS
   26, X-12). Any other device works with `--device` / `--os`.
@@ -33,20 +44,20 @@ at a time, which is easier to debug). The unit tests always run on the device it
    and `tools/make-course-directory.py`'s, which fail when the bundled course list isn't the OpenGolf release the
    tool is pinned to (20-course-search CS-DIR-03; see Release below).
 2. **Unit and UI tests** in one `xcodebuild test` run on iPhone 18 Pro, with coverage on, plus the
-   UI tests on each `--devices` device if given. Logs and result bundles go to `build/test.log` /
-   `build/test.xcresult` (and `build/test-<device>.*`). Tests come from the shared
+   UI tests on each `--devices` device if given. Logs and result bundles go to `build/tests/test.log` /
+   `build/tests/test.xcresult` (and `build/tests/test-<device>.*`). Tests come from the shared
    test plan `MaynardGolf.xctestplan` (coverage on). The unit targets run one at a time; the UI tests
    run in parallel on `--workers` clones of the simulator (the plan marks only `MaynardGolfUITests`
    parallelizable). Clones also mean a run never shares a simulator with another checkout's run.
    Then the **unit tests again in an optimized build** (`test-optimized`, TS-CI-04): Release
    configuration, as TestFlight ships, with `ENABLE_TESTABILITY=YES` for `@testable import` and `DEBUG`
    defined for MaynardUI's catalog tests. It builds in `build/OptimizedDerivedData` and logs to
-   `build/test-optimized.log`; a failure fails the run (exit 1). *Why: a SwiftData `#Predicate` on a
+   `build/tests/test-optimized.log`; a failure fails the run (exit 1). *Why: a SwiftData `#Predicate` on a
    generic model's protocol property traps only when optimized; it passed every Debug test and crashed
    TestFlight 1.2 (637) on launch (#407).*
 3. **Coverage gate** (`coverage_gate.py`): prints coverage per target and per gated group, and
    fails when a group is under its minimum (TS-UT-02, TS-CI-02). It also writes
-   `build/test-coverage.md`, a table to paste into the PR description (TS-CI-03). The old table
+   `build/tests/test-coverage.md`, a table to paste into the PR description (TS-CI-03). The old table
    is deleted first, and the script only points you at it when tests and coverage passed.
 4. **Color literal lint** (`hex_lint.py`): fails on hex color strings and `Color(red:)` /
    `UIColor(red:)` literals in `MaynardGolf/` and `MaynardUI/` (tests aren't scanned), and on palette
@@ -128,11 +139,11 @@ key lets `xcodebuild` create or update the distribution certificate and profiles
    Store Connect (v1 uploaded builds 1…12). It's passed to `xcodebuild` as
    `CURRENT_PROJECT_VERSION`, so nothing in the repo changes. The marketing version is
    `MARKETING_VERSION` in `Config/App.xcconfig` (1.2, X-18). An existing `build/N` tag stops it.
-5. **What to Test notes** (`build/release-notes.txt`): the `feat:` and `fix:` commit subjects since
+5. **What to Test notes** (`build/releases/MaynardGolf-<version>-<build>/release-notes.txt`): the `feat:` and `fix:` commit subjects since
    the last `build/*` tag, as "New: …" / "Fixed: …" lines (25 at most, then "…and N more").
-6. **Archive** a Release build to `build/MaynardGolf.xcarchive` (log: `build/archive.log`).
+6. **Archive** a Release build to `build/releases/MaynardGolf-<version>-<build>/MaynardGolf.xcarchive` (log: `build/releases/MaynardGolf-<version>-<build>/archive.log`).
 7. **Export and upload** with `ExportOptions.plist` (`app-store-connect`, `destination = upload`;
-   Xcode doesn't touch the build number). Log: `build/upload.log`.
+   Xcode doesn't touch the build number). Log: `build/releases/MaynardGolf-<version>-<build>/upload.log`.
 8. **Tag** the commit `build/N` and push the tag.
 9. **What to Test:** waits (up to 20 minutes) for App Store Connect to list the build, then sets
    the notes in en-US. If it times out, the upload still counts; paste the notes by hand.
@@ -161,7 +172,7 @@ The gate's rules. Each group names an xccov target, a minimum percentage and `in
 Coverage counts unit and UI tests together, which is why only `test` is gated.
 `test-unit` includes both the app and design-system unit targets. Its report and `test-ui`'s report
 are labeled partial-suite coverage: neither can establish whether the combined coverage gate passes.
-Use `build/test-coverage.md` from `scripts/build.sh test` for the PR coverage table.
+Use `build/tests/test-coverage.md` from `scripts/build.sh test` for the PR coverage table.
 
 ## App Store screenshots (`screenshots.sh`, #400)
 
@@ -186,9 +197,9 @@ in `screenshots.py`; the self-test checks the two lists agree.
 
 **What it does,** per device: boots the simulator, overrides the status bar (9:41, full battery and signal), runs
 `MaynardGolfUITests/ScreenshotUITests` with the request in `TEST_RUNNER_SCREENSHOT_*` variables, clears the status
-bar, exports the attachments from `build/screenshots-<device>.xcresult` and writes
-`build/screenshots/<device>/<NN>-<type>[-dark].png`. Then it checks every PNG's pixel size against the sizes App
-Store Connect accepts (and that it has no alpha channel). The log is `build/screenshots-<device>.log`. Exit codes:
+bar, exports the attachments from `build/appstore/diagnostics/screenshots-<device>.xcresult` and writes
+`build/appstore/screenshots/<device>/<NN>-<type>[-dark].png`. Then it checks every PNG's pixel size against the sizes App
+Store Connect accepts (and that it has no alpha channel). The log is `build/appstore/diagnostics/screenshots-<device>.log`. Exit codes:
 0 done, 1 a shot failed (missing screen, store that won't open, build failure), 2 a size or alpha problem, 64 usage.
 
 **Data.** By default `appstore/appstore.store` (Mark Tassinari, Scottie, Phil and Tiger; [appstore/README.md](../appstore/README.md)),
@@ -234,22 +245,22 @@ the bottom edge. Every image is drawn into a bitmap of exactly the size asked fo
 header is read back and checked. `--size` picks it: `1320x2868` (default, the iPhone Pro Max's own 6.9" size),
 `1290x2796` or `1260x2736` (6.9"), `1284x2778` or `1242x2688` (6.5"), `1206x2622` or `1179x2556` (6.1"/6.3"); other
 sizes are refused. App Store Connect's drop area names the sizes its slot takes; when it asks for the iPhone 6.1" or
-6.3" displays, upload the `1206x2622` set. Which folder goes where: 6.9" `build/appstore/`, 6.3" `build/appstore-6.3/`,
-6.5" `build/appstore-6.5/` (with the `--out` folders below). The artboard is
+6.3" displays, upload the `1206x2622` set. Which folder goes where: 6.9" `build/appstore/marketing/6.9/`, 6.3" `build/appstore/marketing/6.3/`,
+6.5" `build/appstore/marketing/6.5/` (with the `--out` folders below). The artboard is
 1290×2796; another size draws the same layout scaled to its width, so only how much of the phone's bottom shows changes.
 
 ```sh
-scripts/screenshots.sh --types all       # the screenshots, iPhone 18 Pro Max → build/screenshots/iPhone-18-Pro-Max/
-scripts/appstore-images.sh               # appstore/appstore-images.json → build/appstore/NN-<headline>.png
+scripts/screenshots.sh --types all       # the screenshots, iPhone 18 Pro Max → build/appstore/screenshots/iPhone-18-Pro-Max/
+scripts/appstore-images.sh               # appstore/appstore-images.json → build/appstore/marketing/6.9/NN-<headline>.png
 scripts/appstore-images.sh --config my.json --out ~/Desktop/listing
-scripts/appstore-images.sh --size 1206x2622 --out build/appstore-6.3   # the 6.1"/6.3" set
-scripts/appstore-images.sh --size 1242x2688 --out build/appstore-6.5   # the 6.5" set
+scripts/appstore-images.sh --size 1206x2622 --out build/appstore/marketing/6.3   # the 6.1"/6.3" set
+scripts/appstore-images.sh --size 1242x2688 --out build/appstore/marketing/6.5   # the 6.5" set
 scripts/appstore-images.sh --colors      # the colors a screen may use, with their hex values
 ```
 
 The config is `{"output": "…", "screens": [{"color", "chipText", "headline", "img"}, …]}`: `color` is a Fairway C
 palette color (a `DSPaletteColor` case; its hex is read from MaynardUI's asset catalog), `img` a screenshot path
-relative to the config file or absolute, `output` optional (default `build/appstore`). A dark color gets the
+relative to the config file or absolute, `output` optional (default `build/appstore/marketing/6.9`). A dark color gets the
 artboard's white headline and a white chip in the background color; a light one gets them in `gray900`, like the
 light artboards. Images are numbered in config order; earlier numbered images in a folder under `build/` are removed
 first. Exit codes: 0 done, 1 drawing failed, 2 a size or alpha problem, 64 a usage or config error.

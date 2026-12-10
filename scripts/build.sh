@@ -26,6 +26,7 @@ set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPTS="$ROOT/scripts"
 BUILD="$ROOT/build"
+TESTS="$BUILD/tests"
 DERIVED="$BUILD/DerivedData"
 PROJECT="$ROOT/MaynardGolf.xcodeproj"
 SCHEME="MaynardGolf"
@@ -40,8 +41,9 @@ EXIT_USAGE=64
 
 # Release (#98). The bundle id and team must match the app target and scripts/ExportOptions.plist.
 BUNDLE_ID="org.tassinari.MaynardGolf"
-ARCHIVE="$BUILD/MaynardGolf.xcarchive"
-EXPORT="$BUILD/export"
+RELEASE=""
+ARCHIVE=""
+EXPORT=""
 ASC_ENV_FILE="${ASC_ENV_FILE:-$HOME/.appstoreconnect/maynardgolf.env}"
 RELEASE_BRANCH="main"
 
@@ -126,16 +128,16 @@ clean_tree() {
 run_tests() {
     local name="$1"; shift
     local derived_data="${derived:-$DERIVED}"
-    local result="$BUILD/$name.xcresult"
+    local result="$TESTS/$name.xcresult"
     rm -rf "$result"
-    mkdir -p "$BUILD"
-    echo "== xcodebuild test ($name), log: build/$name.log"
+    mkdir -p "$TESTS"
+    echo "== xcodebuild test ($name), log: build/tests/$name.log"
     xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "id=$udid" \
         -derivedDataPath "$derived_data" -enableCodeCoverage YES -resultBundlePath "$result" "$@" \
-        > "$BUILD/$name.log" 2>&1
+        > "$TESTS/$name.log" 2>&1
     local status=$?
     # Test counts, failures (trimmed: simulator errors are very long) and the result line.
-    grep -E "^(✔|✘) Test run|^[[:space:]]*Executed [0-9]+ tests?, with|: error: |^\*\* TEST" "$BUILD/$name.log" \
+    grep -E "^(✔|✘) Test run|^[[:space:]]*Executed [0-9]+ tests?, with|: error: |^\*\* TEST" "$TESTS/$name.log" \
         | sed -E -e 's/^[[:space:]]+//' -e 's/ \([0-9.]+\) seconds/ seconds/' | cut -c1-240 | awk '!seen[$0]++' 
     return "$status"
 }
@@ -152,9 +154,9 @@ run_optimized_tests() {
 coverage() {
     local name="$1"; shift
     # Never leave an earlier run's table behind: it could be pasted into a PR as this run's.
-    rm -f "$BUILD/$name-coverage.json" "$BUILD/$name-coverage.md"
-    xcrun xccov view --report --json "$BUILD/$name.xcresult" > "$BUILD/$name-coverage.json" || return "$EXIT_COVERAGE"
-    python3 "$SCRIPTS/coverage_gate.py" "$BUILD/$name-coverage.json" --markdown "$BUILD/$name-coverage.md" "$@"
+    rm -f "$TESTS/$name-coverage.json" "$TESTS/$name-coverage.md"
+    xcrun xccov view --report --json "$TESTS/$name.xcresult" > "$TESTS/$name-coverage.json" || return "$EXIT_COVERAGE"
+    python3 "$SCRIPTS/coverage_gate.py" "$TESTS/$name-coverage.json" --markdown "$TESTS/$name-coverage.md" "$@"
 }
 
 lint() {
@@ -209,13 +211,13 @@ step() {
     "$@"
 }
 
-# logged_step LOG DESCRIPTION COMMAND… — like step, with the output in build/LOG.
+# logged_step LOG DESCRIPTION COMMAND… — like step, with output in this release folder.
 logged_step() {
     local log="$1" description="$2"; shift 2
-    echo "== $description, log: build/$log"
+    echo "== $description, log: ${RELEASE#"$ROOT/"}/$log"
     print_command "$@"
     [[ $dry_run == 1 ]] && return 0
-    "$@" > "$BUILD/$log" 2>&1
+    "$@" > "$RELEASE/$log" 2>&1
 }
 
 # The key's three values, from the environment or the env file outside the repo. Never echoed.
@@ -292,32 +294,35 @@ release() {
     ! git -C "$ROOT" rev-parse -q --verify "refs/tags/build/$number" > /dev/null || fail_release "tag build/$number already exists"
     echo "   version $version, build $number (commits: $count, newest in App Store Connect: ${latest:-none})"
 
-    echo "== What to Test (build/release-notes.txt)"
+    RELEASE="$BUILD/releases/MaynardGolf-$version-$number"
+    ARCHIVE="$RELEASE/MaynardGolf.xcarchive"
+    EXPORT="$RELEASE/export"
+    [[ ! -e "$ARCHIVE" && ! -e "$EXPORT" ]] || fail_release "release artifacts already exist in $RELEASE; preserve them before retrying"
+    echo "== What to Test ($RELEASE/release-notes.txt)"
     local since range
     since="$(git -C "$ROOT" describe --tags --match 'build/*' --abbrev=0 2>/dev/null || true)"
     range="${since:+$since..}HEAD"
-    mkdir -p "$BUILD"
-    git -C "$ROOT" log --no-merges --format=%s "$range" | python3 "$SCRIPTS/release.py" notes > "$BUILD/release-notes.txt" \
+    mkdir -p "$RELEASE"
+    git -C "$ROOT" log --no-merges --format=%s "$range" | python3 "$SCRIPTS/release.py" notes > "$RELEASE/release-notes.txt" \
         || fail_release "couldn't write the What to Test notes"
     echo "   since ${since:-the first commit}:"
-    sed 's/^/   /' "$BUILD/release-notes.txt"
+    sed 's/^/   /' "$RELEASE/release-notes.txt"
 
     if [[ $dry_run == 0 ]]; then
         [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$head" ]] \
             || fail_release "HEAD moved during the release (was ${head:0:9}); start again"
         blocking="$(git -C "$ROOT" status --porcelain -z | python3 "$SCRIPTS/release.py" dirty)" \
             || fail_release "the tree changed during the release; start again:"$'\n'"$blocking"
-        rm -rf "$ARCHIVE" "$EXPORT"   # only on a real run: a dry run keeps the last archive
     fi
     logged_step archive.log "Archive (Release)" \
         xcodebuild archive -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
         -destination "generic/platform=iOS" -archivePath "$ARCHIVE" -derivedDataPath "$BUILD/ReleaseDerivedData" \
         CURRENT_PROJECT_VERSION="$number" "${auth[@]}" \
-        || { tail -20 "$BUILD/archive.log" >&2; fail_release "archive failed, see build/archive.log"; }
+        || { tail -20 "$RELEASE/archive.log" >&2; fail_release "archive failed, see $RELEASE/archive.log"; }
     logged_step upload.log "Export and upload to TestFlight" \
         xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$SCRIPTS/ExportOptions.plist" \
         -exportPath "$EXPORT" "${auth[@]}" \
-        || { tail -20 "$BUILD/upload.log" >&2; fail_release "export or upload failed, see build/upload.log"; }
+        || { tail -20 "$RELEASE/upload.log" >&2; fail_release "export or upload failed, see $RELEASE/upload.log"; }
 
     step "Tag build/$number" git -C "$ROOT" tag -a "build/$number" -m "TestFlight $version ($number)" "$head" \
         || fail_release "couldn't tag"
@@ -326,8 +331,8 @@ release() {
 
     # The upload is done; a notes failure only means pasting them by hand.
     step "Set What to Test (waits for App Store Connect to list the build)" python3 "$SCRIPTS/asc.py" whats-new \
-        --bundle-id "$BUNDLE_ID" --version "$version" --build "$number" --notes-file "$BUILD/release-notes.txt" \
-        || echo "   warning: What to Test wasn't set; paste build/release-notes.txt in App Store Connect" >&2
+        --bundle-id "$BUNDLE_ID" --version "$version" --build "$number" --notes-file "$RELEASE/release-notes.txt" \
+        || echo "   warning: What to Test wasn't set; paste $RELEASE/release-notes.txt in App Store Connect" >&2
 
     echo
     if [[ $dry_run == 1 ]]; then
@@ -383,9 +388,9 @@ case "$command" in
             echo "== Recorded a pass for this source (tree ${tree_before:0:9}); release won't test it again"
         fi
         if [[ $tests == 0 && $cov == 0 ]]; then
-            echo "  (Markdown for the PR: build/test-coverage.md)"
-        elif [[ -f "$BUILD/test-coverage.md" ]]; then
-            echo "  (build/test-coverage.md shows this failing run; don't paste it as a pass)"
+            echo "  (Markdown for the PR: build/tests/test-coverage.md)"
+        elif [[ -f "$TESTS/test-coverage.md" ]]; then
+            echo "  (build/tests/test-coverage.md shows this failing run; don't paste it as a pass)"
         fi
         summary "$tests" "$cov" "$lint_status"
         ;;
@@ -409,10 +414,10 @@ case "$command" in
         ;;
     lint)
         resolve_simulator
-        echo "== xcodebuild build-for-testing, log: build/lint.log"
-        mkdir -p "$BUILD"
+        echo "== xcodebuild build-for-testing, log: build/tests/lint.log"
+        mkdir -p "$TESTS"
         xcodebuild build-for-testing -project "$PROJECT" -scheme "$SCHEME" -destination "id=$udid" \
-            -derivedDataPath "$DERIVED" > "$BUILD/lint.log" 2>&1 || { echo "Build failed, see build/lint.log"; exit "$EXIT_TESTS"; }
+            -derivedDataPath "$DERIVED" > "$TESTS/lint.log" 2>&1 || { echo "Build failed, see build/tests/lint.log"; exit "$EXIT_TESTS"; }
         lint; lint_status=$?
         summary skip skip "$lint_status"
         ;;

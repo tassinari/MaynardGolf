@@ -3,9 +3,9 @@
 (the design canvas's project/AS-1-Score.dc.html), with a colored background, a chip and a headline above it, at an
 exact pixel size App Store Connect accepts: 1320×2868 by default (6.9", iPhone Pro Max), or --size.
 
-    scripts/appstore-images.sh                                     # appstore/appstore-images.json → build/appstore/
+    scripts/appstore-images.sh                                     # appstore/appstore-images.json → build/appstore/marketing/6.9/
     scripts/appstore-images.sh --config my.json --out ~/Desktop/shots
-    scripts/appstore-images.sh --size 1206x2622 --out build/appstore-6.3   # the 6.1"/6.3" slot
+    scripts/appstore-images.sh --size 1206x2622 --out build/appstore/marketing/6.3   # the 6.1"/6.3" slot
     scripts/appstore-images.sh --size 1242x2688                    # the 6.5" set instead
     scripts/appstore-images.sh --colors                            # the colors a screen may use
 
@@ -17,13 +17,13 @@ phone runs off the bottom edge either way. Every PNG is opaque RGB at 72 dpi, ch
 The config is JSON:
 
     {
-      "output": "../build/appstore",            optional; relative to the config file (default build/appstore)
+      "output": "../build/appstore/marketing/6.9",  optional; relative to the config file (default build/appstore/marketing/6.9)
       "screens": [
         {
           "color": "blue500",                   a Fairway C palette color (DSPaletteColor, --colors lists them)
           "chipText": "Golf scoring",           the pill above the headline, shown in capitals
           "headline": "Keep Score on Your Phone",
-          "img": "../build/screenshots/iPhone-18-Pro-Max/02-hole1.png"   relative to the config file, or absolute
+          "img": "../build/appstore/screenshots/iPhone-18-Pro-Max/02-hole1.png"   relative to the config file, or absolute
         }
       ]
     }
@@ -55,7 +55,7 @@ TOKENS = ROOT / "MaynardUI" / "Tokens" / "ColorTokens.swift"
 COLORSETS = ROOT / "MaynardUI" / "Resources" / "Colors.xcassets"
 RENDERER = ROOT / "scripts" / "appstore_images.swift"
 DEFAULT_CONFIG = ROOT / "appstore" / "appstore-images.json"
-DEFAULT_OUT = ROOT / "build" / "appstore"
+DEFAULT_OUT = ROOT / "build" / "appstore" / "marketing" / "6.9"
 # Portrait sizes App Store Connect accepts for the 6.9", 6.5" and 6.1"/6.3" iPhone displays (screenshots.ACCEPTED_SIZES),
 # the default first: 1320×2868 is the iPhone 16–18 Pro Max's own size; 1206×2622 is the iPhone 18 Pro's (6.3").
 SIZES = [(1320, 2868), (1290, 2796), (1260, 2736), (1284, 2778), (1242, 2688), (1206, 2622), (1179, 2556)]
@@ -145,7 +145,7 @@ def parse_config(data: object, base: Path, colors: Dict[str, str]) -> List[Scree
 
 
 def output_folder(data: dict, base: Path, given: Optional[Path]) -> Path:
-    """--out, else the config's "output" (relative to the config), else build/appstore."""
+    """--out, else the config's "output" (relative to the config), else build/appstore/marketing/6.9."""
     if given is not None:
         return given.expanduser().resolve()
     if isinstance(data.get("output"), str) and data["output"].strip():
@@ -192,7 +192,7 @@ def main(argv: List[str]) -> int:
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG,
                         help="the JSON config (default appstore/appstore-images.json)")
-    parser.add_argument("--out", type=Path, help="output folder (default the config's \"output\", else build/appstore)")
+    parser.add_argument("--out", type=Path, help="output folder (default the config's \"output\", else build/appstore/marketing/6.9)")
     parser.add_argument("--size", default="1320x2868",
                         help="pixel size: 1320x2868 (default), 1290x2796, 1260x2736 (6.9\"); 1284x2778, 1242x2688 (6.5\"); "
                              "1206x2622, 1179x2556 (6.1\"/6.3\")")

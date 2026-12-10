@@ -25,7 +25,7 @@ there first, then here.
 
 - **App Store link:** replace `APP_STORE_ID` in `index.html` (the link and the commented Smart App Banner) with
   the numeric Apple ID from App Store Connect › App Information.
-- **Screenshots:** `images/0N-*.jpg` are the App Store promo shots from `build/appstore-6.3/`
+- **Screenshots:** `images/0N-*.jpg` are the App Store promo shots from `build/appstore/marketing/6.3/`
   (`scripts/screenshots.sh`, then the promo template), scaled to 603 × 1311 JPEG, quality 80.
 - **Privacy policy:** `privacy/index.html` holds the summary sections and, under Full policy, the text of the
   repository's `privacy policy.txt`. Change both together and update the date.

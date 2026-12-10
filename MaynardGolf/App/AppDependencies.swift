@@ -174,14 +174,27 @@ final class AppDependencies {
         return nil
     }
 
+    /// The feature switches (X-23): the website's `appcontrol.json`, read from launch, or in any UI test a fixed
+    /// answer (`-uiTestAppControl on|off`, on by default so weather mocks still apply): no UI test reads the website.
+    static func appControl(for arguments: LaunchArguments) -> AppControlProviding {
+        #if DEBUG
+        if arguments.isUITest { return StaticAppControl(control: AppControl(weatherData: arguments.appControl != .off)) }
+        #endif
+        let remote = RemoteAppControl()
+        remote.start()
+        return remote
+    }
+
     /// Live services, or UI-test mocks where launch arguments ask for them.
     static func make(container: ModelContainer, arguments: LaunchArguments) -> AppDependencies {
         let clock: AppClock = arguments.fixedDate.map { FixedClock(now: $0) } ?? SystemClock()
-        let weather: WeatherProviding = switch arguments.weather {
+        let baseWeather: WeatherProviding = switch arguments.weather {
         case .success?: MockWeatherService(behavior: .success(WeatherSnapshot(condition: .partlyCloudy, temperatureF: 68, capturedAt: clock.now)))
         case .fail?: MockWeatherService(behavior: .failure)
         case nil: LiveWeatherService(clock: clock)
         }
+        // Weather only while the website's switch says so; off until it's read or when it can't be (X-23, #420).
+        let weather = SwitchedWeatherService(base: baseWeather, control: appControl(for: arguments))
         let courses = BundleCourseProvider()
         // Mock positions stand on the course. A missing course is reported by the screens (DM-CD-06);
         // the mock then has nowhere to stand, so it reports no position.

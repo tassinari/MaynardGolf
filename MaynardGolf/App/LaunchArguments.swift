@@ -13,6 +13,7 @@ import Foundation
 /// | `-uiTestSeed <fixture>` | Start with a named data set (`Fixture`, DM-TS-01). |
 /// | `-uiTestFixedDate <ISO 8601>` | Freeze the clock. |
 /// | `-uiTestMockWeather success\|fail` | Weather always succeeds (partly cloudy, 68 °F) or fails. |
+/// | `-uiTestAppControl on\|off` | The website's feature switches (`AppControl`, X-23) all on (the UI-test default) or all off. No UI test reads the website. |
 /// | `-uiTestMockLocation granted\|denied\|approximate` | Location answers the prompt this way; `approximate` grants it with Precise Location off. |
 /// | `-uiTestMockPhoto success\|fail` | Add photo skips the system picker and gets a fixed photo, or a load failure (#43). |
 /// | `-uiTestMockPDF fail\|slow` | The round PDF always fails (error alert), or takes 1.5 s (share progress) (RP-TS-08). |
@@ -35,6 +36,7 @@ import Foundation
 /// | `-initializeCloudKitSchema` | Debug only: initialize the development CloudKit schema using the real live store. Never combined with UI-test flags; omitted from Release. |
 struct LaunchArguments: Equatable, Sendable {
     enum WeatherMock: String, Sendable { case success, fail }
+    enum AppControlMock: String, Sendable { case on, off }
     enum LocationMock: String, Sendable { case granted, denied, approximate }
     enum PhotoMock: String, Sendable { case success, fail }
     enum PDFMock: String, Sendable { case fail, slow }
@@ -50,6 +52,8 @@ struct LaunchArguments: Equatable, Sendable {
     #endif
     var fixedDate: Date?
     var weather: WeatherMock?
+    /// `-uiTestAppControl`: the feature switches a UI test runs with (X-23); nil means on.
+    var appControl: AppControlMock?
     var photo: PhotoMock?
     var pdf: PDFMock?
     var location: LocationMock?
@@ -103,6 +107,7 @@ struct LaunchArguments: Equatable, Sendable {
         seed = value(after: "-uiTestSeed").flatMap(Fixture.init(rawValue:))
         fixedDate = value(after: "-uiTestFixedDate").flatMap { try? Date($0, strategy: .iso8601) }
         weather = value(after: "-uiTestMockWeather").flatMap(WeatherMock.init(rawValue:))
+        appControl = value(after: "-uiTestAppControl").flatMap(AppControlMock.init(rawValue:))
         photo = value(after: "-uiTestMockPhoto").flatMap(PhotoMock.init(rawValue:))
         pdf = value(after: "-uiTestMockPDF").flatMap(PDFMock.init(rawValue:))
         location = value(after: "-uiTestMockLocation").flatMap(LocationMock.init(rawValue:))

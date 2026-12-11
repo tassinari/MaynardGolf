@@ -60,8 +60,8 @@ path returns 404. Merely setting a JSON content type on a home-page response doe
 
 ## Updating
 
-- **App Store link:** replace `APP_STORE_ID` in `index.html` (the link and the commented Smart App Banner) with
-  the numeric Apple ID from App Store Connect › App Information.
+- **App Store link:** `index.html` links to Maynard Golf, Apple ID `6737635348` (#429). The optional, commented
+  Smart App Banner uses the same ID; the app's Settings review link is `AppLinks.rateApp`.
 - **Screenshots:** `images/0N-*.jpg` are the App Store promo shots from `build/appstore/marketing/6.3/`
   (`scripts/screenshots.sh`, then the promo template), scaled to 603 × 1311 JPEG, quality 80.
 - **Privacy policy:** `privacy/index.html` holds the summary sections and, under Full policy, the text of the

@@ -5,7 +5,6 @@
 
 import MaynardUI
 import MessageUI
-import StoreKit
 import SwiftUI
 import UIKit
 
@@ -14,7 +13,6 @@ import UIKit
 struct SettingsView: View {
     @State private var model: SettingsViewModel
     @Environment(Router.self) private var router
-    @Environment(\.requestReview) private var requestReview
     @Environment(\.openURL) private var openURL
     @State private var composingFeedback = false
     @State private var noMail = false
@@ -214,7 +212,7 @@ struct SettingsView: View {
                 }
                 DSDivider()
                 actionRow(Text("Rate the app", comment: "Settings: asks to rate the app in the App Store."), id: "settings.rate") {
-                    requestReview()
+                    openURL(AppLinks.rateApp)
                 }
                 DSDivider()
                 actionRow(Text("See the source on GitHub", comment: "Settings: opens the public source repository."), id: "settings.sourceCode",
@@ -292,7 +290,11 @@ struct SettingsView: View {
 extension OpenURLAction {
     /// Web links in the in-app Safari view, `mailto:` in Mail (SET-AB-04, 05, 09). Set on Settings where it's
     /// created: a view reads the `openURL` of its parent, not one it sets on itself.
-    static let inAppBrowser = OpenURLAction { url in ["http", "https"].contains(url.scheme) ? .systemAction(prefersInApp: true) : .systemAction }
+    static let inAppBrowser = OpenURLAction { url in
+        // A review is an App Store action, not a web page to embed in Settings (#429).
+        guard url != AppLinks.rateApp else { return .systemAction }
+        return ["http", "https"].contains(url.scheme) ? .systemAction(prefersInApp: true) : .systemAction
+    }
 }
 
 /// The system mail composer, addressed to support with the subject and body filled in (SET-AB-04).

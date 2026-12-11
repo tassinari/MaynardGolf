@@ -70,6 +70,45 @@ esac
             self.assertEqual(marker.read_text(), "original")
             self.assertEqual(notes.read_text(), "original notes")
 
+    def test_secret_credentials_are_private_exported_and_cleaned_on_exit(self):
+        source = (SCRIPTS / "build.sh").read_text()
+        credentials = source[source.index('ASC_TEMP_KEY_DIR=""'):source.index("\nrelease() {")]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fallback = root / "fallback.env"
+            fallback.write_text("ASC_KEY_ID=local-id\nASC_ISSUER_ID=local-issuer\nASC_KEY_PATH=/missing-local-key\n")
+            # Omit issuer from the environment to exercise fallback loading without replacing the secret.
+            env = {key: value for key, value in os.environ.items() if not key.startswith("ASC_")}
+            secret = "-----BEGIN PRIVATE KEY-----\nfake-test-key\n-----END PRIVATE KEY-----"
+            env.update(ROOT=str(root), ASC_ENV_FILE=str(fallback), ASC_KEY_ID="ci-id",
+                       ASC_PRIVATE_KEY=secret, EXPECTED_SECRET=secret)
+            harness = ('fail_release() { echo "$*" >&2; exit 4; }\n' + credentials +
+                       '\nload_credentials\n' +
+                       "python3 - <<'CHECK'\n"
+                       "import os, pathlib, stat\n"
+                       "p = pathlib.Path(os.environ['ASC_KEY_PATH'])\n"
+                       "assert p.read_text() == os.environ['EXPECTED_SECRET'] + '\\n'\n"
+                       "assert stat.S_IMODE(p.stat().st_mode) == 0o600\n"
+                       "assert stat.S_IMODE(p.parent.stat().st_mode) == 0o700\n"
+                       "assert os.environ['ASC_KEY_ID'] == 'ci-id'\n"
+                       "assert os.environ['ASC_ISSUER_ID'] == 'local-issuer'\n"
+                       "assert 'ASC_PRIVATE_KEY' not in os.environ\n"
+                       "print(p)\nCHECK\n")
+            for exit_code in (0, 4):
+                with self.subTest(exit_code=exit_code):
+                    result = subprocess.run(["bash", "-eu", "-c", harness + f"exit {exit_code}\n"],
+                                            env=env, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, exit_code, result.stdout + result.stderr)
+                    key = Path(result.stdout.strip())
+                    self.assertFalse(key.exists())
+                    self.assertFalse(key.parent.exists())
+            env["ASC_KEY_PATH"] = "/explicit-key.p8"
+            result = subprocess.run(["bash", "-eu", "-c", harness], env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 4)
+            self.assertIn("set only one", result.stderr)
+            self.assertNotIn(secret, result.stdout + result.stderr)
+
     def test_unit_command_runs_both_unit_targets_without_ui_automation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -11,7 +11,7 @@
 #   scripts/build.sh release     test, archive (Release), upload to TestFlight, tag build/N, set What
 #                                to Test (#98). --dry-run checks and prints every step, uploads
 #                                nothing; --skip-tests skips `test`. Needs the App Store Connect key
-#                                (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, or ~/.appstoreconnect/maynardgolf.env).
+#                                (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH or ASC_PRIVATE_KEY; see scripts/README.md).
 #
 # Options: --device NAME (default "iPhone 18 Pro"), --os MAJOR[.MINOR] (default 27, the device's
 # runtime; the app targets iOS 26), --udid UDID, --devices "NAME,NAME" (test: also run the UI tests
@@ -220,24 +220,55 @@ logged_step() {
     "$@" > "$RELEASE/$log" 2>&1
 }
 
-# The key's three values, from the environment or the env file outside the repo. Never echoed.
+# Only keys created from ASC_PRIVATE_KEY are removed; existing local key files stay intact.
+ASC_TEMP_KEY_DIR=""
+cleanup_credentials() {
+    [[ -z "$ASC_TEMP_KEY_DIR" ]] || rm -rf -- "$ASC_TEMP_KEY_DIR"
+}
+
+# GitHub secrets can supply the raw .p8 through ASC_PRIVATE_KEY. Local file paths still work.
 load_credentials() {
-    if [[ -z "${ASC_KEY_ID:-}" || -z "${ASC_ISSUER_ID:-}" || -z "${ASC_KEY_PATH:-}" ]] && [[ -f "$ASC_ENV_FILE" ]]; then
+    local supplied_id="${ASC_KEY_ID:-}" supplied_issuer="${ASC_ISSUER_ID:-}"
+    local supplied_path="${ASC_KEY_PATH:-}" supplied_key="${ASC_PRIVATE_KEY:-}"
+    if [[ -z "$supplied_id" || -z "$supplied_issuer" || ( -z "$supplied_path" && -z "$supplied_key" ) ]] && [[ -f "$ASC_ENV_FILE" ]]; then
         set -a
         # shellcheck disable=SC1090
         source "$ASC_ENV_FILE"
         set +a
     fi
+    # Explicit environment values take precedence over the local fallback file.
+    [[ -z "$supplied_id" ]] || ASC_KEY_ID="$supplied_id"
+    [[ -z "$supplied_issuer" ]] || ASC_ISSUER_ID="$supplied_issuer"
+    if [[ -n "$supplied_key" ]]; then
+        ASC_PRIVATE_KEY="$supplied_key"
+        ASC_KEY_PATH="$supplied_path"
+    elif [[ -n "$supplied_path" ]]; then
+        ASC_KEY_PATH="$supplied_path"
+        unset ASC_PRIVATE_KEY
+    fi
     local missing=()
-    for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH; do
+    for name in ASC_KEY_ID ASC_ISSUER_ID; do
         [[ -n "${!name:-}" ]] || missing+=("$name")
     done
+    [[ -n "${ASC_KEY_PATH:-}" || -n "${ASC_PRIVATE_KEY:-}" ]] || missing+=("ASC_KEY_PATH or ASC_PRIVATE_KEY")
     [[ ${#missing[@]} == 0 ]] || fail_release "missing ${missing[*]}: set them, or put them in $ASC_ENV_FILE (scripts/README.md, Release)"
+    [[ -z "${ASC_KEY_PATH:-}" || -z "${ASC_PRIVATE_KEY:-}" ]] || fail_release "set only one of ASC_KEY_PATH or ASC_PRIVATE_KEY"
+    if [[ -n "${ASC_PRIVATE_KEY:-}" ]]; then
+        # A fixed system temporary root keeps the key outside the checkout even if TMPDIR is overridden.
+        ASC_TEMP_KEY_DIR="$(mktemp -d /private/tmp/maynardgolf-asc.XXXXXX)" || fail_release "couldn't create temporary key directory"
+        trap cleanup_credentials EXIT
+        trap 'exit 130' INT
+        trap 'exit 143' TERM
+        ASC_KEY_PATH="$ASC_TEMP_KEY_DIR/AuthKey.p8"
+        (umask 077; printf '%s\n' "$ASC_PRIVATE_KEY" > "$ASC_KEY_PATH") || fail_release "couldn't write temporary key"
+        unset ASC_PRIVATE_KEY
+    fi
     ASC_KEY_PATH="${ASC_KEY_PATH/#\~/$HOME}"
     [[ -f "$ASC_KEY_PATH" ]] || fail_release "ASC_KEY_PATH doesn't exist: $ASC_KEY_PATH"
     case "$(cd "$(dirname "$ASC_KEY_PATH")" && pwd -P)/" in
         "$(cd "$ROOT" && pwd -P)/"*) fail_release "the .p8 key is inside the repo; move it outside (for example ~/.appstoreconnect/private_keys/)" ;;
     esac
+    export ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_PATH
 }
 
 release() {

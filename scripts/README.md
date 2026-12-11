@@ -119,6 +119,59 @@ scripts/build.sh release --skip-tests  # same, without `build.sh test` (e.g. jus
    Variables already in the environment win (handy for CI); `ASC_ENV_FILE` points at another file.
    A missing value or key file fails with exit code 4 and names what's missing.
 
+### GitHub Actions secrets
+
+In the repository's **Settings → Secrets and variables → Actions**, add:
+
+| Secret | Value |
+|---|---|
+| `ASC_KEY_ID` | App Store Connect API key ID |
+| `ASC_ISSUER_ID` | App Store Connect issuer ID |
+| `ASC_PRIVATE_KEY` | Entire downloaded `.p8` file, including BEGIN/END lines and real line breaks |
+
+Pass the secrets as environment variables on the release step (do not interpolate them into shell commands):
+
+```yaml
+- name: Test, build and upload to TestFlight
+  env:
+    ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+    ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+  run: scripts/build.sh release
+```
+
+The complete workflow is [`.github/workflows/testflight.yml`](../.github/workflows/testflight.yml).
+It runs full validation (self-tests, unit and UI tests, optimized unit tests, coverage and lint)
+on pull requests into `main` and pushes to `main`. After validation, pushes to `main` archive and
+upload that same commit. You can also use **Actions → TestFlight → Run workflow** with `main`
+selected. Manual runs on other branches only validate; they do not upload. Merging this workflow
+into `main` triggers its first release.
+
+Both jobs use GitHub-hosted `macos-26` with Xcode 26.5. Tests explicitly use iPhone 17 Pro on iOS
+26.5 with two UI workers, overriding local defaults. When GitHub retires that Xcode/runtime,
+update `DEVELOPER_DIR` and the simulator options together. Full history and tags are checked out
+for build numbering and notes; the release job has `contents: write` for `build/N` tags. Release
+jobs share a concurrency group so uploads cannot overlap (GitHub may replace older pending runs).
+
+The release job creates an unlocked temporary default keychain for Xcode automatic signing and
+removes it afterward. The App Store Connect key must have access to the app and permission to
+manage signing assets, including cloud-managed distribution certificates; the workflow uses the
+existing `-allowProvisioningUpdates` authentication flags. No Apple ID password is used. The first
+hosted run is the verification of this team's certificate/profile access; signing failures are
+reported in the retained archive/upload logs. TestFlight groups and CloudKit Production schema
+remain configured in Apple's services.
+
+Test diagnostics and coverage are retained for 14 days. Release archives (including dSYMs), notes,
+and upload logs are packaged as a tarball and retained for 30 days, including on failure when
+available. Download and back up archives outside GitHub before retention expires. The release job
+skips duplicate tests only because its required test job passed for the same commit.
+
+The script writes `ASC_PRIVATE_KEY` to a mode-600 file in a private temporary directory outside the
+checkout and deletes that directory on exit, including failures. Use either `ASC_PRIVATE_KEY` or
+`ASC_KEY_PATH`, not both. Existing local key-file setup still works; explicit environment credentials
+win over the fallback env file. The API key is separate from the runner's signing identity: signing
+must also be configured and verified on the runner before unattended releases work.
+
 The Mac also needs the team's signing set up in Xcode (team `N2Z455V6H8`, automatic signing). The
 key lets `xcodebuild` create or update the distribution certificate and profiles itself
 (`-allowProvisioningUpdates`).

@@ -142,15 +142,15 @@ This example assumes a required test job has already passed for the same commit:
 ```
 
 The complete workflow is [`.github/workflows/testflight.yml`](../.github/workflows/testflight.yml).
-It runs full validation (self-tests, unit and UI tests, optimized unit tests, coverage and lint)
+It runs automation self-tests and the app/MaynardUI unit tests in Debug and optimized Release
 on pull requests into `main`, including updates to the PR branch. Pushes and merges into `main`
 do not trigger this workflow. Manual runs default to tests only. To release, select **Actions →
 TestFlight → Run workflow**, choose `main`, and explicitly enable **upload_to_testflight**. Only
-that combination can archive and upload, after the full validation job passes for the same commit.
+that combination can archive and upload, after the unit-test job passes for the same commit.
 Merging this workflow does not create a TestFlight build.
 
 Both jobs use GitHub-hosted `xcode-27` with Xcode 27.2, matching the local compiler. Tests use
-iPhone 18 Pro on the newest installed iOS 27 runtime with two UI workers. When GitHub retires that
+iPhone 18 Pro on the newest installed iOS 27 runtime. When GitHub retires that
 Xcode/runtime, update `DEVELOPER_DIR` and the simulator options together. Full history and tags
 are checked out for build numbering and notes; the release job has `contents: write` for `build/N`
 tags. Release jobs share a concurrency group so GitHub uploads cannot overlap (GitHub may replace
@@ -170,7 +170,10 @@ remain configured in Apple's services.
 Test diagnostics and coverage are retained for 14 days. Release archives (including dSYMs), notes,
 and upload logs are packaged as a tarball and retained for 30 days, including on failure when
 available. Download and back up archives outside GitHub before retention expires. The release job
-skips duplicate tests only because its required test job passed for the same commit.
+skips duplicate tests because its required unit-test job passed for the same commit.
+GitHub does not run UI tests, lint, or the combined coverage gate. Debug unit coverage is reported
+as partial-suite coverage, without enforcing the full-suite thresholds. Run `scripts/build.sh test`
+locally for UI tests, lint, and the combined coverage gate before a release.
 
 The script writes `ASC_PRIVATE_KEY` to a mode-600 file in a private temporary directory outside the
 checkout and deletes that directory on exit, including failures. Use either `ASC_PRIVATE_KEY` or

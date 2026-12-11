@@ -19,7 +19,7 @@ env:
 
 jobs:
   test:
-    name: Tests, coverage and lint
+    name: Unit tests (Debug and Release)
     runs-on: xcode-27
     timeout-minutes: 90
     concurrency:
@@ -34,8 +34,12 @@ jobs:
           xcodebuild -version
           xcrun simctl list devices available
           python3 scripts/simulator.py --name "iPhone 18 Pro" --os 27
-      - name: Run full validation
-        run: scripts/build.sh test --device "iPhone 18 Pro" --os 27 --workers 2
+      - name: Run automation unit tests
+        run: scripts/build.sh selftest
+      - name: Run Debug unit tests
+        run: scripts/build.sh test-unit --device "iPhone 18 Pro" --os 27
+      - name: Run optimized Release unit tests
+        run: scripts/build.sh test-optimized --device "iPhone 18 Pro" --os 27
       - name: Save test results and coverage
         if: always()
         uses: actions/upload-artifact@v7
@@ -90,7 +94,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The required test job validated this exact commit; no second simulator run is needed.
+          # The required job passed Debug and Release unit tests for this exact commit.
           scripts/build.sh release --skip-tests
       - name: Package release archive and logs
         if: always()

@@ -207,7 +207,8 @@ struct SettingsAboutTests {
         #expect(model.feedbackBody.hasSuffix("Maynard Golf 1.2 (211) on iPhone18,1, iOS 27.1"))
         let mailto = try #require(model.feedbackMailto)
         let components = try #require(URLComponents(url: mailto, resolvingAgainstBaseURL: false))
-        #expect(components.scheme == "mailto" && components.path == "tassinari@yahoo.com")
+        #expect(components.scheme == "mailto" && components.path == "tassinari@icloud.com")
+        #expect(components.queryItems?.contains { ["cc", "bcc"].contains($0.name.lowercased()) } == false)
         #expect(components.queryItems?.first { $0.name == "subject" }?.value == "Maynard Golf feedback")
         #expect(components.queryItems?.first { $0.name == "body" }?.value == model.feedbackBody)
     }
@@ -239,7 +240,7 @@ struct SettingsAboutTests {
     @Test func links() {
         #expect(AppLinks.sourceCode.absoluteString == "https://github.com/tassinari/MaynardGolf")
         #expect(AppLinks.rateApp.absoluteString == "https://apps.apple.com/app/id6737635348?action=write-review")
-        #expect(AppLinks.supportEmail == "tassinari@yahoo.com")
+        #expect(AppLinks.supportEmail == "tassinari@icloud.com")
         #expect(AppLinks.privacyPolicy.absoluteString == "https://maynardgolf.tassinari.org/privacy")
         #expect(AppLinks.weatherAttribution.absoluteString == "https://weatherkit.apple.com/legal-attribution.html")
     }

@@ -24,6 +24,12 @@ first App Store release (docs/README.md X-18).
 
 ## Build & Test
 
+GitHub Actions `testflight.yml` runs the full test/coverage/lint gate when a PR into `main` is
+opened, reopened, or updated, using Xcode 27.2 and iPhone 18 Pro / iOS 27. Pushes and merges into
+`main` do not trigger a TestFlight build. Manual runs default to tests only; uploading requires
+selecting `main` and explicitly enabling `upload_to_testflight`, after which tests must pass
+before the archive/upload job runs. Signing setup and artifacts are documented in `scripts/README.md`.
+
 **Use `scripts/build.sh`** (details in `scripts/README.md`). It picks an iPhone 18 Pro simulator on
 the newest iOS 27 runtime (the app targets iOS 26, X-12), boots it, and keeps logs and result bundles under `build/`.
 
@@ -343,7 +349,8 @@ issue ──► fresh base ──► feature branch ──► plan (if non-trivi
 5. **Commit atomically** with conventional commits (`feat:`, `fix:`, `docs:`,
    `refactor:`, `test:`, `chore:`), one logical change each, with a message that explains
    why.
-6. **Open a PR into `main`** when done. The body covers: what changed and why, the
+6. **Open a PR into `main`** when done. Opening or updating the PR triggers hosted tests only.
+   TestFlight uploads require the explicit manual workflow option on `main`. The body covers: what changed and why, the
    linked issue (`Closes #n`), the requirement IDs implemented, test results with counts
    and the coverage table from `build/tests/test-coverage.md`, the previews added, the
    documentation added or updated, and **every new or changed user-facing string**.

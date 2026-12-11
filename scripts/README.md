@@ -129,36 +129,42 @@ In the repository's **Settings → Secrets and variables → Actions**, add:
 | `ASC_ISSUER_ID` | App Store Connect issuer ID |
 | `ASC_PRIVATE_KEY` | Entire downloaded `.p8` file, including BEGIN/END lines and real line breaks |
 
-Pass the secrets as environment variables on the release step (do not interpolate them into shell commands):
+Pass the secrets as environment variables on the release step (do not interpolate them into shell commands).
+This example assumes a required test job has already passed for the same commit:
 
 ```yaml
-- name: Test, build and upload to TestFlight
+- name: Archive and upload to TestFlight
   env:
     ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
     ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-  run: scripts/build.sh release
+  run: scripts/build.sh release --skip-tests
 ```
 
 The complete workflow is [`.github/workflows/testflight.yml`](../.github/workflows/testflight.yml).
 It runs full validation (self-tests, unit and UI tests, optimized unit tests, coverage and lint)
-on pull requests into `main` and pushes to `main`. After validation, pushes to `main` archive and
-upload that same commit. You can also use **Actions → TestFlight → Run workflow** with `main`
-selected. Manual runs on other branches only validate; they do not upload. Merging this workflow
-into `main` triggers its first release.
+on pull requests into `main`, including updates to the PR branch. Pushes and merges into `main`
+do not trigger this workflow. Manual runs default to tests only. To release, select **Actions →
+TestFlight → Run workflow**, choose `main`, and explicitly enable **upload_to_testflight**. Only
+that combination can archive and upload, after the full validation job passes for the same commit.
+Merging this workflow does not create a TestFlight build.
 
-Both jobs use GitHub-hosted `macos-26` with Xcode 26.5. Tests explicitly use iPhone 17 Pro on iOS
-26.5 with two UI workers, overriding local defaults. When GitHub retires that Xcode/runtime,
-update `DEVELOPER_DIR` and the simulator options together. Full history and tags are checked out
-for build numbering and notes; the release job has `contents: write` for `build/N` tags. Release
-jobs share a concurrency group so uploads cannot overlap (GitHub may replace older pending runs).
+Both jobs use GitHub-hosted `xcode-27` with Xcode 27.2, matching the local compiler. Tests use
+iPhone 18 Pro on the newest installed iOS 27 runtime with two UI workers. When GitHub retires that
+Xcode/runtime, update `DEVELOPER_DIR` and the simulator options together. Full history and tags
+are checked out for build numbering and notes; the release job has `contents: write` for `build/N`
+tags. Release jobs share a concurrency group so GitHub uploads cannot overlap (GitHub may replace
+older pending runs). This does not coordinate local or Xcode Cloud uploads; use one release path
+at a time. The same source commit can receive another build number after a previous upload.
 
 The release job creates an unlocked temporary default keychain for Xcode automatic signing and
 removes it afterward. The App Store Connect key must have access to the app and permission to
 manage signing assets, including cloud-managed distribution certificates; the workflow uses the
-existing `-allowProvisioningUpdates` authentication flags. No Apple ID password is used. The first
-hosted run is the verification of this team's certificate/profile access; signing failures are
-reported in the retained archive/upload logs. TestFlight groups and CloudKit Production schema
+existing `-allowProvisioningUpdates` authentication flags. No Apple ID password is used. The first manual
+hosted release is the verification of this team's certificate/profile access; signing failures are
+reported in the retained archive/upload logs. A fresh runner may create a development signing
+certificate; check certificate creation after that run and configure a reusable imported signing
+identity before enabling repeated uploads if needed. TestFlight groups and CloudKit Production schema
 remain configured in Apple's services.
 
 Test diagnostics and coverage are retained for 14 days. Release archives (including dSYMs), notes,

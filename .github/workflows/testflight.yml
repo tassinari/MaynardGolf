@@ -3,21 +3,24 @@ name: TestFlight
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: Archive and upload to TestFlight (main only, after tests pass)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 env:
   # Pin a stable Xcode with a matching installed simulator runtime.
-  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
 
 jobs:
   test:
     name: Tests, coverage and lint
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     concurrency:
       group: testflight-tests-${{ github.event.pull_request.number || github.ref }}
@@ -30,9 +33,9 @@ jobs:
         run: |
           xcodebuild -version
           xcrun simctl list devices available
-          python3 scripts/simulator.py --name "iPhone 17 Pro" --os 26.5
+          python3 scripts/simulator.py --name "iPhone 18 Pro" --os 27
       - name: Run full validation
-        run: scripts/build.sh test --device "iPhone 17 Pro" --os 26.5 --workers 2
+        run: scripts/build.sh test --device "iPhone 18 Pro" --os 27 --workers 2
       - name: Save test results and coverage
         if: always()
         uses: actions/upload-artifact@v7
@@ -45,8 +48,8 @@ jobs:
   release:
     name: Archive and upload to TestFlight
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: macos-26
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.upload_to_testflight
+    runs-on: xcode-27
     timeout-minutes: 60
     permissions:
       contents: write

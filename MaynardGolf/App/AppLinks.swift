@@ -7,6 +7,8 @@ import Foundation
 
 /// The app's outside links and support address, in one place rather than inline in views (SET-AB-07).
 enum AppLinks {
+    /// Settings' explicit review action opens the App Store's write-review page (SET-AB-03, #429).
+    static let rateApp = URL(string: "https://apps.apple.com/app/id6737635348?action=write-review")!
     /// Public source repository, linked from Settings.
     static let sourceCode = URL(string: "https://github.com/tassinari/MaynardGolf")!
     /// Where Send feedback writes to (SET-AB-04).

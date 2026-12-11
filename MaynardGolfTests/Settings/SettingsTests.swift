@@ -235,9 +235,10 @@ struct SettingsAboutTests {
         #expect(AppDependencies.about(for: LaunchArguments([])) == .live)
     }
 
-    /// SET-AB-05, 07, 09: the links live in AppLinks.
+    /// SET-AB-03, 05, 07, 09: the links live in AppLinks; Rate the app targets this app's review page.
     @Test func links() {
         #expect(AppLinks.sourceCode.absoluteString == "https://github.com/tassinari/MaynardGolf")
+        #expect(AppLinks.rateApp.absoluteString == "https://apps.apple.com/app/id6737635348?action=write-review")
         #expect(AppLinks.supportEmail == "tassinari@yahoo.com")
         #expect(AppLinks.privacyPolicy.absoluteString == "https://maynardgolf.tassinari.org/privacy")
         #expect(AppLinks.weatherAttribution.absoluteString == "https://weatherkit.apple.com/legal-attribution.html")

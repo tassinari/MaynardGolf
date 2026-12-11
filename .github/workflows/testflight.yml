@@ -1,0 +1,116 @@
+name: TestFlight
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      upload_to_testflight:
+        description: Archive and upload to TestFlight (main only, after tests pass)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  # Pin a stable Xcode with a matching installed simulator runtime.
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  test:
+    name: Tests, coverage and lint
+    runs-on: xcode-27
+    timeout-minutes: 90
+    concurrency:
+      group: testflight-tests-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify Xcode and simulator
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available
+          python3 scripts/simulator.py --name "iPhone 18 Pro" --os 27
+      - name: Run full validation
+        run: scripts/build.sh test --device "iPhone 18 Pro" --os 27 --workers 2
+      - name: Save test results and coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/tests/
+          if-no-files-found: warn
+          retention-days: 14
+
+  release:
+    name: Archive and upload to TestFlight
+    needs: test
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.upload_to_testflight
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    concurrency:
+      group: testflight-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify required secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+      - name: Create temporary signing keychain
+        run: |
+          keychain="$RUNNER_TEMP/testflight.keychain-db"
+          password="$(openssl rand -hex 32)"
+          echo "::add-mask::$password"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          security default-keychain -d user -s "$keychain"
+      - name: Archive, upload, tag and set TestFlight notes
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # The required test job validated this exact commit; no second simulator run is needed.
+          scripts/build.sh release --skip-tests
+      - name: Package release archive and logs
+        if: always()
+        run: |
+          if [[ -d build/releases ]]; then
+            # tar preserves archive permissions and symlinks when stored as a GitHub artifact.
+            tar -czf "$RUNNER_TEMP/testflight-release.tar.gz" -C build releases
+          fi
+      - name: Save release archive and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: testflight-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/testflight-release.tar.gz
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Remove temporary signing keychain
+        if: always()
+        run: |
+          security default-keychain -d user -s "$HOME/Library/Keychains/login.keychain-db"
+          if [[ -f "$RUNNER_TEMP/testflight.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/testflight.keychain-db"
+          fi

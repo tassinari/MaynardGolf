@@ -37,6 +37,9 @@ also run the UI tests on each of those devices (newest runtime that has it), for
 `--devices "iPhone 17e,iPhone 18 Pro Max"` to check the smallest and largest screens (X-19).
 `--workers N` runs the UI tests on N clones of the simulator at once (default `3`; `1` runs them one
 at a time, which is easier to debug). The unit tests always run on the device itself.
+`--skip-testing TARGET/SUITE/TEST` excludes one test (repeatable) and is forwarded to `xcodebuild`.
+Local commands exclude nothing by default. A run with exclusions does not record a full-suite pass
+for automatic reuse by `release`.
 
 `test` is what runs before every PR (TS-CI-01). Its steps:
 1. **Self-tests** of these scripts (`python3 -m unittest`). They include `tools/make-gpx.py`'s, and fail when
@@ -148,6 +151,11 @@ do not trigger this workflow. Manual runs default to tests only. To release, sel
 TestFlight → Run workflow**, choose `main`, and explicitly enable **upload_to_testflight**. Only
 that combination can archive and upload, after the unit-test job passes for the same commit.
 Merging this workflow does not create a TestFlight build.
+
+Both hosted unit runs exclude only
+`MaynardGolfTests/BundleCourseDirectoryTests/theBudgetOnTheFullList()`: shared runners cannot
+reliably enforce its 16 ms search budget. Search correctness tests still run, and local runs
+keep the timing test enabled.
 
 Both jobs use GitHub-hosted `xcode-27` with Xcode 27.2, matching the local compiler. Tests use
 iPhone 18 Pro on the newest installed iOS 27 runtime. When GitHub retires that

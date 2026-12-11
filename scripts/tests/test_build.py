@@ -132,12 +132,14 @@ esac
                 executable.chmod(0o755)
             env = dict(os.environ, PATH=str(binaries) + os.pathsep + os.environ["PATH"],
                        TEST_BUILD_ARGS=str(args_file), TEST_BUILD_REPORT=str(report))
-            result = subprocess.run(["bash", str(scripts / "build.sh"), "test-unit", "--udid", "test-device"],
+            result = subprocess.run(["bash", str(scripts / "build.sh"), "test-unit", "--udid", "test-device",
+                                     "--skip-testing", "MaynardGolfTests/BundleCourseDirectoryTests/theBudgetOnTheFullList()"],
                                     env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             args = args_file.read_text().splitlines()
             self.assertEqual([arg for arg in args if arg.startswith("-only-testing:")],
                              ["-only-testing:MaynardGolfTests", "-only-testing:MaynardUITests"])
+            self.assertIn("-skip-testing:MaynardGolfTests/BundleCourseDirectoryTests/theBudgetOnTheFullList()", args)
             self.assertIn("Partial-suite coverage (report only)", result.stdout)
             self.assertIn("coverage (report only)", (root / "build/tests/test-unit-coverage.md").read_text())
 
@@ -163,6 +165,7 @@ esac
             args = args_file.read_text().splitlines()
             self.assertEqual(args[args.index("-configuration") + 1], "Release")
             self.assertEqual(args[args.index("-derivedDataPath") + 1], str(root / "build/OptimizedDerivedData"))
+            self.assertFalse(any(arg.startswith("-skip-testing:") for arg in args))
             self.assertIn("ENABLE_TESTABILITY=YES", args)
             self.assertIn("SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG", args)
             self.assertEqual([arg for arg in args if arg.startswith("-only-testing:")],

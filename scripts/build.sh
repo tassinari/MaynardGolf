@@ -17,7 +17,8 @@
 # runtime; the app targets iOS 26), --udid UDID, --devices "NAME,NAME" (test: also run the UI tests
 # on each of these, e.g. "iPhone 17e,iPhone 18 Pro Max" for the smallest and largest), --workers N
 # (UI tests run on N clones of the simulator at once; default 3, 1 runs them one at a time),
-# --retest (release: run the tests even when this source already passed them).
+# --retest (release: run the tests even when this source already passed them),
+# --skip-testing TARGET/SUITE/TEST (repeatable; forwarded to xcodebuild test).
 # Exit codes: 0 pass, 1 test failure, 2 coverage below the gate, 3 lint failure, 4 release failure
 # (key, dirty tree, archive, upload), 64 usage error.
 
@@ -65,6 +66,7 @@ dry_run=0
 skip_tests=0
 retest=0
 workers=3
+skip_testing_args=()
 passthrough=()   # device options, forwarded to `test` when `release` runs it
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -73,6 +75,7 @@ while [[ $# -gt 0 ]]; do
         --os) os_version="${2:?--os needs a version}"; passthrough+=("$1" "$2"); shift 2 ;;
         --udid) udid="${2:?--udid needs a value}"; passthrough+=("$1" "$2"); shift 2 ;;
         --workers) workers="${2:?--workers needs a number}"; passthrough+=("$1" "$2"); shift 2 ;;
+        --skip-testing) skip_testing_args+=("-skip-testing:${2:?--skip-testing needs a test identifier}"); passthrough+=("$1" "$2"); shift 2 ;;
         --retest) retest=1; shift ;;
         --dry-run) dry_run=1; shift ;;
         --skip-tests) skip_tests=1; shift ;;
@@ -133,7 +136,7 @@ run_tests() {
     mkdir -p "$TESTS"
     echo "== xcodebuild test ($name), log: build/tests/$name.log"
     xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -destination "id=$udid" \
-        -derivedDataPath "$derived_data" -enableCodeCoverage YES -resultBundlePath "$result" "$@" \
+        -derivedDataPath "$derived_data" -enableCodeCoverage YES -resultBundlePath "$result" ${skip_testing_args[@]+"${skip_testing_args[@]}"} "$@" \
         > "$TESTS/$name.log" 2>&1
     local status=$?
     # Test counts, failures (trimmed: simulator errors are very long) and the result line.
@@ -413,7 +416,7 @@ case "$command" in
         else
             lint; lint_status=$?
         fi
-        if [[ $tests == 0 && $cov == 0 && $lint_status == 0 && -n "$tree_before" && "$(clean_tree)" == "$tree_before" ]]; then
+        if [[ $tests == 0 && $cov == 0 && $lint_status == 0 && -z "${skip_testing_args[*]:-}" && -n "$tree_before" && "$(clean_tree)" == "$tree_before" ]]; then
             mkdir -p "$(tested_dir)"
             echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $(git -C "$ROOT" rev-parse --short HEAD) $device" > "$(tested_dir)/$tree_before"
             echo "== Recorded a pass for this source (tree ${tree_before:0:9}); release won't test it again"

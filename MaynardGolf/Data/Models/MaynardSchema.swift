@@ -16,8 +16,9 @@ enum MaynardSchemaV1: VersionedSchema {
     }
 }
 
-/// The migration plan (DM-SC-02). No stages: the app has never been released, so there's nothing to
-/// migrate (DM-MG-01). It exists so later versions add stages without changing how the container is built.
+/// The migration plan (DM-SC-02). No stages so far: 1.2 was the first release (DM-MG-01), and
+/// SwiftData migrates the plain fields added since by itself. It exists so later versions add stages
+/// without changing how the container is built.
 enum MaynardMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] { [MaynardSchemaV1.self] }
     static var stages: [MigrationStage] { [] }

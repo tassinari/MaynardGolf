@@ -7,8 +7,8 @@ reason when you edit a rule: a rule without one gets "simplified" away.
 ## Project at a glance
 
 Maynard Golf is an iPhone scorekeeping app for Maynard Golf Club. It is being rebuilt
-("v2", the project name). It has **never been released**; v2 ships as **version 1.2**, its
-first App Store release (docs/README.md X-18).
+("v2", the project name). Its first App Store release was **version 1.2** (2026-12-11); the next
+is **1.2.1** (docs/README.md X-18). `MARKETING_VERSION` is in `Config/App.xcconfig`.
 
 - **Source of truth for v2:** `docs/requirements/` (one file per screen or system, every
   requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-23).
@@ -455,9 +455,9 @@ tmux new-session -d -s "review-$(date +%H%M%S)" -c /Users/tassinari/Developer/Ma
 
 ## Product hazards
 Decisions that look like gaps but aren't. Don't "fix" them.
-- **No data migration.** Every install starts with a fresh store (`MaynardGolf.store`);
-  leftovers from development builds are deleted. Migration tests start only after 1.2
-  ships (X-18, TS-UT-05).
+- **No migration from builds before 1.2:** their leftovers are deleted. Since 1.2 shipped (2026-12-11), golfers'
+  rounds live in `MaynardGolf.store`, so every model change must open a 1.2 store with nothing lost and comes with a
+  migration test (X-18, DM-MG-03, TS-UT-05).
 - **No device-owner concept; marquee has explicit roles** (#197, #317). No "This is me" or "You" labels.
   The persisted marquee selection (`Player.isMarquee`, or None; synced player data) supplies Home's detailed card,
   initially fills slot 1 on New round and, when included, determines the match reference side. The Settings artboard

@@ -1,7 +1,7 @@
 # 12 — Data Model (SwiftData schema)
 
 **Diagram:** [`../data-model.drawio`](../data-model.drawio) (page 1: models, page 2: how they fit).
-**Scope:** non-UI. The persisted SwiftData models, the Codable values stored inside them, the enums, the bundled read-only course data and the test fixtures every other story builds on. There's **no data migration**: the app has never been released, so it starts with a fresh store (§8).
+**Scope:** non-UI. The persisted SwiftData models, the Codable values stored inside them, the enums, the bundled read-only course data and the test fixtures every other story builds on. There's **no migration from builds before 1.2**, the first release (§8).
 **Platform:** SwiftData on iOS 26, using its current APIs: `VersionedSchema`, `#Index`, persistent history (`fetchHistory`), `@ModelActor` and `ModelContext.didSave`.
 **Replaces:** v1 `Player`, `Round`, `PersonRound`, `Score`, `Tee`, `ColorValues` (`MaynardGolf/Data/`). Nothing from v1 is kept or needs to stay compatible.
 
@@ -167,10 +167,10 @@ A gross total only: no hole-by-hole card. Its course is one tee, so the rating a
 | DM-RL-05 | A player's photo lives in the model (`photoData`), so it's deleted with the player; there are no photo files to clean up. |
 | DM-RL-06 | Player 1 → 0..* OutsideScore, **cascade**: deleting a player deletes their outside scores, explicitly in `ModelDeletion` (rolling back a cascaded delete crashes SwiftData). OutsideCourse 1 → 0..* OutsideScore, **nullify**: a score outlives its course with its copied values (DM-OS-06). |
 
-## 8. No data migration
+## 8. Data migration
 | ID | Requirement |
 |----|-------------|
-| DM-MG-01 | There's **no migration from earlier builds**. The app has never been released; every install starts with an empty store. |
+| DM-MG-01 | There's **no migration from builds before 1.2**, the first App Store release (2026-12-11): 1.2 started with an empty store. |
 | DM-MG-02 | On first launch, leftovers from an earlier development build are deleted: `default.store` and its `-wal` / `-shm` files in Application Support, and the `Documents/pics/` folder. This runs once, never touches `MaynardGolf.store`, and a failure to delete is logged and ignored. |
 | DM-MG-03 | After the first release, any schema change adds a new `VersionedSchema` and a stage in `MaynardMigrationPlan`, with a migration test (TS-UT-05). Changes stay additive for CloudKit (IC-DM-07). |
 

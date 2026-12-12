@@ -480,5 +480,8 @@ Decisions that look like gaps but aren't. Don't "fix" them.
   calculated index (#268). *Why: a typed index that always won hid every new score.* 9-hole rounds use an
   expected score for the unplayed nine (18-handicap, #125).
 - **Weather attribution appears only in Settings › About** (SET-AB-09).
+- **Keep the WeatherKit entitlement** (`com.apple.developer.weatherkit` in `MaynardGolf.entitlements`). Nothing in
+  tests notices it's gone: tests mock weather, and live calls fail silently into rounds saved without weather.
+  *Why: it was dropped as "unused" on 2026-11-15 and every TestFlight build after that had no weather.*
 - **Permissions** are asked only when the user taps the feature that needs them, with
   localized usage descriptions (X-17, #124).

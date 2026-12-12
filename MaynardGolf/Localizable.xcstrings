@@ -1131,6 +1131,9 @@
     "on %@" : {
       "comment" : "Handicap History summary: the day of the first point, e.g. 'on November 3'."
     },
+    "On %lld" : {
+      "comment" : "In-progress card: no hole is complete yet, so it names the hole being played, e.g. On 1."
+    },
     "Open players" : {
       "comment" : "Hole play: the leaderboard's accessibility label."
     },

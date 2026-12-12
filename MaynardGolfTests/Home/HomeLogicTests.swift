@@ -76,6 +76,17 @@ struct RoundSummaryBuilderTests {
         #expect(summary.players[0].gross == round.sortedEntries[0].grossTotal)
     }
 
+    /// HOME-IPR-02 (#435): before any hole is complete the card says "On 1", never "Through 0".
+    @Test func inProgressWithNoHoleCompleteSaysOnOne() throws {
+        let store = try Store()
+        let players = store.add(["Mark", "Phil"])
+        let round = try ModelFixtures.inProgressRound(players: players, thru: 0, holeCount: .nine, in: store.context)
+        try round.sortedEntries[0].setStrokes(4, forHole: 1) // Phil hasn't scored hole 1
+        let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players.map(PlayerSnapshot.init), course: course)
+        #expect(summary.currentHole == 1)
+        #expect(summary.throughProgress == "On 1")
+    }
+
     @Test func currentHoleEdgeCases() {
         #expect(RoundSummaryBuilder.currentHole([[4, nil, nil]], holeCount: .nine) == 2)
         #expect(RoundSummaryBuilder.currentHole([[nil]], holeCount: .nine) == 1)

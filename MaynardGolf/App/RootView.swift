@@ -176,13 +176,15 @@ struct DataErrorView: View {
             VStack(spacing: 16) {
                 Image(systemName: "externaldrive.badge.exclamationmark")
                     .font(.largeTitle)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.ds.textSecondary)
                     .accessibilityHidden(true)
                 Text("Your data couldn't be opened")
                     .font(.title2.bold())
+                    .foregroundStyle(Color.ds.textPrimary)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("dataError")
                 Text("Something went wrong opening your players and rounds. Nothing has been deleted.")
+                    .foregroundStyle(Color.ds.textSecondary)
                 Button("Try again", action: retry)
                     .buttonStyle(.bordered)
                     .accessibilityIdentifier("dataError.retry")
@@ -192,11 +194,19 @@ struct DataErrorView: View {
             .frame(maxWidth: .infinity)
         }
         .defaultScrollAnchor(.center)
+        // On the design system's page color like every other screen (#438); system fonts stay so the text
+        // scales to every Dynamic Type size (X-07).
+        .background(Color.ds.background.ignoresSafeArea())
     }
 }
 
 #Preview("Data error") {
     DataErrorView(retry: {})
+}
+
+#Preview("Data error, Dark") {
+    DataErrorView(retry: {})
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Data error, Dark, AX3") {

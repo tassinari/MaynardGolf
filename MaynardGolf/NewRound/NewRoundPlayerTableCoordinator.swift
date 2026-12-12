@@ -208,9 +208,10 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
             if section == 1 {
                 HStack {
                     DSDivider()
-                    Text("VS").dsFont(.caption).foregroundStyle(Color.ds.playerOnDark)
+                    // An inverse pair, so the label flips with its fill in Dark (#438).
+                    Text("VS").dsFont(.caption).foregroundStyle(Color.ds.onInverseFill)
                         .padding(.horizontal, DSSpacing.m).padding(.vertical, DSSpacing.xs)
-                        .background(Capsule().fill(Color.ds.textPrimary))
+                        .background(Capsule().fill(Color.ds.inverseFill))
                     DSDivider()
                 }
                 .accessibilityIdentifier("newRound.vs")

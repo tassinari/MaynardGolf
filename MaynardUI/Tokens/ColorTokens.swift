@@ -93,8 +93,12 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case swatchRing
     /// An avatar without a photo or color.
     case avatarPlaceholder
-    /// `PlayerScoreChip` tile (DS-CH-08).
+    /// `PlayerScoreChip` tile (DS-CH-08): a step off the card, Gray 50 on white, Dark 2 on Dark 1.
     case chipFill
+    /// A pill drawn in the reverse of the page: ink in Light, near-white in Dark (New round's VS, NR-FMT-01, #438).
+    case inverseFill
+    /// Text on `inverseFill`: white in Light, ink in Dark. Never pair a fixed color with a fill that flips.
+    case onInverseFill
     // MARK: Scores and tables
     /// Under-par numbers on app surfaces.
     case underPar
@@ -104,7 +108,7 @@ public enum DSColorToken: String, CaseIterable, Sendable {
     case totalsBorder
     /// Text on total rows.
     case textOnTotals
-    /// Alternating table rows.
+    /// Alternating table rows and table header bands inside cards: a step off the card in both appearances (#438).
     case tableStripe
     /// A scorecard header's bottom border, dashed empty boxes and the portrait column lines (SC-PT-04).
     case tableHeaderBorder
@@ -374,6 +378,8 @@ public struct DSColors: Sendable {
     public var swatchRing: Color { Color(DSColorToken.swatchRing) }
     public var avatarPlaceholder: Color { Color(DSColorToken.avatarPlaceholder) }
     public var chipFill: Color { Color(DSColorToken.chipFill) }
+    public var inverseFill: Color { Color(DSColorToken.inverseFill) }
+    public var onInverseFill: Color { Color(DSColorToken.onInverseFill) }
     // MARK: Scores and tables
     public var underPar: Color { Color(DSColorToken.underPar) }
     public var surfaceTotals: Color { Color(DSColorToken.surfaceTotals) }

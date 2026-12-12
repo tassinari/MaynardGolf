@@ -20,8 +20,8 @@ extension WeatherProviding {
     func attributionPage() async -> URL? { nil }
 }
 
-/// WeatherKit. Needs the WeatherKit capability; until it's added, calls fail and the round is
-/// saved without weather, as NR-CTA-04 allows.
+/// WeatherKit. Needs the `com.apple.developer.weatherkit` entitlement (`MaynardGolf.entitlements`) and WeatherKit
+/// enabled for the App ID; without either, every call fails and the round is saved without weather (NR-CTA-04).
 struct LiveWeatherService: WeatherProviding {
     let clock: AppClock
 

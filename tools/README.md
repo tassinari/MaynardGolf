@@ -7,6 +7,7 @@ lives in `scripts/`; temporary processing belongs in `build/scratch/`.
 |---|---|---|
 | `cut-course-map.py` | Local course master, camera configuration | `MaynardGolf/CourseImagery/` |
 | `frame-hole-cameras.py` | Course points and camera configuration | `tools/course-cameras.json` |
+| `paste-hole-art.py` | Course master and an edited hole portrait | A new course master (local only) |
 | `make-course-directory.py` | Pinned OpenGolf release | Bundled course directory |
 | `make-gpx.py` | `MaynardGolf/MaynardGC.json` | `Simulation/` |
 

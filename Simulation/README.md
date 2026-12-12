@@ -9,6 +9,9 @@ going to the course (07-hole-play HP-CTL-03, 14-shot-lines, #245).
 2. In the debug bar under the editor, click the **location arrow** (Simulate Location) and pick a file:
    - **Course**: the course's own coordinate.
    - **Hole N Tee**: hole N's white tee.
+   - **Hole N Approach**: where hole N's approach shot is played from, the same waypoint the shot lines use. A par 3
+     has no approach target, so its point is halfway from the tee to the green. The par 5 (hole 2) has two:
+     **Hole 2 Approach 1** and **Hole 2 Approach 2**.
    - **Hole N Green**: the centre of hole N's green.
    - **Hole N Walk**: walks from the white tee, through the hole's approach shots, to the green at about
      1.4 m/s, so the yardages count down as you go.

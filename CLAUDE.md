@@ -58,7 +58,7 @@ xcodebuild test -scheme MaynardGolf -destination "id=$(python3 scripts/simulator
   -only-testing:MaynardGolfTests/AppShellTests
 ```
 
-To try GPS features without the course, run from Xcode and pick a spot (Hole 3 Tee, Hole 3 Walk…) from the
+To try GPS features without the course, run from Xcode and pick a spot (Hole 3 Tee, Hole 3 Approach, Hole 3 Walk…) from the
 debug bar's Simulate Location arrow; `Simulation/README.md` has the details. Any other coordinate: the Simulator's
 Features › Location › Custom Location….
 
@@ -189,7 +189,7 @@ This is the required architecture for all v2 code.
 - `tools/frame-hole-cameras.py`: frames the hole cameras so tee boxes, approach shots and pins clear the controls
   and every green clears the hole card (HM-CAM-02, #186, #230); then re-cut with `cut-course-map.py`. A redrawn hole
   portrait goes into the master with `tools/paste-hole-art.py` first (#230). The course master isn't in the repository.
-- `Simulation/`: GPX files for Xcode's Simulate Location menu, one per hole tee, green and tee-to-green walk, plus
+- `Simulation/`: GPX files for Xcode's Simulate Location menu, one per hole tee, approach (two on the par 5, halfway on a par 3), green and tee-to-green walk, plus
   the course coordinate (#245). Generated from `MaynardGC.json` by `tools/make-gpx.py`; never edit them by hand. They're
   in the project's Simulation group but in no target, so they never ship. `selftest` fails when they're stale.
 - `MaynardGolf/CourseMap/`: the hole map (16-hole-map): `ScreenCamera` and its blend, the manifest types,

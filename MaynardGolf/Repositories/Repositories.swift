@@ -50,6 +50,9 @@ protocol RoundRepository: AnyObject {
     /// Tees off (DM-RD-13) and saves.
     @discardableResult
     func create(setup: RoundSetup, weather: WeatherSnapshot?) throws -> Round
+    /// Fills in the weather that arrived after tee off and saves (NR-CTA-04). Does nothing when the round has been
+    /// deleted meanwhile or already has weather: weather never brings a round back or replaces what was captured.
+    func addWeather(_ weather: WeatherSnapshot, toRound id: UUID) throws
     /// Records a score and saves (DM-RE-06); the round's last missing score completes it (DM-RD-06).
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws
     /// Records a scramble side score through the same atomic save path (DM-TM-03).
@@ -267,6 +270,12 @@ final class SwiftDataRoundRepository: RoundRepository {
                                     startedAt: clock.now, weather: weather)
         try save()
         return round
+    }
+
+    func addWeather(_ weather: WeatherSnapshot, toRound id: UUID) throws {
+        guard let round = try round(id: id), round.weather == nil else { return }
+        round.weather = weather
+        try save()
     }
 
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws {

@@ -206,6 +206,7 @@ private final class AllRoundsTestRepository: RoundRepository {
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws { try base.saveScore(strokes, hole: hole, for: entry) }
     func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws { try base.saveScore(strokes, hole: hole, for: team) }
+    func addWeather(_ weather: WeatherSnapshot, toRound id: UUID) throws { try base.addWeather(weather, toRound: id) }
     func setCurrentHole(_ hole: Int, for round: Round) throws { try base.setCurrentHole(hole, for: round) }
     func deletedRounds(offset: Int, limit: Int) throws -> [Round] { readCount += 1; if failReads { throw Failure() }; return try base.deletedRounds(offset: offset, limit: limit) }
     func permanentlyDelete(id: UUID) throws { if failDelete { throw Failure() }; try base.permanentlyDelete(id: id) }

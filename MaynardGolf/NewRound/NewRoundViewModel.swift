@@ -57,7 +57,8 @@ final class NewRoundViewModel {
     private(set) var players: [PlayerOption] = []
     /// The course's tees, or empty when the course can't be read.
     private(set) var courseTees: [TeeInfo] = []
-    /// True while Tee off is saving, so a second tap does nothing.
+    /// True from the tap on Tee off, and false again only if the save fails (NR-CTA-05). It stays true after a save
+    /// so a second tap while the screen closes can't start another round.
     private(set) var isTeeingOff = false
     /// A read failure, shown in place of the lists.
     private(set) var loadError: String?
@@ -72,15 +73,18 @@ final class NewRoundViewModel {
     @ObservationIgnored private let handicaps: HandicapManager
     @ObservationIgnored private let haptics: HapticsProviding?
     @ObservationIgnored private let courseID: String
-    /// How long Tee off waits for the weather before saving without it (NR-CTA-04).
+    /// How long the weather may take to arrive after Tee off; later, it's no longer the weather at tee off (NR-CTA-04).
     @ObservationIgnored private let weatherTimeout: Duration
+    /// The weather on its way to the round just saved. It holds no reference to this model, so it finishes after the
+    /// screen has closed; tests wait for it.
+    @ObservationIgnored private(set) var weatherTask: Task<Void, Never>?
     @ObservationIgnored private var course: Course?
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "NewRound")
     @ObservationIgnored private let avatars = AvatarCache()
 
     init(players: PlayerRepository, rounds: RoundRepository, courses: CourseProvider, settings: SettingsStore,
          weather: WeatherProviding, handicaps: HandicapManager, courseID: String = AppDependencies.courseID,
-         weatherTimeout: Duration = .seconds(4), haptics: HapticsProviding? = nil) {
+         weatherTimeout: Duration = .seconds(30), haptics: HapticsProviding? = nil) {
         self.playerRepository = players
         self.rounds = rounds
         self.courses = courses
@@ -266,12 +270,10 @@ final class NewRoundViewModel {
         for await _ in playerRepository.changes() { load() }
     }
 
-    /// Creates the round with the weather if it comes in time, saves it and remembers the hole count
-    /// (NR-CTA-03, 04, NR-HOL-02). Returns the round's id for Hole play, or nil with `saveError` set.
-    func teeOff() async -> UUID? {
+    /// Saves the round at once and remembers the hole count (NR-CTA-03, NR-HOL-02); its weather follows by itself, so
+    /// Tee off never waits for the network (NR-CTA-04). Returns the round's id for Hole play, or nil with `saveError` set.
+    func teeOff() -> UUID? {
         guard canTeeOff, let course else { return nil }
-        // What the user tapped: the label they saw, captured before the wait (#156's review). The screen
-        // is disabled while teeing off, but the round must match the tap whatever happens meanwhile.
         let picked = slots.players, holes = holeCount, chosenFormat = format
         let chosenUsesHandicaps = usesHandicaps, chosenAllowance = allowancePercent
         let chosenOverrides = usesHandicaps ? overrides : .init()
@@ -281,22 +283,23 @@ final class NewRoundViewModel {
             RoundSetup.Player(id: card.id, tee: card.tee, side: card.side, handicap: handicaps.handicap(for: card.id))
         }
         isTeeingOff = true
-        defer { isTeeingOff = false }
-        let snapshot = await Self.weather(from: weather, at: course.coordinate, timeout: weatherTimeout, log: log)
         do {
             let all = try playerRepository.allPlayers()
             let chosen = picked.compactMap { card in all.first { $0.id == card.id } }
             guard !chosen.isEmpty, chosen.count == picked.count else { throw MissingPlayer() }
             let setup = try RoundSetup(players: inputs, course: course, holeCount: holes, format: chosenFormat, teamFormat: chosenTeamFormat,
                usesHandicaps: chosenUsesHandicaps, allowancePercent: chosenAllowance, overrides: chosenOverrides, marqueePlayerID: marquee)
-            let round = try rounds.create(setup: setup, weather: snapshot)
+            let round = try rounds.create(setup: setup, weather: nil)
             settings.lastHoleCount = holes
             settings.lastFormat = chosenFormat
             settings.lastTeamFormat = rememberedTeamFormat
             settings.lastUsesHandicaps = chosenUsesHandicaps
             settings.lastAllowance = chosenAllowance
+            weatherTask = Self.addWeather(to: round.id, in: rounds, from: weather, at: course.coordinate,
+                                          timeout: weatherTimeout, log: log)
             return round.id
         } catch {
+            isTeeingOff = false
             log.error("New round couldn't be saved: \(String(describing: error), privacy: .public)")
             saveError = String(localized: "The round couldn't be started. Try again.", comment: "New round: alert when saving the round fails.")
             return nil
@@ -322,10 +325,21 @@ final class NewRoundViewModel {
         return played + rest
     }
 
-    /// The current weather, or nil when it fails or takes longer than `timeout`: the round is saved
-    /// without it (NR-CTA-04). The fetch runs in its own task and is only asked to stop at the timeout, so a
-    /// fetch that ignores cancellation can't hold Tee off past `timeout` (#156's review): whichever of the
-    /// two finishes first resumes the wait, once.
+    /// Fetches the weather for a round that's already saved and adds it when it arrives (NR-CTA-04). Without weather, or
+    /// if it can't be saved, the round simply has none: both are logged, and nothing interrupts the golfer.
+    static func addWeather(to round: UUID, in rounds: RoundRepository, from service: WeatherProviding,
+                           at coordinate: Coordinate, timeout: Duration, log: Logger) -> Task<Void, Never> {
+        Task {
+            guard let snapshot = await weather(from: service, at: coordinate, timeout: timeout, log: log) else { return }
+            do { try rounds.addWeather(snapshot, toRound: round) } catch {
+                log.error("The weather couldn't be saved: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// The current weather, or nil when it fails or takes longer than `timeout` (NR-CTA-04). The fetch runs in its
+    /// own task and is only asked to stop at the timeout, so a late answer from a fetch that ignores cancellation is
+    /// dropped (#156's review): whichever of the two finishes first resumes the wait, once.
     static func weather(from service: WeatherProviding, at coordinate: Coordinate, timeout: Duration,
                         log: Logger) async -> WeatherSnapshot? {
         await withCheckedContinuation { continuation in

@@ -41,6 +41,15 @@ private struct SlowWeather: WeatherProviding {
     }
 }
 
+/// Weather that answers when `gate` finishes.
+private struct GatedWeather: WeatherProviding {
+    let gate: AsyncStream<Void>
+    func currentWeather(at coordinate: Coordinate) async throws -> WeatherSnapshot {
+        for await _ in gate {}
+        return ModelFixtures.weather(.sunny)
+    }
+}
+
 /// Weather that ignores cancellation and answers after `seconds` (#156's review: the timeout mustn't
 /// wait for it).
 private struct StubbornWeather: WeatherProviding {
@@ -79,6 +88,8 @@ private final class Rounds: RoundRepository {
     private let base: RoundRepository
     var failsCreate = false
     var failsAllRounds = false
+    var failsWeather = false
+    private(set) var weatherAttempts = 0
     init(_ base: RoundRepository) { self.base = base }
     func inProgress() throws -> [Round] { try base.inProgress() }
     func recentCompleted(limit: Int?) throws -> [Round] { try base.recentCompleted(limit: limit) }
@@ -94,6 +105,11 @@ private final class Rounds: RoundRepository {
     }
     func saveScore(_ strokes: Int, hole: Int, for entry: RoundEntry) throws { try base.saveScore(strokes, hole: hole, for: entry) }
     func saveScore(_ strokes: Int, hole: Int, for team: RoundTeam) throws { try base.saveScore(strokes, hole: hole, for: team) }
+    func addWeather(_ weather: WeatherSnapshot, toRound id: UUID) throws {
+        weatherAttempts += 1
+        if failsWeather { throw Failure() }
+        try base.addWeather(weather, toRound: id)
+    }
     func setCurrentHole(_ hole: Int, for round: Round) throws { try base.setCurrentHole(hole, for: round) }
     func deletedRounds(offset: Int, limit: Int) throws -> [Round] { try base.deletedRounds(offset: offset, limit: limit) }
     func permanentlyDelete(id: UUID) throws { try base.permanentlyDelete(id: id) }
@@ -268,14 +284,27 @@ struct NewRoundViewModelTests {
         newRound.toggle(p[0].id)
         newRound.holeCount = .eighteen
         newRound.selection.forEach { newRound.setTee(.blue, for: $0) }
-        let id = try #require(await newRound.teeOff())
+        let id = try #require(newRound.teeOff())
         let round = try #require(try store.rounds.inProgress().first)
         #expect(round.id == id)
         #expect(round.holeCount == .eighteen && round.sharedTee == .blue)
         #expect(round.sortedEntries.compactMap { $0.player?.firstName } == ["Phil", "Mark"])
-        #expect(round.weather?.condition == .sunny)
         #expect(settings.lastHoleCount == .eighteen)
-        #expect(!newRound.isTeeingOff)
+        await newRound.weatherTask?.value
+        #expect(round.weather?.condition == .sunny)
+    }
+
+    /// NR-CTA-05: a second tap while the screen closes doesn't start another round.
+    @Test func aSecondTapStartsNothing() throws {
+        let store = try Store()
+        let p = store.add(["Mark"])
+        let newRound = model(store)
+        newRound.load()
+        newRound.toggle(p[0].id)
+        #expect(newRound.teeOff() != nil)
+        #expect(newRound.isTeeingOff && !newRound.canTeeOff)
+        #expect(newRound.teeOff() == nil)
+        #expect(try store.rounds.inProgress().count == 1)
     }
 
     @Test(arguments: [TeamFormat.bestBall, .scramble])
@@ -294,7 +323,7 @@ struct NewRoundViewModelTests {
         m.setTee(.yellow, for: UUID())
         m.setTee(.white, for: p[2].id)
         #expect(m.showsTeamFormat && m.teeOffTitle == "Tee off · 9 holes · Match")
-        let id = try #require(await m.teeOff())
+        let id = try #require(m.teeOff())
         let round = try #require(try store.rounds.round(id: id))
         #expect(round.format == .match && round.teamFormat == team && round.referenceSide == 0)
         #expect(round.sortedEntries.map(\.tee) == [.white, .blue, .red])
@@ -319,33 +348,75 @@ struct NewRoundViewModelTests {
         #expect(m.selection.count == 2)
     }
 
-    /// NR-CTA-04: failing or slow weather doesn't block Tee off; the round has no weather.
+    /// NR-CTA-04: the round is saved and playable before the weather answers, and gets it afterwards, even once
+    /// New round has closed.
+    @Test func theWeatherFollowsTheRound() async throws {
+        let store = try Store()
+        let p = store.add(["Mark"])
+        let gate = AsyncStream<Void>.makeStream()
+        var newRound: NewRoundViewModel? = model(store, weather: GatedWeather(gate: gate.stream))
+        newRound?.load()
+        newRound?.toggle(p[0].id)
+        let id = try #require(newRound?.teeOff())
+        let round = try #require(try store.rounds.round(id: id))
+        #expect(round.weather == nil)
+        try store.rounds.saveScore(4, hole: 1, for: round.sortedEntries[0])
+        let task = newRound?.weatherTask
+        weak let closed = newRound
+        newRound = nil
+        #expect(closed == nil) // the fetch doesn't keep the closed screen's model alive
+        gate.continuation.finish()
+        await task?.value
+        #expect(round.weather == ModelFixtures.weather(.sunny))
+        #expect(round.sortedEntries[0].strokes[0] == 4)
+    }
+
+    /// NR-CTA-04: failing or slow weather leaves the round without any.
     @Test(arguments: [false, true])
-    func weatherNeverBlocks(slow: Bool) async throws {
+    func noWeatherNoProblem(slow: Bool) async throws {
         let store = try Store()
         let p = store.add(["Mark"])
         let weather: WeatherProviding = slow ? SlowWeather() : MockWeatherService(behavior: .failure)
         let newRound = model(store, weather: weather, timeout: .milliseconds(50))
         newRound.load()
         newRound.toggle(p[0].id)
-        let id = try #require(await newRound.teeOff())
-        #expect(try store.rounds.inProgress().first { $0.id == id }?.weather == nil)
+        let id = try #require(newRound.teeOff())
+        await newRound.weatherTask?.value
+        let round = try #require(try store.rounds.round(id: id))
+        #expect(round.weather == nil && newRound.saveError == nil)
     }
 
-    /// NR-CTA-04: the timeout holds even when the weather fetch ignores cancellation.
-    @Test func theTimeoutDoesntWaitForStubbornWeather() async throws {
+    /// NR-CTA-04: an answer after the timeout is dropped, even from a fetch that ignores cancellation.
+    @Test func weatherAfterTheTimeoutIsDropped() async throws {
         let store = try Store()
         let p = store.add(["Mark"])
-        let newRound = model(store, weather: StubbornWeather(seconds: 3), timeout: .milliseconds(50))
+        let newRound = model(store, weather: StubbornWeather(seconds: 1), timeout: .milliseconds(50))
         newRound.load()
         newRound.toggle(p[0].id)
-        let started = ContinuousClock.now
-        let id = try #require(await newRound.teeOff())
-        #expect(ContinuousClock.now - started < .seconds(2))
-        #expect(try store.rounds.inProgress().first { $0.id == id }?.weather == nil)
+        let id = try #require(newRound.teeOff())
+        await newRound.weatherTask?.value
+        try await Task.sleep(for: .milliseconds(1200))
+        let round = try #require(try store.rounds.round(id: id))
+        #expect(round.weather == nil)
     }
 
-    /// The round is what Tee off said, even if the selection changes during the weather wait.
+    /// NR-CTA-04: weather that can't be saved is logged; the round stays and no alert shows.
+    @Test func weatherThatCantBeSaved() async throws {
+        let store = try Store()
+        let p = store.add(["Mark"])
+        let rounds = Rounds(store.rounds)
+        rounds.failsWeather = true
+        let newRound = model(store, rounds: rounds)
+        newRound.load()
+        newRound.toggle(p[0].id)
+        let id = try #require(newRound.teeOff())
+        await newRound.weatherTask?.value
+        #expect(rounds.weatherAttempts == 1 && newRound.saveError == nil)
+        let round = try #require(try store.rounds.round(id: id))
+        #expect(round.weather == nil)
+    }
+
+    /// The round is what Tee off said, even if the selection changes while the weather is on its way.
     @Test func teeOffUsesWhatWasTapped() async throws {
         let store = try Store()
         let p = store.add(["Mark", "Phil"])
@@ -359,8 +430,10 @@ struct NewRoundViewModelTests {
         newRound.load()
         newRound.toggle(p[0].id)
         newRound.toggle(p[1].id)
-        let id = try #require(await newRound.teeOff())
+        let id = try #require(newRound.teeOff())
+        await newRound.weatherTask?.value
         let round = try #require(try store.rounds.inProgress().first { $0.id == id })
+        #expect(round.weather?.condition == .cloudy) // the changes were tried
         #expect(round.holeCount == .nine && round.sharedTee == .white)
         #expect(round.sortedEntries.compactMap { $0.player?.firstName } == ["Mark", "Phil"])
     }
@@ -373,7 +446,7 @@ struct NewRoundViewModelTests {
         newRound.load()
         newRound.toggle(p[0].id)
         try store.players.delete(p[0])
-        #expect(await newRound.teeOff() == nil)
+        #expect(newRound.teeOff() == nil)
         #expect(try store.rounds.inProgress().isEmpty)
     }
 
@@ -398,9 +471,12 @@ struct NewRoundViewModelTests {
         let newRound = model(store, rounds: rounds)
         newRound.load()
         newRound.toggle(p[0].id)
-        #expect(await newRound.teeOff() == nil)
+        #expect(newRound.teeOff() == nil)
         #expect(newRound.saveError == "The round couldn't be started. Try again.")
         #expect(try store.rounds.inProgress().isEmpty)
+        #expect(newRound.weatherTask == nil) // no round, no WeatherKit call
+        rounds.failsCreate = false
+        #expect(newRound.teeOff() != nil) // Try again works
     }
 
     /// A selected player deleted before Tee off: nothing is saved and the alert shows.
@@ -411,7 +487,7 @@ struct NewRoundViewModelTests {
         newRound.load()
         p.forEach { newRound.toggle($0.id) }
         try store.players.delete(p[1])
-        #expect(await newRound.teeOff() == nil)
+        #expect(newRound.teeOff() == nil)
         #expect(newRound.saveError != nil)
     }
 
@@ -424,7 +500,7 @@ struct NewRoundViewModelTests {
         #expect(newRound.loadError == "The players couldn't be loaded.")
         #expect(newRound.tees.isEmpty && !newRound.canTeeOff)
         #expect(newRound.teeOffTitle == "Tee off · 9 holes · Stroke")
-        #expect(await newRound.teeOff() == nil)
+        #expect(newRound.teeOff() == nil)
     }
 
     /// NR-PLY-02: the caption reads the manager's index; no photo, no image.
@@ -553,7 +629,7 @@ struct NewRoundHandicapTests {
         #expect(section.showsAllowance && section.showsPlayers && section.sides.isEmpty && section.noIndexCaption == nil)
         #expect(section.rows.map(\.strokes) == [6, 4, 0, 8])
         #expect(section.rows.map(\.zeroed) == (format == .stroke ? [nil, nil, nil, nil] : [6, 4, 0, 8]))
-        let id = try #require(await f.model.teeOff())
+        let id = try #require(f.model.teeOff())
         let round = try #require(try f.store.rounds.round(id: id))
         #expect(round.usesHandicaps && round.allowancePercent == 85)
         #expect(round.sortedEntries.map(\.handicapStrokes) == section.rows.map(\.handicapStrokes))
@@ -579,7 +655,7 @@ struct NewRoundHandicapTests {
             f.model.allowance = 0
             #expect(f.model.handicapSection == section) // the remembered allowance never scales scramble shares
         } else { #expect(section.showsAllowance && section.sides.isEmpty) }
-        let id = try #require(await f.model.teeOff())
+        let id = try #require(f.model.teeOff())
         let round = try #require(try f.store.rounds.round(id: id))
         #expect(round.sortedTeams.map(\.handicapStrokes) == section.sides.map(\.team.handicapStrokes))
     }
@@ -625,14 +701,13 @@ struct NewRoundHandicapTests {
         f.model.usesHandicaps = false
         #expect(f.model.handicapSection?.mode == .off && f.model.handicapSection?.rows.isEmpty == true)
         #expect(f.model.handicapSection?.showsAllowance == false && f.model.indexText(for: f.players[0].id) == "—")
-        let id = try #require(await f.model.teeOff())
+        f.model.usesHandicaps = true // off and on again keeps the pending override (NR-HC-01)
+        #expect(f.model.overrides[f.players[0].id] == .index(8.4))
+        f.model.usesHandicaps = false
+        let id = try #require(f.model.teeOff())
         let round = try #require(try f.store.rounds.round(id: id))
         #expect(!round.usesHandicaps && round.sortedEntries.allSatisfy { $0.handicapStrokes == nil && !$0.indexOverridden && !$0.strokesOverridden })
         #expect(round.sortedEntries[0].handicapIndexUsed == nil && f.players[0].handicapIndex == nil)
-        f.model.usesHandicaps = true
-        #expect(f.model.overrides[f.players[0].id] == .index(8.4))
-        f.model.resetOverrides()
-        #expect(f.model.overrides[f.players[0].id] == nil)
     }
 
     @Test func allowanceDetentAndRememberedChoices() async throws {
@@ -659,7 +734,7 @@ struct NewRoundHandicapTests {
         m.allowance = -1
         #expect(m.allowance == 0)
         m.allowance = 90
-        #expect(await m.teeOff() != nil)
+        #expect(m.teeOff() != nil)
         #expect(settings.lastUsesHandicaps && settings.lastAllowance == 90)
         let next = NewRoundViewModel(players: store.players, rounds: store.rounds, courses: BundleCourseProvider(), settings: settings,
                                     weather: MockWeatherService(behavior: .failure), handicaps: manager)
@@ -678,14 +753,24 @@ extension NewRoundHandicapTests {
         #expect(f.model.setOverride(.strokes(10), for: f.players[0].id))
         #expect(f.model.setOverride(.index(8.4), for: f.players[1].id))
         let section = try #require(f.model.handicapSection)
-        let id = try #require(await f.model.teeOff())
+        let id = try #require(f.model.teeOff())
         let round = try #require(try f.store.rounds.round(id: id))
         #expect(round.sortedEntries[0].strokesOverridden && round.sortedEntries[1].indexOverridden)
         #expect(round.sortedEntries[1].handicapIndexUsed == 8.4 && f.players[1].handicapIndex == 6.1)
         #expect(round.sortedEntries.map(\.handicapStrokes) == section.rows.map(\.handicapStrokes))
         #expect(round.sortedTeams.map(\.handicapStrokes) == section.sides.map(\.team.handicapStrokes))
+    }
+
+    /// NR-HC-09, NR-OV-02: removing a player drops only their override; Reset clears the rest.
+    @Test func removalAndResetClearOverrides() async throws {
+        let f = try await HandicapSetupFixture(format: .stroke, team: .bestBall)
+        #expect(f.model.setOverride(.strokes(10), for: f.players[0].id))
+        #expect(f.model.setOverride(.index(8.4), for: f.players[1].id))
         f.model.toggle(f.players[0].id)
         #expect(f.model.overrides[f.players[0].id] == nil)
+        #expect(f.model.overrides[f.players[1].id] == .index(8.4))
+        f.model.resetOverrides()
+        #expect(f.model.overrides[f.players[1].id] == nil)
     }
 
     @Test func saveFreezesChoicesAndBlocksOverrideEditsDuringWeather() async throws {
@@ -706,8 +791,10 @@ extension NewRoundHandicapTests {
         m.usesHandicaps = true
         m.allowance = 90
         #expect(m.setOverride(.strokes(5), for: player.id))
-        let id = try #require(await m.teeOff())
+        let id = try #require(m.teeOff())
+        await m.weatherTask?.value
         let round = try #require(try store.rounds.round(id: id))
+        #expect(round.weather?.condition == .cloudy) // the edits were tried
         #expect(round.usesHandicaps && round.allowancePercent == 90 && round.sortedEntries[0].handicapStrokes == 5)
         #expect(settings.lastUsesHandicaps && settings.lastAllowance == 90)
         #expect(m.overrides[player.id] == .strokes(5))
@@ -726,7 +813,7 @@ extension NewRoundHandicapTests {
         m.toggle(player.id)
         m.usesHandicaps = true
         m.allowance = 90
-        #expect(await m.teeOff() == nil)
+        #expect(m.teeOff() == nil)
         #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
     }
 }
@@ -920,7 +1007,7 @@ struct OverrideStrokesTests {
         let sheet = OverrideStrokesViewModel(setup: f.model)
         sheet.increment(f.players[0].id)
         let expected = f.model.handicapSection?.rows.map(\.handicapStrokes)
-        let id = try #require(await f.model.teeOff())
+        let id = try #require(f.model.teeOff())
         let round = try #require(try f.store.rounds.round(id: id))
         #expect(round.sortedEntries.map(\.strokesOverridden) == [true, false])
         #expect(round.sortedEntries.map(\.handicapStrokes) == expected)

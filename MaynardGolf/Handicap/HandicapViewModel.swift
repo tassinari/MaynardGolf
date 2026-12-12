@@ -66,6 +66,9 @@ final class HandicapViewModel {
         self.handicaps = handicaps
         self.locale = locale
         self.calendar = calendar
+        // Read the player now, not in the view's task: the task's first pass lands after the push has started, so
+        // the avatar and name popped in and pushed the list down mid-animation (#437, HS-HDR-01).
+        load()
     }
 
     convenience init(playerID: UUID, dependencies: AppDependencies) {

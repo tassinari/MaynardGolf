@@ -45,7 +45,8 @@ for automatic reuse by `release`.
 1. **Self-tests** of these scripts (`python3 -m unittest`). They include `tools/make-gpx.py`'s, and fail when
    the GPX files in `Simulation/` no longer match the course data (`python3 tools/make-gpx.py` rewrites them),
    and `tools/make-course-directory.py`'s, which fail when the bundled course list isn't the OpenGolf release the
-   tool is pinned to (20-course-search CS-DIR-03; see Release below).
+   tool is pinned to (20-course-search CS-DIR-03; see Release below). `test_entitlements.py` fails when the app loses
+   its WeatherKit entitlement, which no other test can notice.
 2. **Unit and UI tests** in one `xcodebuild test` run on iPhone 18 Pro, with coverage on, plus the
    UI tests on each `--devices` device if given. Logs and result bundles go to `build/tests/test.log` /
    `build/tests/test.xcresult` (and `build/tests/test-<device>.*`). Tests come from the shared

@@ -209,6 +209,10 @@ This is the required architecture for all v2 code.
   screens read; on `AppDependencies.handicaps`, started by `AppNavigation`, #126). The Handicap screen
   (`HandicapView`, pure `HandicapExplanation`), Add score and Add course (`OutsideScoreForms`, with `OutsideCourseHandoff` carrying a saved or picked course back to Add score, which opens with nothing selected, #300) are here too
   (19-handicap-screen, #253), pushed from the Player card's profile card or Handicap History card.
+  `HandicapViewModel` reads its player in `init`, unlike the other screens, which wait for `observe()`: the read in
+  the view's task landed after the push started and the header jumped (#437). SwiftUI rebuilds and drops spare
+  copies of a screen's view model, so a read in `init` must be one cheap fetch by id (`PlayerRepository.player(id:)`);
+  don't copy this to a screen that reads lists or rounds.
 - **Match foundation (#317):** `MaynardGolf/Match/` (#322) holds pure `MatchScoring` and
   localized `MatchFormatter` (100 %, `match logic`). Their contract is `docs/requirements/21-match-play.md`:
   derive hole results, reference-side margins and close-out from frozen setup and score snapshots, never stored results.
@@ -480,8 +484,9 @@ Decisions that look like gaps but aren't. Don't "fix" them.
   calculated index (#268). *Why: a typed index that always won hid every new score.* 9-hole rounds use an
   expected score for the unplayed nine (18-handicap, #125).
 - **Weather attribution appears only in Settings › About** (SET-AB-09).
-- **Keep the WeatherKit entitlement** (`com.apple.developer.weatherkit` in `MaynardGolf.entitlements`). Nothing in
-  tests notices it's gone: tests mock weather, and live calls fail silently into rounds saved without weather.
+- **Keep the WeatherKit entitlement** (`com.apple.developer.weatherkit` in `MaynardGolf.entitlements`). Tests
+  mock weather, and live calls fail silently into rounds saved without weather, so only
+  `scripts/tests/test_entitlements.py` (`build.sh selftest`, which CI runs on every PR) notices when it's gone.
   *Why: it was dropped as "unused" on 2026-11-15 and every TestFlight build after that had no weather.*
 - **Permissions** are asked only when the user taps the feature that needs them, with
   localized usage descriptions (X-17, #124).

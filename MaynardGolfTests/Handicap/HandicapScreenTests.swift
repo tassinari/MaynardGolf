@@ -154,6 +154,28 @@ struct HandicapScreenTests {
         #expect(model.profile?.fullName == "Mark Tassinari")
     }
 
+    /// HS-DT-01: opening reads the player once; a store change reads again, and so does coming back from Add score,
+    /// which catches what changed while the screen was covered.
+    @Test func openingReadsThePlayerOnce() async throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let players = FlakyCardPlayers(dependencies.players)
+        let model = HandicapViewModel(playerID: mark.id, players: players, outsideScores: dependencies.outsideScores,
+                                      handicaps: dependencies.handicaps)
+        players.stream = AsyncStream { $0.finish() }
+        await model.observe()
+        #expect(players.playerReads == 1)
+
+        try dependencies.players.update(mark) { try $0.rename(first: "Marco", last: "Tassinari") }
+        players.stream = AsyncStream { $0.finish() }
+        await model.observe()
+        #expect(players.playerReads == 2 && model.profile?.fullName == "Marco Tassinari")
+
+        players.stream = AsyncStream { $0.yield(ModelChanges()); $0.finish() }
+        await model.observe()
+        #expect(players.playerReads == 4) // back on screen, then the change
+    }
+
     @Test func aMissingPlayerCloses() {
         let dependencies = AppDependencies.preview(.outsideScores)
         let model = HandicapViewModel(playerID: UUID(), dependencies: dependencies)

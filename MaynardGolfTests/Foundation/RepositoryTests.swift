@@ -37,6 +37,18 @@ struct RepositoryTests {
         #expect(try players.allPlayers().map(\.firstName) == ["Mark"])
     }
 
+    /// One player by id; with duplicate ids (two devices, before the merge) always the oldest.
+    @Test func playerByID() throws {
+        let mark = try players.create(firstName: "Mark", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        try players.create(firstName: "Phil", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        let copy = ModelFixtures.player("Aaron", in: context, createdAt: mark.createdAt.addingTimeInterval(-60))
+        #expect(try players.player(id: mark.id)?.firstName == "Mark")
+        copy.id = mark.id
+        try context.save()
+        #expect(try players.player(id: mark.id)?.firstName == "Aaron")
+        #expect(try players.player(id: UUID()) == nil)
+    }
+
     @Test func allPlayersAreAlphabeticalIgnoringCaseAndAccents() throws {
         for name in ["zoe", "Émile", "adam", "Bob"] {
             try players.create(firstName: name, lastName: "", color: .lake, photoData: nil, startingIndex: nil)

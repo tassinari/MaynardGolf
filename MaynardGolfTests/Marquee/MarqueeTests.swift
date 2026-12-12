@@ -161,6 +161,7 @@ private final class MarqueeTestPlayers: PlayerRepository {
     struct Failure: Error {}
     init(base: PlayerRepository) { self.base = base }
     func allPlayers() throws -> [Player] { if fails { throw Failure() }; return try base.allPlayers() }
+    func player(id: UUID) throws -> Player? { try allPlayers().first { $0.id == id } }
     func recentPlayers(limit: Int?) throws -> [Player] { try base.recentPlayers(limit: limit) }
     func search(_ text: String) throws -> [Player] { try base.search(text) }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player {

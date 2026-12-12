@@ -190,6 +190,7 @@ private final class FailingRepositories: PlayerRepository, RoundRepository {
     }
 
     func allPlayers() throws -> [Player] { if failReads { throw Failure() }; return try players.allPlayers() }
+    func player(id: UUID) throws -> Player? { try allPlayers().first { $0.id == id } }
     func recentPlayers(limit: Int?) throws -> [Player] { try players.recentPlayers(limit: limit) }
     func search(_ text: String) throws -> [Player] { try players.search(text) }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player {

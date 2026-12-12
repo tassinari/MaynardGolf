@@ -14,6 +14,7 @@ import Testing
 private final class FailingRepositories: PlayerRepository, RoundRepository {
     struct Failure: Error {}
     func allPlayers() throws -> [Player] { throw Failure() }
+    func player(id: UUID) throws -> Player? { try allPlayers().first { $0.id == id } }
     func recentPlayers(limit: Int?) throws -> [Player] { throw Failure() }
     func search(_ text: String) throws -> [Player] { throw Failure() }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player { throw Failure() }

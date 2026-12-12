@@ -162,15 +162,24 @@ final class PlayerCardStoreSource: HandicapDataSource {
     }
 }
 
-/// A player repository whose reads fail on demand.
+/// A player repository whose reads fail on demand and are counted.
 @MainActor
 final class FlakyCardPlayers: PlayerRepository {
     let base: PlayerRepository
     var fail = false
+    /// Reads of one player by id.
+    private(set) var playerReads = 0
+    /// Replaces the store's change stream, so a test decides what changes and when it ends.
+    var stream: AsyncStream<ModelChanges>?
     struct Failure: Error {}
 
     init(_ base: PlayerRepository) { self.base = base }
     func allPlayers() throws -> [Player] { if fail { throw Failure() }; return try base.allPlayers() }
+    func player(id: UUID) throws -> Player? {
+        playerReads += 1
+        if fail { throw Failure() }
+        return try base.player(id: id)
+    }
     func recentPlayers(limit: Int?) throws -> [Player] { try base.recentPlayers(limit: limit) }
     func search(_ text: String) throws -> [Player] { try base.search(text) }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player {
@@ -180,7 +189,7 @@ final class FlakyCardPlayers: PlayerRepository {
     func delete(_ player: Player) throws { try base.delete(player) }
     func setMarquee(_ id: UUID?) throws { try base.setMarquee(id) }
     func normalizeMarquee() throws { try base.normalizeMarquee() }
-    func changes() -> AsyncStream<ModelChanges> { base.changes() }
+    func changes() -> AsyncStream<ModelChanges> { stream ?? base.changes() }
 }
 
 @MainActor

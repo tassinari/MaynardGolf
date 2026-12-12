@@ -50,6 +50,8 @@ final class HandicapViewModel {
     /// The outside score waiting for the delete confirmation (HS-LS-06).
     var pendingDelete: UUID?
 
+    /// True once `observe()` has run, so only its first pass skips the read.
+    @ObservationIgnored private var hasObserved = false
     @ObservationIgnored private let players: PlayerRepository
     @ObservationIgnored private let outsideScores: OutsideScoreRepository
     @ObservationIgnored private let handicaps: HandicapManager
@@ -68,6 +70,7 @@ final class HandicapViewModel {
         self.calendar = calendar
         // Read the player now, not in the view's task: the task's first pass lands after the push has started, so
         // the avatar and name popped in and pushed the list down mid-animation (#437, HS-HDR-01).
+        // SwiftUI may build spare copies of this model and drop them, so this must stay a single, cheap fetch by id.
         load()
     }
 
@@ -136,7 +139,7 @@ final class HandicapViewModel {
     /// Reads the player. A failure keeps what's shown and sets `errorText`.
     func load() {
         do {
-            guard let player = try players.allPlayers().first(where: { $0.id == playerID }) else {
+            guard let player = try players.player(id: playerID) else {
                 isMissing = true
                 return
             }
@@ -148,9 +151,11 @@ final class HandicapViewModel {
         }
     }
 
-    /// Loads, then again on every store change.
+    /// Loads on every store change. The first pass doesn't load, since `init` just did; a later one does, because
+    /// SwiftUI stops this task while Add score covers the screen and changes made meanwhile would be missed.
     func observe() async {
-        load()
+        if hasObserved { load() }
+        hasObserved = true
         for await _ in players.changes() { load() }
     }
 
@@ -165,7 +170,7 @@ final class HandicapViewModel {
         guard let id = pendingDelete else { return }
         pendingDelete = nil
         do {
-            guard let player = try players.allPlayers().first(where: { $0.id == playerID }),
+            guard let player = try players.player(id: playerID),
                   let score = try outsideScores.scores(for: player).first(where: { $0.id == id }) else {
                 // Not found (on a duplicate player copy not yet merged, or gone): say so rather than doing nothing.
                 log.error("Couldn't find the outside score to delete")

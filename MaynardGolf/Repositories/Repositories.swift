@@ -12,6 +12,9 @@ import SwiftData
 protocol PlayerRepository: AnyObject {
     /// Everyone, A–Z by first then last name (case- and diacritic-insensitive).
     func allPlayers() throws -> [Player]
+    /// The player with this id, or nil, without reading anyone else. Ids aren't unique-constrained (DM-PL-01): with
+    /// a duplicate, the oldest wins, the same one every time.
+    func player(id: UUID) throws -> Player?
     /// Players by the start of their most recent round, newest first; players who never played come
     /// last, newest first.
     func recentPlayers(limit: Int?) throws -> [Player]
@@ -118,6 +121,12 @@ final class SwiftDataPlayerRepository: PlayerRepository {
 
     func allPlayers() throws -> [Player] {
         try context.fetch(FetchDescriptor<Player>()).sorted(by: Self.alphabetical)
+    }
+
+    func player(id: UUID) throws -> Player? {
+        var descriptor = FetchDescriptor<Player>(predicate: #Predicate { $0.id == id }, sortBy: [SortDescriptor(\.createdAt)])
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
     }
 
     func recentPlayers(limit: Int?) throws -> [Player] {

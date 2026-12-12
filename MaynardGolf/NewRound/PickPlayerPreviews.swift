@@ -7,6 +7,7 @@ private final class PreviewPickerPlayers: PlayerRepository {
     private let base: PlayerRepository
     init(_ base: PlayerRepository) { self.base = base }
     func allPlayers() throws -> [Player] { try base.allPlayers() }
+    func player(id: UUID) throws -> Player? { try allPlayers().first { $0.id == id } }
     func recentPlayers(limit: Int?) throws -> [Player] { throw PreviewFailure() }
     func search(_ text: String) throws -> [Player] { try base.search(text) }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player {

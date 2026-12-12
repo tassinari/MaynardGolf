@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// The weather captured at tee off, stored on `Round` as a Codable value (DM-VT-01).
+/// The weather captured at tee off (DM-VT-01). `Round` stores its fields one by one, never the struct (DM-SC-10).
 ///
 /// Explicit `CodingKeys` keep the stored format independent of the Swift property names, and
 /// unknown future keys are ignored when decoding. Temperatures are °F (there's no unit setting).

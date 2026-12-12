@@ -315,6 +315,9 @@ This is the required architecture for all v2 code.
   the container), and `rollback()` leaves models in memory showing discarded values until the
   next fetch (use `ModelContext.discardChanges()`). Rolling back a delete that relied on a
   cascade rule crashes SwiftData, so `ModelDeletion` deletes child records explicitly.
+- **Never store a struct on a `@Model`** (DM-SC-10): store its fields and compute the value, as `Round.weather` does.
+  *Why: before iOS 27.2 SwiftData traps reading a change to one from history; adding weather after tee off crashed on
+  iOS 27.0.1, and every launch after. The default simulator (27.2) doesn't show it: check model changes on 27.0 too.*
 - Temporary placeholders (`DestinationPlaceholderView`, `SheetPlaceholderView` in
   `App/PlaceholderViews.swift`) stand in for screens until their stories replace them. Home is real
   (`MaynardGolf/Home/`, #23); UI tests reach screens Home doesn't link to with `-uiTestRoute`.

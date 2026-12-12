@@ -122,6 +122,17 @@ struct PersistenceTests {
         }
     }
 
+    /// DM-SC-10: no model stores a struct. Before iOS 27.2 SwiftData traps reading a change to one from history, so
+    /// this checks the schema: the tests run on a newer iOS, where the crash itself can't be seen.
+    @Test func noModelStoresAStruct() {
+        for entity in Schema(versionedSchema: MaynardSchemaV1.self).entities {
+            for attribute in entity.attributes {
+                #expect(!(attribute is Schema.CompositeAttribute),
+                        "\(entity.name).\(attribute.name) is a stored struct; store its fields instead")
+            }
+        }
+    }
+
     @Test func photosUseExternalStorage() throws {
         let schema = Schema(versionedSchema: MaynardSchemaV1.self)
         let player = try #require(schema.entities.first { $0.name == "Player" })

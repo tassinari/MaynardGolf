@@ -53,11 +53,9 @@ struct NewRoundView: View {
     }
 
     private func teeOff() {
-        Task {
-            guard let round = await model.teeOff() else { return }
-            router.dismissSheet()
-            router.push(.holePlay(round))
-        }
+        guard let round = model.teeOff() else { return }
+        router.dismissSheet()
+        router.push(.holePlay(round))
     }
 }
 

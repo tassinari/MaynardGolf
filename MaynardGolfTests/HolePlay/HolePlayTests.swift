@@ -94,6 +94,7 @@ private final class Rounds: RoundRepository {
         if failsSave { throw Failure() }
         try base.saveScore(strokes, hole: hole, for: team)
     }
+    func addWeather(_ weather: WeatherSnapshot, toRound id: UUID) throws { try base.addWeather(weather, toRound: id) }
     func setCurrentHole(_ hole: Int, for round: Round) throws {
         if failsHole { throw Failure() }
         try base.setCurrentHole(hole, for: round)

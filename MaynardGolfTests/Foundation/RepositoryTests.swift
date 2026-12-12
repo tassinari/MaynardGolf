@@ -123,6 +123,27 @@ struct RepositoryTests {
         #expect(throws: ScoreError.strokesOutOfRange(0)) { try rounds.saveScore(0, hole: 1, for: entry) }
     }
 
+    /// NR-CTA-04: weather arriving after tee off is saved once; it never replaces weather, or touches a round that's
+    /// in Trash or gone, and a failed save leaves none.
+    @Test func weatherIsAddedAfterTeeOff() throws {
+        let mark = try players.create(firstName: "Mark", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        let round = try rounds.create(players: [mark], holeCount: .nine, tee: .white, weather: nil)
+        let failing = SwiftDataRoundRepository(context: context, tracker: tracker, clock: clock, failSaves: true)
+        #expect(throws: PersistenceError.self) { try failing.addWeather(ModelFixtures.weather(.rain), toRound: round.id) }
+        #expect(round.weather == nil && !context.hasChanges)
+        try rounds.addWeather(ModelFixtures.weather(.sunny), toRound: round.id)
+        let saved = try ModelContext(context.container).fetch(FetchDescriptor<Round>())
+        #expect(saved.map(\.weather) == [ModelFixtures.weather(.sunny)])
+        try rounds.addWeather(ModelFixtures.weather(.rain), toRound: round.id)
+        #expect(round.weather == ModelFixtures.weather(.sunny))
+
+        let deleted = try rounds.create(players: [mark], holeCount: .nine, tee: .white, weather: nil)
+        try rounds.delete(deleted)
+        try rounds.addWeather(ModelFixtures.weather(.sunny), toRound: deleted.id)
+        try rounds.addWeather(ModelFixtures.weather(.sunny), toRound: UUID())
+        #expect(deleted.weather == nil && deleted.isTrashed)
+    }
+
     @Test func currentHoleIsValidated() throws {
         let mark = try players.create(firstName: "Mark", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
         let round = try rounds.create(players: [mark], holeCount: .nine, tee: .white, weather: nil)

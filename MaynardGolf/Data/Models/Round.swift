@@ -44,7 +44,7 @@ extension MaynardSchemaV1 {
         var isTrashed: Bool { deletedAt != nil }
         /// The hole to resume on, 1 … `holeCount` (DM-RD-07).
         var currentHole: Int = 1
-        /// Captured at tee off; nil if WeatherKit failed (DM-RD-08).
+        /// Requested at tee off and added when it arrives; nil until then or if WeatherKit failed (DM-RD-08).
         var weather: WeatherSnapshot?
         /// The players’ cards, 1–4 while active. Only permanent deletion purges them (DM-RD-09, #224).
         @Relationship(deleteRule: .cascade, inverse: \RoundEntry.round)

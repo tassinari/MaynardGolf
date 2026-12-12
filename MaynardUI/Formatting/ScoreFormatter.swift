@@ -91,7 +91,8 @@ public enum ScoreFormatter {
     // MARK: Marks
 
     /// How a score is marked on a scorecard (DS-GF-01). The colors are semantic tokens, so Dark mode
-    /// gets Red 300 circles, Blue 300 outlines and Blue 500 fills without a separate table.
+    /// gets Red 400 circles and Blue 400 outlines without a separate table; the Double+ fill is Blue 400 in
+    /// both appearances (#283).
     public enum MarkStyle: CaseIterable, Sendable {
         case doubleCircle, circle, plain, square, filledSquare, empty
 

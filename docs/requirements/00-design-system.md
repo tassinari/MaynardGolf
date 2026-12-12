@@ -114,9 +114,9 @@ A true-black page with Apple's dark grays stepping up for surfaces. Fills keep t
 
 | Value | Hex | Usage |
 |-------|-----|-------|
-| Page | `#000000` | Background, table stripes, `PlayerScoreChip` capsules, the swatch ring |
-| Dark 1 (Card) | `#1C1C1E` | Cards, grouped lists, fields; a 1 pt white @ 6 % outline instead of a shadow |
-| Dark 2 (Raised) | `#2C2C2E` | Neutral pills, segmented track, tiles, table headers, avatar placeholder |
+| Page | `#000000` | Background |
+| Dark 1 (Card) | `#1C1C1E` | Cards, grouped lists, fields, the swatch ring; a 1 pt white @ 6 % outline instead of a shadow |
+| Dark 2 (Raised) | `#2C2C2E` | Neutral pills, segmented track, tiles, table headers and stripes, `PlayerScoreChip` capsules, avatar placeholder |
 | Dark 3 / Dark 4 | `#38383A` / `#3A3A3C` | Dividers and card borders / toggle off track |
 | Dark 5 | `#48484A` | Scorecard header border, empty check ring |
 | Dark 6 | `#636366` | Selected segment, tertiary text, chevrons, empty score "·" |
@@ -129,7 +129,7 @@ A true-black page with Apple's dark grays stepping up for surfaces. Fills keep t
 | Red 400 | `#FF6961` | Birdie and eagle circles |
 | Orange 900 | `#4D2D00` | OUT / IN / TOT rows (text `textPrimary`) |
 
-*Not taken from the dark boards, because they look like leftovers of converting the light boards: player avatars with dark initials (`#1C1C1E`, `#3A3A3C`) on bright colors, the Add player swatches in brighter player colors while avatars elsewhere keep theirs, a black white-tee dot on New round, the portrait Scorecard and Local rules boards still drawn light, and unchanged glass and photos on the hole screens. The app keeps the player and tee colors in both appearances, draws every scorecard in the dark palette, and keeps Dark's photo dimming and deeper glass (DS-MT-05).*
+*Not taken from the dark boards, because they look like leftovers of converting the light boards: player avatars with dark initials (`#1C1C1E`, `#3A3A3C`) on bright colors, the Add player swatches in brighter player colors while avatars elsewhere keep theirs, a black white-tee dot on New round, the portrait Scorecard and Local rules boards still drawn light, black (`#000000`) table stripes, score chips and swatch rings where Light used Gray 50 or White on a card (#438), and unchanged glass and photos on the hole screens. The app keeps the player and tee colors in both appearances, draws every scorecard in the dark palette, and keeps Dark's photo dimming and deeper glass (DS-MT-05).*
 
 ### 3.7 Semantic tokens (light → dark)
 
@@ -157,7 +157,7 @@ Every component **must** use these tokens.
 | `barTint` (DS-NV-01) | `#F5F5F7` @ 78 % | `#000000` @ 72 % |
 | `emphasis` (blue text, values, chart lines, selection outlines) | `#0071E3` | `#5AA9F5` |
 | `cardShadow` (DS-SH-04) | Black @ 4 % | clear |
-| `tableStripe` | Gray 50 | `#000000` |
+| `tableStripe` (alternating rows, table header bands in cards) | Gray 50 | Dark 2 `#2C2C2E` |
 | `tableHeaderBorder` (a scorecard header's bottom border, dashed empty boxes and the portrait column lines, SC-PT-04) | Gray 300 `#C7C7CC` | `#48484A` |
 | `currentHoleHighlight` | Blue 100 | `#0B2A4A` |
 | `countingHighlight` (HS-RD-03) | Blue 50 `#F0F7FF` | `#0B2038` |
@@ -175,14 +175,15 @@ Every component **must** use these tokens.
 | `avatarPlaceholder` | Gray 100 | `#2C2C2E` |
 | `onGlassFill` (icon buttons on glass, DS-BT-09) | White @ 18 % | `#FFFFFF` @ 18 % |
 | `scrimStroke` (Scrim button stroke, DS-BT-02) | White @ 28 % | `#FFFFFF` @ 28 % |
-| `chipFill` (`PlayerScoreChip`, DS-CH-08) | Gray 50 | `#000000` |
+| `chipFill` (`PlayerScoreChip`, DS-CH-08) | Gray 50 | Dark 2 `#2C2C2E` |
+| `inverseFill` / `onInverseFill` (New round's VS pill, NR-FMT-01, #438) | Ink `#1D1D1F` / White | `#F5F5F7` / Ink `#1D1D1F` |
 | `photoDimming` (multiplied into aerial photos, DS-MT-05) | White | `#B8B8B8` |
 | `glassTint` / `glassTintStrong` (DS-MT-06) | Ink @ 40 % / 48 % | Black @ 62 % / 74 % |
 | `scrim` / `scrimOpaque` (DS-MT-02, 04) | Ink @ 82 % / Ink | the same |
 | `compactTitle` (HOME-HDR-05) | Black | `#F5F5F7` |
 | `onAccent` (text on filled accents) | White | `#FFFFFF` |
 | `controlShadow` (selected segment) | Black @ 14 % | `#000000` @ 14 % |
-| `swatchRing` (selected swatch gap) | White | `#000000` |
+| `swatchRing` (selected swatch gap: the card color) | White | Dark 1 `#1C1C1E` |
 | `statusFill` / `onStatus` (DS-CH-04) | Orange 500 / Ink | the same |
 | `hazardChipFill` / `onHazardChip` (DS-CH-02) | Orange 300 / Ink | the same |
 | `warningBadge` / `onWarningBadge` (DS-BT-07) | Caution 400 / Ink | the same |

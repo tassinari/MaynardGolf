@@ -54,6 +54,8 @@ struct ColorAccessorTests {
         (Color.ds.photoDimming, .photoDimming),
         (Color.ds.onGlassFill, .onGlassFill),
         (Color.ds.chipFill, .chipFill),
+        (Color.ds.inverseFill, .inverseFill),
+        (Color.ds.onInverseFill, .onInverseFill),
         (Color.ds.scrimStroke, .scrimStroke),
         (Color.ds.glassTint, .glassTint),
         (Color.ds.glassTintStrong, .glassTintStrong),

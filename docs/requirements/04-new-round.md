@@ -30,7 +30,7 @@ Maynard GC is a **9-hole course**. An 18-hole round plays the 9 holes twice. The
 ## 4. Format, sides and per-player tees
 | ID | Requirement |
 |----|-------------|
-| NR-FMT-01 | Setup is the first section: one card with Format, Holes and (in Match) Team format rows, separated by dividers. Each row has a leading label and compact right-aligned segmented control. Format is Stroke / Match. Stroke has four positions; Match groups the positions by side A then B around VS. |
+| NR-FMT-01 | Setup is the first section: one card with Format, Holes and (in Match) Team format rows, separated by dividers. Each row has a leading label and compact right-aligned segmented control. Format is Stroke / Match. Stroke has four positions; Match groups the positions by side A then B around VS: an `inverseFill` capsule with `onInverseFill` text between two dividers. |
 | NR-FMT-02 | Default is the last successfully started format (`SettingsStore.lastFormat`), first time Stroke. Unsaved/cancelled changes are not remembered. |
 | NR-FMT-03 | Stroke → Match splits selected players in card order: one on A; two 1v1; three first two vs third; four 2v2. Match → Stroke preserves A then B and every player's tee. |
 | NR-TM-01 | Each match side has 1–3 players at tee off. Adding can build an incomplete setup; cross-side drags that empty a side or create a side of four are refused without mutation. Within-side drags reorder. A native UITableView owns insertion positions and row movement, including first-to-last moves and moves between team sections. Add player rows cannot be dragged. Invalid destinations are refused before committing the move. |

@@ -52,8 +52,13 @@ struct RoundSummary: Equatable, Sendable, Identifiable {
     }
 
     /// Consecutive holes completed by every score owner; resume still uses the first incomplete hole (#395).
+    /// Before any hole is complete it names the hole being played ("On 1") rather than "Through 0" (#435).
     var throughProgress: String? {
-        currentHole.map { String(localized: "Through \(max(0, $0 - 1))", comment: "In-progress card: holes completed by every score owner, e.g. Through 7.") }
+        currentHole.map { hole in
+            hole > 1
+                ? String(localized: "Through \(hole - 1)", comment: "In-progress card: holes completed by every score owner, e.g. Through 7.")
+                : String(localized: "On \(hole)", comment: "In-progress card: no hole is complete yet, so it names the hole being played, e.g. On 1.")
+        }
     }
 
     /// What VoiceOver reads for a round row (HOME-RR-05): "November 8, Maynard Golf Club, 18 holes, Blue

@@ -202,6 +202,7 @@ private final class SlowLoader: PhotoLoading {
 private final class FailingPlayerList: PlayerRepository, RoundRepository {
     struct Failure: Error {}
     func allPlayers() throws -> [Player] { [] }
+    func player(id: UUID) throws -> Player? { try allPlayers().first { $0.id == id } }
     func recentPlayers(limit: Int?) throws -> [Player] { [] }
     func search(_ text: String) throws -> [Player] { [] }
     func create(firstName: String, lastName: String, color: PlayerColor, photoData: Data?, startingIndex: Double?) throws -> Player { throw Failure() }

@@ -129,6 +129,7 @@ private final class OneChangePlayers: PlayerRepository {
     struct Failure: Error {}
     init(_ base: PlayerRepository) { self.base = base }
     func allPlayers() throws -> [Player] { try base.allPlayers() }
+    func player(id: UUID) throws -> Player? { try allPlayers().first { $0.id == id } }
     func recentPlayers(limit: Int?) throws -> [Player] {
         reads += 1
         if fails { throw Failure() }

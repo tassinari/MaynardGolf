@@ -21,7 +21,7 @@ A player's handicap with the rounds behind it, and a way to add scores shot at o
 | HS-LS-05 | Tapping a Maynard row pushes Round detail. Outside rows don't open anything. |
 | HS-LS-06 | An outside row has a trailing swipe **Delete score** (`handicap.delete.{id}`, not the destructive role, which would remove the row before the answer). It asks "Delete this score?" with "It won't count toward the handicap any more. This can't be undone." and **Delete score** (`handicap.confirmDelete`); confirming deletes it permanently (DM-OS-09) and the index follows by observation. Maynard rows have no swipe; rounds are deleted in All rounds. A failed delete, or one that finds no score (already deleted on another device, or on a duplicate player copy), shows "The score couldn't be deleted." |
 | HS-LS-07 | No rounds and no outside scores: "No scores yet", "Finish a round or add a score from another course." (`handicap.empty`). |
-| HS-DT-01 | `HandicapViewModel` (injected `PlayerRepository`, `OutsideScoreRepository`, `HandicapManager`, locale and calendar) reads the player again on every store change; a player who's gone closes the screen (`Router.close(.handicap(id))`). |
+| HS-DT-01 | `HandicapViewModel` (injected `PlayerRepository`, `OutsideScoreRepository`, `HandicapManager`, locale and calendar) reads its one player by id when it's made (HS-HDR-01), again on every store change, and when the screen comes back from Add score; a player who's gone closes the screen (`Router.close(.handicap(id))`). |
 
 ## 3. Add score
 | ID | Requirement |

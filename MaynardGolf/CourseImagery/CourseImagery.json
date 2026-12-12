@@ -20,8 +20,8 @@
       "camera": {
         "hole": 1,
         "mapCenter": [
-          2587.62,
-          4041.17
+          2785.65,
+          4034.3
         ],
         "rotationDegrees": -1.987,
         "mapPixelsPerHolePixel": 1.47782
@@ -31,8 +31,8 @@
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          970.3026,
-          1068.8843
+          1168.3326,
+          1062.0143
         ],
         "rotationDegrees": -1.987,
         "mapPixelsPerPixel": 2.11058254
@@ -64,32 +64,32 @@
       "camera": {
         "hole": 3,
         "mapCenter": [
-          5495.53,
-          4554.96
+          4960.14,
+          4026.44
         ],
-        "rotationDegrees": -69.398,
-        "mapPixelsPerHolePixel": 0.86816
+        "rotationDegrees": -103.706,
+        "mapPixelsPerHolePixel": 0.72
       },
       "image": {
         "file": "hole3.heic",
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          3518.431,
-          4761.4725
+          3702.2601,
+          5092.1075
         ],
-        "rotationDegrees": -69.398,
-        "mapPixelsPerPixel": 1.23988262
+        "rotationDegrees": -103.706,
+        "mapPixelsPerPixel": 1.02828452
       }
     },
     {
       "camera": {
         "hole": 4,
         "mapCenter": [
-          5015.12,
-          5985.44
+          5119.71,
+          5837.59
         ],
-        "rotationDegrees": 137.279,
+        "rotationDegrees": 154.279,
         "mapPixelsPerHolePixel": 1.48149
       },
       "image": {
@@ -97,10 +97,10 @@
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          8188.0576,
-          7185.276
+          7803.2072,
+          7912.6761
         ],
-        "rotationDegrees": 137.279,
+        "rotationDegrees": 154.279,
         "mapPixelsPerPixel": 2.11582393
       }
     },
@@ -108,8 +108,8 @@
       "camera": {
         "hole": 5,
         "mapCenter": [
-          6468.12,
-          6036.56
+          6478.31,
+          6029.01
         ],
         "rotationDegrees": -36.515,
         "mapPixelsPerHolePixel": 1.40674
@@ -119,8 +119,8 @@
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          3596.0943,
-          4578.2407
+          3606.2843,
+          4570.6907
         ],
         "rotationDegrees": -36.515,
         "mapPixelsPerPixel": 2.00906801
@@ -130,8 +130,8 @@
       "camera": {
         "hole": 6,
         "mapCenter": [
-          6360.37,
-          4483.21
+          6337.76,
+          4738.86
         ],
         "rotationDegrees": 95.054,
         "mapPixelsPerHolePixel": 0.80453
@@ -141,8 +141,8 @@
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          8074.2172,
-          3807.7257
+          8051.6072,
+          4063.3757
         ],
         "rotationDegrees": 95.054,
         "mapPixelsPerPixel": 1.14900798
@@ -152,22 +152,22 @@
       "camera": {
         "hole": 7,
         "mapCenter": [
-          8755.47,
-          5326.84
+          8577.31,
+          5529.4
         ],
-        "rotationDegrees": 110.167,
-        "mapPixelsPerHolePixel": 1.21217
+        "rotationDegrees": 121.167,
+        "mapPixelsPerHolePixel": 1.24854
       },
       "image": {
         "file": "hole7.heic",
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          11513.7295,
-          5017.5466
+          11426.9176,
+          5758.7715
         ],
-        "rotationDegrees": 110.167,
-        "mapPixelsPerPixel": 1.7311884
+        "rotationDegrees": 121.167,
+        "mapPixelsPerPixel": 1.78313105
       }
     },
     {
@@ -196,22 +196,22 @@
       "camera": {
         "hole": 9,
         "mapCenter": [
-          5172.54,
-          6550.45
+          5394.19,
+          6281.85
         ],
-        "rotationDegrees": -52.471,
-        "mapPixelsPerHolePixel": 1.24432
+        "rotationDegrees": -50.471,
+        "mapPixelsPerHolePixel": 1.25676
       },
       "image": {
         "file": "hole9.heic",
         "width": 1434,
         "height": 2868,
         "mapOrigin": [
-          2375.3843,
-          6008.5643
+          2589.8915,
+          5636.285
         ],
-        "rotationDegrees": -52.471,
-        "mapPixelsPerPixel": 1.77710416
+        "rotationDegrees": -50.471,
+        "mapPixelsPerPixel": 1.79487063
       }
     }
   ],
@@ -222,7 +222,7 @@
       "image": {
         "file": "transition-1-2.heic",
         "width": 3977,
-        "height": 3578,
+        "height": 3576,
         "mapOrigin": [
           0.0,
           97.0
@@ -236,8 +236,8 @@
       "to": 3,
       "image": {
         "file": "transition-2-3.heic",
-        "width": 3945,
-        "height": 3594,
+        "width": 3918,
+        "height": 3254,
         "mapOrigin": [
           118.0,
           0.0
@@ -251,11 +251,11 @@
       "to": 4,
       "image": {
         "file": "transition-3-4.heic",
-        "width": 3091,
-        "height": 3396,
+        "width": 2583,
+        "height": 3344,
         "mapOrigin": [
-          1924.0,
-          2388.0
+          2537.0,
+          2493.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0
@@ -266,11 +266,11 @@
       "to": 5,
       "image": {
         "file": "transition-4-5.heic",
-        "width": 3997,
-        "height": 3519,
+        "width": 3912,
+        "height": 3547,
         "mapOrigin": [
-          1625.0,
-          2143.0
+          1923.0,
+          2088.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0
@@ -282,10 +282,10 @@
       "image": {
         "file": "transition-5-6.heic",
         "width": 2787,
-        "height": 3191,
+        "height": 3140,
         "mapOrigin": [
-          3681.0,
-          2765.0
+          3691.0,
+          2859.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0
@@ -296,11 +296,11 @@
       "to": 7,
       "image": {
         "file": "transition-6-7.heic",
-        "width": 3417,
-        "height": 1936,
+        "width": 3376,
+        "height": 2338,
         "mapOrigin": [
-          4650.0,
-          3391.0
+          4627.0,
+          3192.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0
@@ -311,11 +311,11 @@
       "to": 8,
       "image": {
         "file": "transition-7-8.heic",
-        "width": 2950,
-        "height": 3213,
+        "width": 2973,
+        "height": 3153,
         "mapOrigin": [
-          5821.0,
-          2755.0
+          5775.0,
+          2875.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0
@@ -326,11 +326,11 @@
       "to": 9,
       "image": {
         "file": "transition-8-9.heic",
-        "width": 4588,
-        "height": 2489,
+        "width": 4479,
+        "height": 2559,
         "mapOrigin": [
-          2432.0,
-          4061.0
+          2649.0,
+          3724.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0
@@ -341,11 +341,11 @@
       "to": 1,
       "image": {
         "file": "transition-9-1.heic",
-        "width": 3468,
-        "height": 4037,
+        "width": 3481,
+        "height": 3941,
         "mapOrigin": [
-          979.0,
-          965.0
+          1177.0,
+          959.0
         ],
         "rotationDegrees": 0.0,
         "mapPixelsPerPixel": 2.0

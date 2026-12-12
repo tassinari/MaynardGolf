@@ -146,10 +146,17 @@ struct HandicapScreenTests {
         #expect(try dependencies.outsideScores.scores(for: mark).count == 4)
     }
 
+    /// #437: the player is read when the model is made, so the push's first frame already has the avatar and name.
+    @Test func theProfileIsReadyBeforeTheScreenAppears() throws {
+        let dependencies = AppDependencies.preview(.outsideScores)
+        let mark = try #require(try dependencies.players.allPlayers().first)
+        let model = HandicapViewModel(playerID: mark.id, dependencies: dependencies)
+        #expect(model.profile?.fullName == "Mark Tassinari")
+    }
+
     @Test func aMissingPlayerCloses() {
         let dependencies = AppDependencies.preview(.outsideScores)
         let model = HandicapViewModel(playerID: UUID(), dependencies: dependencies)
-        model.load()
         #expect(model.isMissing && model.profile == nil)
     }
 

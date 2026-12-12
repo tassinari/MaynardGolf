@@ -72,7 +72,8 @@ struct HandicapView: View {
             Text("It won't count toward the handicap any more. This can't be undone.",
                  comment: "Handicap screen: the message of the confirmation before deleting an outside score.")
         }
-        .onChange(of: model.isMissing) { _, missing in if missing { router.close(.handicap(model.playerID)) } }
+        // `initial`: the view model reads the player when it's made, so it can already be missing here.
+        .onChange(of: model.isMissing, initial: true) { _, missing in if missing { router.close(.handicap(model.playerID)) } }
         .task { await model.observe() }
     }
 

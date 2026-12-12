@@ -44,8 +44,27 @@ extension MaynardSchemaV1 {
         var isTrashed: Bool { deletedAt != nil }
         /// The hole to resume on, 1 … `holeCount` (DM-RD-07).
         var currentHole: Int = 1
+        /// The weather's stored fields (DM-RD-08), all nil without weather. Use `weather`.
+        ///
+        /// Why not one `WeatherSnapshot?` attribute: before iOS 27.2, SwiftData can't read a change to a stored struct
+        /// back from history ("Failed to materialize a keypath for weather.condition.condition from Round"). It traps,
+        /// and traps again on every launch, because the change stays in history (DM-SC-10).
+        var weatherConditionRaw: String?
+        var weatherTemperatureF: Int?
+        var weatherCapturedAt: Date?
         /// Requested at tee off and added when it arrives; nil until then or if WeatherKit failed (DM-RD-08).
-        var weather: WeatherSnapshot?
+        var weather: WeatherSnapshot? {
+            get {
+                guard let weatherConditionRaw, let weatherTemperatureF, let weatherCapturedAt else { return nil }
+                return WeatherSnapshot(condition: WeatherKind(storedValue: weatherConditionRaw),
+                                       temperatureF: weatherTemperatureF, capturedAt: weatherCapturedAt)
+            }
+            set {
+                weatherConditionRaw = newValue?.condition.rawValue
+                weatherTemperatureF = newValue?.temperatureF
+                weatherCapturedAt = newValue?.capturedAt
+            }
+        }
         /// The players’ cards, 1–4 while active. Only permanent deletion purges them (DM-RD-09, #224).
         @Relationship(deleteRule: .cascade, inverse: \RoundEntry.round)
         var entries: [RoundEntry]? = []

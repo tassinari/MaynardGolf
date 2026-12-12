@@ -123,6 +123,35 @@ struct ChangeTrackingTests {
         #expect(try await processor.process(now: TestDates.teeOff).updated.count == 1)
     }
 
+    /// Weather added after tee off is an update of a saved round (NR-CTA-04). Reading that update back from history
+    /// must not trap in SwiftData ("Failed to materialize a keypath for weather.condition.condition from Round"),
+    /// whether this phone saved it or CloudKit imported it. The trap only happens before iOS 27.2 (DM-SC-10).
+    @Test(arguments: [false, true])
+    func historyReadsWeatherAddedAfterTeeOff(imported: Bool) async throws {
+        let store = try TemporaryStore()
+        defer { store.remove() }
+        let container = try PersistenceController.makeContainer(.file(store.url))
+        let tracker = ModelChangeTracker(context: container.mainContext)
+        let background = BackgroundStore(modelContainer: container)
+        await background.prepare()
+        let tokens = MemoryTokenStore()
+        let processor = HistoryProcessor(store: background, tracker: tracker, tokens: tokens, retention: nil)
+
+        let writer = ModelContext(container)
+        writer.author = imported ? "NSCloudKitMirroringDelegate.import" : ModelChangeTracker.localAuthor
+        let round = Round(startedAt: TestDates.teeOff)
+        writer.insert(round)
+        try writer.save()
+        try await processor.process(now: TestDates.teeOff)
+
+        let weather = WeatherSnapshot(condition: .rain, temperatureF: 61, capturedAt: TestDates.teeOff)
+        round.weather = weather
+        try writer.save()
+        let found = try await processor.process(now: TestDates.teeOff)
+        #expect(found.updated == (imported ? [round.persistentModelID] : []))
+        #expect(try await background.roundSnapshots().map(\.weather) == [weather])
+    }
+
     /// IC-DM-06: a history pass repairs imported identities before exposing their changes.
     @Test(arguments: [false, true])
     func historyRepairsDuplicatePlayersBeforePublishing(deferUntilUpdate: Bool) async throws {

@@ -47,6 +47,29 @@ struct RoundTests {
         }
     }
 
+    /// DM-RD-08: weather is stored as three plain fields and read back as one value.
+    @Test func weatherIsStoredAsPlainFields() throws {
+        let context = try makeInMemoryContext()
+        let round = Round(startedAt: TestDates.teeOff)
+        context.insert(round)
+        #expect(round.weather == nil)
+
+        let weather = WeatherSnapshot(condition: .rain, temperatureF: 61, capturedAt: TestDates.teeOff)
+        round.weather = weather
+        try context.save()
+        let saved = try #require(try ModelContext(context.container).fetch(FetchDescriptor<Round>()).first)
+        #expect(saved.weather == weather)
+        #expect(saved.weatherConditionRaw == "rain" && saved.weatherTemperatureF == 61
+                && saved.weatherCapturedAt == TestDates.teeOff)
+
+        round.weatherConditionRaw = "hail" // a newer app's kind, synced here (DM-EN-05)
+        #expect(round.weather?.condition == .cloudy)
+        round.weatherTemperatureF = nil // half a record is no weather
+        #expect(round.weather == nil)
+        round.weather = nil
+        #expect(round.weatherConditionRaw == nil && round.weatherCapturedAt == nil)
+    }
+
     @Test func completionFollowsFinishedAt() throws {
         let context = try makeInMemoryContext()
         let round = try ModelFixtures.inProgressRound(players: players(2, in: context), thru: 3, in: context)

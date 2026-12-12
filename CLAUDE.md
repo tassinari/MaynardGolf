@@ -187,7 +187,8 @@ This is the required architecture for all v2 code.
   `.github/workflows/website.yml` validates PRs and deploys main to Firebase using GitHub OIDC. `website/README.md`
   covers deployment and updates. Its Full policy is `privacy policy.txt`.
 - `tools/frame-hole-cameras.py`: frames the hole cameras so tee boxes, approach shots and pins clear the controls
-  (HM-CAM-02, #186); then re-cut with `cut-course-map.py`. The course master isn't in the repository.
+  and every green clears the hole card (HM-CAM-02, #186, #230); then re-cut with `cut-course-map.py`. A redrawn hole
+  portrait goes into the master with `tools/paste-hole-art.py` first (#230). The course master isn't in the repository.
 - `Simulation/`: GPX files for Xcode's Simulate Location menu, one per hole tee, green and tee-to-green walk, plus
   the course coordinate (#245). Generated from `MaynardGC.json` by `tools/make-gpx.py`; never edit them by hand. They're
   in the project's Simulation group but in no target, so they never ship. `selftest` fails when they're stale.

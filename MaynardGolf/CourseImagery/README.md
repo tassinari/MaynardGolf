@@ -18,8 +18,8 @@ north-up overview on screen so the course fits a portrait iPhone (16-hole-map HM
 keeps every hole's badge on screen at that turn; check the Course map on a small and a large iPhone after changing it.
 
 **Framing the cameras** (`tools/course-cameras.json`): `tools/frame-hole-cameras.py` moves each hole's camera, and
-zooms it out only when it must, so the hole's tee boxes, approach shots and pin clear Hole play's controls on
-every supported iPhone (including the Out of order button's bottom-leading corner, HP-OO-08, #192) and the view stays on
+turns or zooms it a little only when it must, so the hole's tee boxes, approach shots and pin clear Hole play's
+controls and the whole green clears the hole card (#230) on every supported iPhone (including the Out of order button's bottom-leading corner, HP-OO-08, #192) and the view stays on
 the master (16-hole-map HM-CAM-02, #186). Run it after the course
 data's points or the master change, then re-cut:
 
@@ -27,6 +27,16 @@ data's points or the master change, then re-cut:
 .venv/bin/python tools/frame-hole-cameras.py --dry-run   # shows each hole's shift and zoom
 .venv/bin/python tools/frame-hole-cameras.py             # rewrites tools/course-cameras.json
 .venv/bin/python tools/cut-course-map.py /path/to/fullmapFull.png
+```
+
+**The master** is `fullmapFull_extended_filled_v3.png` (11720 × 9181, kept out of the repository with the hole
+portraits it was stitched from). v3 is v2 with hole 1's redrawn tees (#230). When a hole portrait is redrawn,
+`tools/paste-hole-art.py` pastes only its changed pixels into a new master, so every other crop stays the same; then
+re-frame and re-cut as above:
+
+```sh
+.venv/bin/python tools/paste-hole-art.py fullmapFull_extended_filled_v3.png finalHoles/hole1.png v4.png \
+    --changed-from old-hole1.png      # or --mask mask.png [--mask-crop crop.png]
 ```
 
 It stops with "can't fit its points" when a hole's points are too close to the master's edge to frame; extend the

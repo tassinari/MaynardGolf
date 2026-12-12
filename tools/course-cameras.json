@@ -1,5 +1,5 @@
 {
-  "about": "Hole cameras on the course master, from the course-stitch-v1 registration (x2 for the full master, then +590, +515 for the master extended on 2026-11-15). Input to tools/cut-course-map.py. Edit by regenerating from the registration, not by hand (16-hole-map HM-CD-02), then +700, +350 for the master extended on 2026-11-19 (fullmapFull_extended_filled_v2.png, 11720 x 9181: 700 px west, 400 east, 350 north, #186). Framed by tools/frame-hole-cameras.py (holes 5 and 7 reframed to clear the Out of order button, #192).",
+  "about": "Hole cameras on the course master, from the course-stitch-v1 registration (x2 for the full master, then +590, +515 for the master extended on 2026-11-15). Input to tools/cut-course-map.py. Edit by regenerating from the registration, not by hand (16-hole-map HM-CD-02), then +700, +350 for the master extended on 2026-11-19 (fullmapFull_extended_filled_v2.png, 11720 x 9181: 700 px west, 400 east, 350 north, #186). Framed by tools/frame-hole-cameras.py (holes 5 and 7 reframed to clear the Out of order button, #192). On 2026-12-12 (#230) the master became fullmapFull_extended_filled_v3.png (same size; hole 1's redrawn tees pasted in), hole 3 was turned by hand so its tee is at the bottom and its green straight above (the turn from the tees' center to the pin) and zoomed to 0.72, and every hole was reframed so its whole green clears the hole card (holes 4, 7 and 9 turned a little to fit).",
   "master": {
     "width": 11720,
     "height": 9181,
@@ -18,8 +18,8 @@
     {
       "hole": 1,
       "mapCenter": [
-        2587.62,
-        4041.17
+        2785.65,
+        4034.3
       ],
       "rotationDegrees": -1.987,
       "mapPixelsPerHolePixel": 1.47782
@@ -36,26 +36,26 @@
     {
       "hole": 3,
       "mapCenter": [
-        5495.53,
-        4554.96
+        4960.14,
+        4026.44
       ],
-      "rotationDegrees": -69.398,
-      "mapPixelsPerHolePixel": 0.86816
+      "rotationDegrees": -103.706,
+      "mapPixelsPerHolePixel": 0.72
     },
     {
       "hole": 4,
       "mapCenter": [
-        5015.12,
-        5985.44
+        5119.71,
+        5837.59
       ],
-      "rotationDegrees": 137.279,
+      "rotationDegrees": 154.279,
       "mapPixelsPerHolePixel": 1.48149
     },
     {
       "hole": 5,
       "mapCenter": [
-        6468.12,
-        6036.56
+        6478.31,
+        6029.01
       ],
       "rotationDegrees": -36.515,
       "mapPixelsPerHolePixel": 1.40674
@@ -63,8 +63,8 @@
     {
       "hole": 6,
       "mapCenter": [
-        6360.37,
-        4483.21
+        6337.76,
+        4738.86
       ],
       "rotationDegrees": 95.054,
       "mapPixelsPerHolePixel": 0.80453
@@ -72,11 +72,11 @@
     {
       "hole": 7,
       "mapCenter": [
-        8755.47,
-        5326.84
+        8577.31,
+        5529.4
       ],
-      "rotationDegrees": 110.167,
-      "mapPixelsPerHolePixel": 1.21217
+      "rotationDegrees": 121.167,
+      "mapPixelsPerHolePixel": 1.24854
     },
     {
       "hole": 8,
@@ -90,11 +90,11 @@
     {
       "hole": 9,
       "mapCenter": [
-        5172.54,
-        6550.45
+        5394.19,
+        6281.85
       ],
-      "rotationDegrees": -52.471,
-      "mapPixelsPerHolePixel": 1.24432
+      "rotationDegrees": -50.471,
+      "mapPixelsPerHolePixel": 1.25676
     }
   ]
 }

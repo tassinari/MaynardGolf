@@ -454,9 +454,10 @@ final class HolePlayViewModel {
     }
 
     /// The green was tapped: the pin becomes the active marker, with the `.selection` haptic, and the map zooms in on
-    /// the green (through the unzoomed `projection`), bringing it to the middle of `playable` (SL-TG-08, 10).
+    /// the green (through the unzoomed `projection`), bringing it to the middle of `playable` (SL-TG-08, 10). Not while
+    /// the player is at the green, where nothing can be placed (SL-GP-06).
     func beginPlacingPin(playable: CGRect, projection: ShotProjection) {
-        guard let shot, !playable.isNull else { return }
+        guard let shot, !playable.isNull, shotRoute?.isAtGreen != true else { return }
         beforePlacing = (shot.pin, shot.active)
         self.shot?.activate(.pin)
         haptics.play(.selection)
@@ -476,6 +477,15 @@ final class HolePlayViewModel {
     func endPlacingPin() {
         greenZoom.end()
         beforePlacing = nil
+    }
+
+    /// The player reached the green, or left it: reaching it ends Place pin, with the pin left where it is, and the
+    /// map zooms out (SL-GP-06, SL-TG-10). Called by the view when `shotRoute`'s `isAtGreen` changes. *Why: the line
+    /// and Place pin's cancel button go at the green, so placing left on kept the map zoomed in with Hole play's
+    /// buttons and leaderboard not taking taps.*
+    func atGreenChanged() {
+        guard isPlacingPin, shotRoute?.isAtGreen == true else { return }
+        endPlacingPin()
     }
 
     /// Place pin's cancel button: the pin and the active marker go back to how they were and the map zooms out

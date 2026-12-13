@@ -126,6 +126,8 @@ struct ShotLineOverlay: View, Animatable {
                 announce()
             }
         }
+        // Reaching the green takes Place pin's layer and cancel button away, so placing ends too (SL-GP-06).
+        .onChange(of: model.shotRoute?.isAtGreen) { model.atGreenChanged() }
         .onAppear(perform: drawOn)
         .onChange(of: settleKey) { drawOn() }
     }

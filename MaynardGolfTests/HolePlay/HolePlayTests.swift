@@ -942,6 +942,37 @@ struct HolePlayShotLineTests {
         #expect(model.shotRoute?.isAtGreen == true && model.shotRoute?.waypoint == nil)
     }
 
+    /// SL-GP-06, SL-TG-10 (#422): reaching the green while placing the pin ends placing, leaves the pin where it was
+    /// placed and zooms the map out; it can't start there, and walking back off lets it start again.
+    @Test func reachingTheGreenEndsPlacingThePin() async throws {
+        let location = FakeLocation(.granted)
+        let played = try ModelFixtures.round(players: [ModelFixtures.player("Mark", in: context)], tee: .white, thru: 0, in: context)
+        let model = HolePlayViewModel(roundID: played.id, rounds: store, courses: BundleCourseProvider(), settings: .inMemory(),
+                                      haptics: haptics, courseImagery: images, location: location)
+        model.load()
+        await model.loadMap()
+        let shot = try #require(model.shot)
+        let projection = try #require(model.shotProjection(size: screen))
+        let playable = ShotLayout.playable(screen: screen, top: 250, bottom: 700)
+        location.position = HoleLine.point(along: shot.line, at: HoleLine.length(of: shot.line) - 60)
+        model.toggleLocation()
+        try #require(model.shotRoute?.startsAtPlayer == true && model.shotRoute?.isAtGreen == false)
+        model.beginPlacingPin(playable: playable, projection: projection)
+        model.placePin(under: CGPoint(x: 220, y: 500), playable: playable, projection: projection)
+        let placed = try #require(model.shot?.pin)
+        model.atGreenChanged() // still short of the green: placing goes on
+        #expect(model.isPlacingPin && placed != shot.green)
+        location.position = shot.green
+        model.atGreenChanged()
+        #expect(!model.isPlacingPin && model.shot?.pin == placed)
+        model.beginPlacingPin(playable: playable, projection: projection)
+        #expect(!model.isPlacingPin)
+        location.position = HoleLine.point(along: shot.line, at: HoleLine.length(of: shot.line) - 60)
+        model.atGreenChanged()
+        model.beginPlacingPin(playable: playable, projection: projection)
+        #expect(model.isPlacingPin)
+    }
+
     /// SL-YD-03, SL-TS-03: the waypoint is planned from the round's tee (#422).
     @Test func theRoundsTeeSetsTheYards() throws {
         let blue = try #require(try model(tee: .blue).shotYardages?.waypoint)

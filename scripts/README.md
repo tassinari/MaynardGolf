@@ -146,20 +146,20 @@ This example assumes a required test job has already passed for the same commit:
 ```
 
 The complete workflow is [`.github/workflows/testflight.yml`](../.github/workflows/testflight.yml).
-It runs automation self-tests and the app/MaynardUI unit tests in Debug and optimized Release
+It runs automation self-tests and the app/MaynardUI unit tests in optimized Release only
 on pull requests into `main`, including updates to the PR branch. Pushes and merges into `main`
 do not trigger this workflow. Manual runs default to tests only. To release, select **Actions →
 TestFlight → Run workflow**, choose `main`, and explicitly enable **upload_to_testflight**. Only
 that combination can archive and upload, after the unit-test job passes for the same commit.
 Merging this workflow does not create a TestFlight build.
 
-Both hosted unit runs exclude all current hardware-sensitive timing/performance tests:
+The hosted Release unit run excludes all current hardware-sensitive timing/performance tests:
 
 - `BundleCourseDirectoryTests.theBudgetOnTheFullList()` — course loading and search budgets.
 - `HandicapManagerTests.twoHundredRoundsAreFast()` — handicap, breakdown and history budgets.
 - `RoundPDFFidelityTests.renderIsFast()` — PDF rendering budget.
 
-These tests remain enabled in local runs. Keep both workflow exclusion lists current when adding
+These tests remain enabled in local runs. Keep the workflow exclusion list current when adding
 performance tests. GitHub runs correctness tests, including screenshot-store protection, search
 results, handicap calculations, PDF content/fidelity, and timeout/cancellation behavior. Test
 waits used to observe asynchronous behavior are not performance benchmarks and remain enabled.
@@ -186,8 +186,8 @@ Test diagnostics and coverage are retained for 14 days. Release archives (includ
 and upload logs are packaged as a tarball and retained for 30 days, including on failure when
 available. Download and back up archives outside GitHub before retention expires. The release job
 skips duplicate tests because its required unit-test job passed for the same commit.
-GitHub does not run UI tests, lint, or the combined coverage gate. Debug unit coverage is reported
-as partial-suite coverage, without enforcing the full-suite thresholds. Run `scripts/build.sh test`
+GitHub does not run UI tests, lint, or the combined coverage gate. The Release result bundle includes
+partial-suite unit coverage, without enforcing the full-suite thresholds. Run `scripts/build.sh test`
 locally for UI tests, lint, and the combined coverage gate before a release.
 
 The script writes `ASC_PRIVATE_KEY` to a mode-600 file in a private temporary directory outside the

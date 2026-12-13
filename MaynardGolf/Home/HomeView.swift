@@ -96,7 +96,8 @@ struct HomeView: View {
                                addPlayer: { router.present(.addPlayer) },
                                allPlayers: { router.push(.allPlayers) })
             HomeRecentRoundsSection(rounds: model.recentRounds, courseName: model.courseName,
-                                    hasDeletedRounds: model.hasDeletedRounds, avatar: model.avatar(for:photo:),
+                                    hasDeletedRounds: model.hasDeletedRounds, hidesEmptyState: model.showsInitialSync,
+                                    avatar: model.avatar(for:photo:),
                                     openRound: { router.push(.roundDetail($0)) },
                                     seeAll: { router.push(.allRounds) })
         }
@@ -167,6 +168,20 @@ private func home(_ fixture: Fixture, trashAll: Bool = false) -> some View {
         .task { await dependencies.handicaps.start(changes: dependencies.tracker.stream()) }
 }
 
+/// A fresh install whose first iCloud import is still running (#447).
+@MainActor
+private func syncingHome() -> some View {
+    let dependencies = AppDependencies.preview(.freshInstall)
+    let model = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                              handicaps: dependencies.handicaps, courses: dependencies.courses,
+                              cloud: MockCloudAccountProvider(status: .syncing, isImporting: true, isAwaitingFirstSync: true),
+                              cloudStore: dependencies.cloudStore)
+    model.refresh()
+    return NavigationStack { HomeView(model: model) }
+        .environment(\.dependencies, dependencies)
+        .environment(dependencies.router)
+}
+
 #Preview("Finished best ball") { home(.matchBestBallFinished) }
 #Preview("Finished scramble") { home(.matchScrambleFinished) }
 #Preview("Finished stroke net") { home(.strokeNetFinished) }
@@ -188,6 +203,8 @@ private func home(_ fixture: Fixture, trashAll: Bool = false) -> some View {
     let _ = model.refresh()
     HomeView(model: model).environment(dependencies.router).environment(\.dependencies, dependencies)
 }
+#Preview("Syncing iCloud (first launch)") { syncingHome() }
+#Preview("Syncing iCloud (first launch), Dark") { syncingHome().preferredColorScheme(.dark) }
 #Preview("Two in progress") { home(.twoInProgress) }
 #Preview("One player") { home(.onePlayer) }
 #Preview("Two players") { home(.twoPlayers) }

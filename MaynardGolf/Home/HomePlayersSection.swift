@@ -19,7 +19,11 @@ struct HomePlayersSection: View {
             header
             switch model.playersLayout {
             case .empty:
-                HomePlayersEmptyState(addPlayer: addPlayer, showsRestoring: model.showsRestoring)
+                if model.showsInitialSync {
+                    HomeCloudSyncCard()
+                } else {
+                    HomePlayersEmptyState(addPlayer: addPlayer, showsRestoring: model.showsRestoring)
+                }
             case .one(let player):
                 card(player)
             case .two(let first, let second):
@@ -136,6 +140,29 @@ struct HomePlayersEmptyState: View {
     }
 }
 
+/// "Syncing iCloud…" with a spinner, in the empty Players card's place while a first launch's import runs
+/// (IC-BH-03, HOME-PLY-E3, #447): the same card, so nothing shifts when the data or the empty state replaces it.
+struct HomeCloudSyncCard: View {
+    var body: some View {
+        VStack(spacing: DSSpacing.m) {
+            ProgressView()
+                .controlSize(.large)
+                .tint(Color.ds.textSecondary)
+            Text("Syncing iCloud…", comment: "Home: first launch, waiting for the players and rounds in iCloud.")
+                .dsFont(.cardName)
+                .foregroundStyle(Color.ds.textPrimary)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DSSpacing.xxxl)
+        .padding(.horizontal, DSSpacing.xxxl)
+        .background(RoundedRectangle(cornerRadius: DSRadius.roundCard, style: .continuous).fill(Color.ds.surfaceCard))
+        .dsCardElevation(cornerRadius: DSRadius.roundCard)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home.cloud.syncing")
+    }
+}
+
 #if DEBUG
 /// The section on the shared preview data (TS-VS-05), with the view model held in `@State` as the app
 /// holds it.
@@ -160,6 +187,10 @@ private struct PlayersPreview: View {
 }
 
 #Preview("Empty (fresh install)") { PlayersPreview(.freshInstall) }
+#Preview("Syncing iCloud card") { HomeCloudSyncCard().padding(DSSpacing.gutter).background(Color.ds.background) }
+#Preview("Syncing iCloud card, Dark") {
+    HomeCloudSyncCard().padding(DSSpacing.gutter).background(Color.ds.background).preferredColorScheme(.dark)
+}
 #Preview("One player, summary only") { PlayersPreview(.onePlayer) }
 #Preview("Two players") { PlayersPreview(.twoPlayers) }
 #Preview("List: 3 players, one starting plus index") { PlayersPreview(.noRound) }

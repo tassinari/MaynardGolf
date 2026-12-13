@@ -14,6 +14,8 @@ struct HomeRecentRoundsSection: View {
     let courseName: String
     /// Preserve access to Trash when no completed rounds remain (#224).
     var hasDeletedRounds = false
+    /// Hides "No rounds yet" while a first launch's iCloud import may still bring rounds (HOME-RR-E1, #447).
+    var hidesEmptyState = false
     /// A player's decoded photo for the one- and two-player rows' avatars (`HomeViewModel.avatar`). Required, so a
     /// caller that forgets it fails to compile instead of silently showing initials.
     let avatar: (UUID, Data?) -> UIImage?
@@ -30,7 +32,7 @@ struct HomeRecentRoundsSection: View {
                 }
             }
             if rounds.isEmpty {
-                NoRoundsYet()
+                if !hidesEmptyState { NoRoundsYet() }
             } else {
                 CardContainer {
                     ForEach(Array(rounds.enumerated()), id: \.element.id) { offset, round in

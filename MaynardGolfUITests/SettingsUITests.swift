@@ -41,6 +41,17 @@ final class SettingsUITests: MaynardUITestCase {
         assertMissing("home.cloud.restoring")
     }
 
+    /// IC-BH-03, HOME-PLY-E3 (#447): a first launch's import shows "Syncing iCloud…" in place of the empty cards,
+    /// and the bar's Settings stays usable.
+    func testFirstSyncShowsSyncingInsteadOfTheEmptyState() {
+        launch(seed: .freshInstall, flags: ["-uiTestCloud", "firstSync"])
+        assertExists("home.cloud.syncing")
+        assertMissing("home.empty.players")
+        assertMissing("home.empty.rounds")
+        tap("home.settings")
+        assertExists("settings.toggle.iCloudSync")
+    }
+
     /// IC-BH-02: signed-out use can create a player, tee off and persist a score without a sync alert.
     func testSignedOutCanCreateAndScore() {
         launch(seed: .freshInstall, flags: ["-uiTestCloud", "signedOut"])

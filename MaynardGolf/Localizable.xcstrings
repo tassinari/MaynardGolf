@@ -2079,6 +2079,9 @@
     "Sync error" : {
       "comment" : "iCloud backup will retry after an error."
     },
+    "Syncing iCloud…" : {
+      "comment" : "Home: first launch, waiting for the players and rounds in iCloud."
+    },
     "Syncing…" : {
       "comment" : "iCloud backup is transferring data."
     },

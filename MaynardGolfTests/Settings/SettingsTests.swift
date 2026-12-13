@@ -21,6 +21,7 @@ struct SettingsStoreTests {
         #expect(!settings.lastUsesHandicaps && settings.lastAllowance == 85)
         #expect(settings.defaultTee == .white)
         #expect(settings.lastHoleCount == .nine)
+        #expect(!settings.hasCompletedInitialICloudImport)
     }
 
     @Test func keysAreNamespaced() {
@@ -42,7 +43,9 @@ struct SettingsStoreTests {
         settings.lastUsesHandicaps = true
         settings.lastAllowance = 90
         settings.lastHoleCount = .eighteen
+        settings.hasCompletedInitialICloudImport = true
         let reopened = SettingsStore(storage: storage)
+        #expect(reopened.hasCompletedInitialICloudImport)
         #expect(!reopened.iCloudSyncEnabled)
         #expect(!reopened.showToPar)
         #expect(!reopened.showShotLine)

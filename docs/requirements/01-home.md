@@ -70,6 +70,7 @@ The screen background is the `background` token (Gray 50 / black) and scrolls ve
 |----|-------------|
 | HOME-PLY-E1 | A radius-24 `surfaceCard` card (28 / 24 / 24 padding, centered; composed on Home, because `EmptyStateView`'s system layout has no placeholder circle or full-width button): 72 pt `avatarPlaceholder` circle with a person glyph, title "Add your first player" (SF Pro 600 19), body "Start with yourself, then add the people you play with. Their handicaps and scores will show here." (SF Pro 14, `textSecondary`). The copy says "yourself", but no player is flagged as the user. |
 | HOME-PLY-E2 | Full-width 50 pt `PrimaryButton` "＋ Add player" opens **Add player**. |
+| HOME-PLY-E3 | While a first launch waits for iCloud (IC-BH-03), the empty card's place holds the same `surfaceCard` card (radius 24) with a large spinner and "Syncing iCloud…" (`cardName`, `textPrimary`), and Recent rounds shows its header without the "No rounds yet" box. The data, or the empty state (HOME-PLY-E1, HOME-RR-E1), replaces it when the wait ends (*inferred*; no design, #447). |
 
 ### 4.2 One player (artboard "Home — one player")
 | ID | Requirement |

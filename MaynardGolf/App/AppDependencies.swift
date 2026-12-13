@@ -85,7 +85,7 @@ final class AppDependencies {
         } else if case .liveLocal = configuration {
             self.cloud = LiveCloudAccountProvider(isEnabled: false)
         } else if case .live = configuration {
-            self.cloud = LiveCloudAccountProvider()
+            self.cloud = LiveCloudAccountProvider(settings: settings)
         } else {
             self.cloud = MockCloudAccountProvider()
         }
@@ -167,8 +167,9 @@ final class AppDependencies {
     static func cloudProvider(for arguments: LaunchArguments) -> (any CloudAccountProvider)? {
         #if DEBUG
         if arguments.isUITest {
-            return MockCloudAccountProvider(status: arguments.cloud.flatMap(CloudBackupStatus.init(rawValue:)) ?? (arguments.cloud == "importing" ? .syncing : .on),
-                                            isImporting: arguments.cloud == "importing")
+            let busy = arguments.cloud == "importing" || arguments.cloud == "firstSync"
+            return MockCloudAccountProvider(status: arguments.cloud.flatMap(CloudBackupStatus.init(rawValue:)) ?? (busy ? .syncing : .on),
+                                            isImporting: busy, isAwaitingFirstSync: arguments.cloud == "firstSync")
         }
         #endif
         return nil

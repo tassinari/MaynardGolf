@@ -59,6 +59,11 @@ final class HomeViewModel {
     var showsRestoring: Bool {
         storeIsEmpty && cloud.isImporting && roundState == .freshInstall && recentRounds.isEmpty && !hasDeletedRounds
     }
+    /// The first launch's "Syncing iCloud…" card in place of the empty Players and Recent rounds cards, while the
+    /// store is empty and the first import may still bring data (IC-BH-03, HOME-PLY-E3, #447).
+    var showsInitialSync: Bool {
+        storeIsEmpty && cloud.isAwaitingFirstSync && roundState == .freshInstall && recentRounds.isEmpty && !hasDeletedRounds
+    }
     var showsAddPlayer: Bool { (1...2).contains(playerCount) }
     /// Completed rounds, newest first: 3 with a round in progress or summary cards, else 4 (HOME-RR-02).
     private(set) var recentRounds: [RoundSummary] = []
@@ -82,8 +87,10 @@ final class HomeViewModel {
     @ObservationIgnored private let courseID: String
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "Home")
 
+    /// `cloud` defaults to sync off, which never waits for a first import: a live provider nobody starts would keep
+    /// "Syncing iCloud…" up forever (#447). The app passes `AppDependencies.cloud`.
     init(players: PlayerRepository, rounds: RoundRepository, settings: SettingsStore, handicaps: HandicapManager,
-         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = LiveCloudAccountProvider(), cloudStore: (any CloudStoreReading)? = nil) {
+         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = LiveCloudAccountProvider(isEnabled: false), cloudStore: (any CloudStoreReading)? = nil) {
         self.players = players
         self.rounds = rounds
         self.settings = settings
@@ -197,6 +204,19 @@ final class HomeViewModel {
     /// the rounds repository, the more natural stream for it.
     func observe() async {
         refresh()
+        // Runs beside the change stream and is cancelled with it. Not a task group: the compiler's isolation checker
+        // rejects one here.
+        async let _: Void = refreshWhenFirstSyncEnds()
         for await _ in rounds.changes() { refresh() }
+    }
+
+    /// Reads the store as soon as the first import ends, so the imported data (or the empty state) replaces
+    /// "Syncing iCloud…" at once instead of the empty state flashing until the change stream catches up (#447).
+    func refreshWhenFirstSyncEnds() async {
+        guard cloud.isAwaitingFirstSync else { return }
+        for await waiting in Observations({ self.cloud.isAwaitingFirstSync }) where !waiting {
+            refresh()
+            return
+        }
     }
 }

@@ -601,6 +601,9 @@ struct CloudAccountTests {
         #expect(importing?.isImporting == true && importing?.status == .syncing)
         #expect(AppDependencies.cloudProvider(for: LaunchArguments(["-uiTestSeed", "freshInstall"]))?.status == .on)
         #expect(AppDependencies.cloudProvider(for: LaunchArguments([])) == nil)
+        let firstSync = AppDependencies.cloudProvider(for: LaunchArguments(["-uiTestCloud", "firstSync"]))
+        #expect(firstSync?.isAwaitingFirstSync == true && firstSync?.isImporting == true && firstSync?.status == .syncing)
+        #expect(importing?.isAwaitingFirstSync == false)
     }
 
     @Test func restoringStopsWhenDataArrivesOrImportEnds() throws {
@@ -659,6 +662,120 @@ extension CloudAccountTests {
         answers.pending[0].resume(returning: .available)
         await first.value
         #expect(provider.status == .signedOut)
+    }
+}
+
+/// IC-BH-03, HOME-PLY-E3 (#447): the first launch's "Syncing iCloud…" wait.
+extension CloudAccountTests {
+    @Test func firstSyncWaitsForTheFirstImportAndRemembersASuccess() async {
+        let settings = SettingsStore.inMemory()
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: settings,
+                                                sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
+        #expect(provider.isAwaitingFirstSync) // the account isn't known yet
+        await provider.start()
+        #expect(provider.isAwaitingFirstSync)
+        let id = UUID()
+        provider.receive(id: UUID(), importing: false, ended: true, succeeded: true, failure: nil) // an export
+        #expect(provider.isAwaitingFirstSync)
+        provider.receive(id: id, importing: true, ended: false, succeeded: false, failure: nil)
+        #expect(provider.isAwaitingFirstSync)
+        provider.receive(id: id, importing: true, ended: true, succeeded: true, failure: nil)
+        #expect(!provider.isAwaitingFirstSync)
+        #expect(settings.hasCompletedInitialICloudImport)
+        let relaunched = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: settings)
+        #expect(!relaunched.isAwaitingFirstSync)
+    }
+
+    @Test func aFailedFirstImportEndsTheWaitButIsNotRemembered() async {
+        let settings = SettingsStore.inMemory()
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: settings,
+                                                sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
+        await provider.start()
+        let id = UUID()
+        provider.receive(id: id, importing: true, ended: false, succeeded: false, failure: nil)
+        provider.receive(id: id, importing: true, ended: true, succeeded: false, failure: .syncError)
+        #expect(!provider.isAwaitingFirstSync)
+        #expect(!settings.hasCompletedInitialICloudImport)
+        #expect(LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: settings).isAwaitingFirstSync)
+    }
+
+    @Test(arguments: [CKAccountStatus.noAccount, .restricted, .temporarilyUnavailable])
+    func noFirstSyncWaitWithoutAUsableAccount(account: CKAccountStatus) async {
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { account }, settings: .inMemory(),
+                                                sleep: { _ in try await Task.sleep(for: .seconds(3600)) })
+        await provider.start()
+        #expect(!provider.isAwaitingFirstSync)
+    }
+
+    @Test func noFirstSyncWaitWhenSyncIsOff() async {
+        let provider = LiveCloudAccountProvider(isEnabled: false, notifications: nil, settings: .inMemory())
+        await provider.start()
+        #expect(!provider.isAwaitingFirstSync)
+    }
+
+    @Test func theWaitTimesOutUnlessAnImportIsRunning() async {
+        let (fired, fire) = AsyncStream<Void>.makeStream()
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: .inMemory(),
+                                                sleep: { _ in for await _ in fired { return } })
+        await provider.start()
+        let id = UUID()
+        provider.receive(id: id, importing: true, ended: false, succeeded: false, failure: nil)
+        fire.yield()
+        for _ in 0..<100 { await Task.yield() }
+        #expect(provider.isAwaitingFirstSync) // the running import is waited for past the timeout
+        provider.receive(id: id, importing: false, ended: true, succeeded: false, failure: nil) // an unrelated end
+        #expect(provider.isAwaitingFirstSync)
+
+        let (quiet, timeout) = AsyncStream<Void>.makeStream()
+        let offline = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: .inMemory(),
+                                               sleep: { _ in for await _ in quiet { return } })
+        await offline.start()
+        #expect(offline.isAwaitingFirstSync)
+        timeout.yield()
+        for _ in 0..<100 where offline.isAwaitingFirstSync { await Task.yield() }
+        #expect(!offline.isAwaitingFirstSync)
+        #expect(LiveCloudAccountProvider.firstSyncTimeout == .seconds(15))
+    }
+
+    @Test func homeSwapsTheSyncCardForTheDataWhenTheImportEnds() async throws {
+        let dependencies = AppDependencies.preview(.freshInstall)
+        let provider = MockCloudAccountProvider(status: .syncing, isImporting: true, isAwaitingFirstSync: true)
+        let home = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                                 handicaps: dependencies.handicaps, courses: dependencies.courses, cloud: provider, cloudStore: dependencies.cloudStore)
+        #expect(!home.showsInitialSync) // loading isn't an empty store yet
+        home.refresh()
+        #expect(home.showsInitialSync)
+        // The import has written a player, but the change stream hasn't reached Home yet.
+        try dependencies.players.create(firstName: "Restored", lastName: "", color: .lake, photoData: nil, startingIndex: nil)
+        #expect(home.showsInitialSync && home.playerCount == 0)
+        let waiting = Task { await home.refreshWhenFirstSyncEnds() }
+        for _ in 0..<20 { await Task.yield() }
+        provider.isAwaitingFirstSync = false
+        provider.isImporting = false
+        await waiting.value
+        #expect(home.playerCount == 1)
+        #expect(!home.showsInitialSync)
+        await home.refreshWhenFirstSyncEnds() // nothing to wait for: returns at once
+    }
+
+    @Test func theSyncCardNeedsAnEmptyStore() throws {
+        let dependencies = AppDependencies.preview(.freshInstall)
+        let provider = MockCloudAccountProvider(isAwaitingFirstSync: true)
+        let home = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                                 handicaps: dependencies.handicaps, courses: dependencies.courses, cloud: provider, cloudStore: dependencies.cloudStore)
+        home.refresh()
+        #expect(home.showsInitialSync)
+        let outside = try dependencies.outsideScores.addCourse(name: "Outside", teeName: "", courseRating: 72, slope: 113)
+        home.refresh()
+        #expect(!home.showsInitialSync) // hidden data counts: not a fresh store
+        try dependencies.outsideScores.deleteCourse(outside)
+        home.refresh()
+        #expect(home.showsInitialSync)
+        provider.isAwaitingFirstSync = false
+        #expect(!home.showsInitialSync)
+        let full = HomeViewModel(dependencies: AppDependencies.preview(.onePlayer))
+        full.refresh()
+        #expect(!full.showsInitialSync)
     }
 }
 

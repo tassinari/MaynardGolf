@@ -59,6 +59,11 @@ final class HomeViewModel {
     var showsRestoring: Bool {
         storeIsEmpty && cloud.isImporting && roundState == .freshInstall && recentRounds.isEmpty && !hasDeletedRounds
     }
+    /// The first launch's "Syncing iCloud…" card in place of the empty Players and Recent rounds cards, while the
+    /// store is empty and the first import may still bring data (IC-BH-03, HOME-PLY-E3, #447).
+    var showsInitialSync: Bool {
+        storeIsEmpty && cloud.isAwaitingFirstSync && roundState == .freshInstall && recentRounds.isEmpty && !hasDeletedRounds
+    }
     var showsAddPlayer: Bool { (1...2).contains(playerCount) }
     /// Completed rounds, newest first: 3 with a round in progress or summary cards, else 4 (HOME-RR-02).
     private(set) var recentRounds: [RoundSummary] = []
@@ -197,6 +202,20 @@ final class HomeViewModel {
     /// the rounds repository, the more natural stream for it.
     func observe() async {
         refresh()
-        for await _ in rounds.changes() { refresh() }
+        await withDiscardingTaskGroup { group in
+            group.addTask { @MainActor in await self.refreshWhenFirstSyncEnds() }
+            for await _ in rounds.changes() { refresh() }
+            group.cancelAll()
+        }
+    }
+
+    /// Reads the store as soon as the first import ends, so the imported data (or the empty state) replaces
+    /// "Syncing iCloud…" at once instead of the empty state flashing until the change stream catches up (#447).
+    func refreshWhenFirstSyncEnds() async {
+        guard cloud.isAwaitingFirstSync else { return }
+        for await waiting in Observations({ self.cloud.isAwaitingFirstSync }) where !waiting {
+            refresh()
+            return
+        }
     }
 }

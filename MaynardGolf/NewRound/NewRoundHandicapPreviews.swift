@@ -22,8 +22,11 @@ private func handicapPreview(_ count: Int, format: RoundFormat = .stroke, team: 
     model.usesHandicaps = enabled
     if overridden, let first = model.selection.first { model.setOverride(.strokes(12), for: first) }
     return ScrollView {
-        NewRoundHandicapView(model: model) {}
-            .padding(.horizontal, DSSpacing.gutter).padding(.vertical, DSSpacing.l)
+        VStack(alignment: .leading, spacing: 0) {
+            NewRoundHandicapHeader(model: model)
+            if model.usesHandicaps { NewRoundHandicapDetails(model: model) {} }
+        }
+        .padding(.horizontal, DSSpacing.gutter).padding(.vertical, DSSpacing.l)
     }
     .background(Color.ds.background.ignoresSafeArea())
     .task { await d.handicaps.start(changes: d.tracker.stream()) }

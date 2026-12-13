@@ -179,7 +179,15 @@ final class NewRoundViewModel {
     }
 
     /// Live values use the same own-tee inputs, settings and overrides as RoundSetup (NR-HC-02/08).
-    var handicapSection: NewRoundHandicapSection? {
+    var handicapSection: NewRoundHandicapSection? { handicapSection(enabled: usesHandicaps) }
+
+    /// What the Handicap details show, worked out as if the switch were on, whatever it is now (NR-HC-01, #452).
+    /// The details stay laid out while they're closed, so the table can measure them before they open and keep them
+    /// on screen while they close; a switch that just turned on or off never changes their height mid-animation.
+    /// Display only: tee off and every saved value read `handicapSection`, which follows `usesHandicaps`.
+    var handicapDetails: NewRoundHandicapSection? { handicapSection(enabled: true) }
+
+    private func handicapSection(enabled: Bool) -> NewRoundHandicapSection? {
         guard let course else { return nil }
         var inputs: [PlayingHandicaps.Player] = []
         for card in slots.players {
@@ -190,8 +198,8 @@ final class NewRoundViewModel {
         let values = PlayingHandicaps(players: inputs, course: course, holeCount: holeCount,
                                      format: format == .stroke ? .stroke : .match,
                                      teamFormat: showsTeamFormat && teamFormat == .scramble ? .scramble : .bestBall,
-                                     allowance: allowancePercent, handicapsEnabled: usesHandicaps, overrides: overrides)
-        return NewRoundHandicapSection(enabled: usesHandicaps, format: format, calculation: values)
+                                     allowance: allowancePercent, handicapsEnabled: enabled, overrides: overrides)
+        return NewRoundHandicapSection(enabled: enabled, format: format, calculation: values)
     }
 
     /// Replaces either override kind for a selected player; invalid input leaves the last valid value (NR-OV).

@@ -47,6 +47,7 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         _ = model.loadError
         _ = model.players
         _ = model.handicapSection
+        _ = model.usesHandicaps
         _ = model.marqueePlayerID
         // A hosting-header replacement during a native move can cancel UIKit's transaction.
         // Rows observe tee visibility directly; defer controller changes until the session settles.

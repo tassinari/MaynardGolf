@@ -215,8 +215,8 @@ struct SettingsView: View {
                     openURL(AppLinks.rateApp)
                 }
                 DSDivider()
-                actionRow(Text("See the source on GitHub", comment: "Settings: opens the public source repository."), id: "settings.sourceCode",
-                          hint: Text("A free and open source project", comment: "Settings: subtitle under the GitHub source link.")) {
+                actionRow(Text("Contribute on Github", comment: "Settings: opens the public source repository."), id: "settings.sourceCode",
+                          hint: Text("Maynard golf is free and open source", comment: "Settings: subtitle under the GitHub source link.")) {
                     openURL(AppLinks.sourceCode)
                 }
                 DSDivider()

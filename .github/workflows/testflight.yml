@@ -19,7 +19,7 @@ env:
 
 jobs:
   test:
-    name: Unit tests (Debug and Release)
+    name: Unit tests (Release)
     runs-on: xcode-27
     timeout-minutes: 90
     concurrency:
@@ -37,12 +37,6 @@ jobs:
       - name: Run automation unit tests
         run: scripts/build.sh selftest
       # Shared hosted runners run correctness tests; hardware-sensitive budgets stay local.
-      - name: Run Debug unit tests
-        run: |
-          scripts/build.sh test-unit --device "iPhone 18 Pro" --os 27 \
-            --skip-testing "MaynardGolfTests/BundleCourseDirectoryTests/theBudgetOnTheFullList()" \
-            --skip-testing "MaynardGolfTests/HandicapManagerTests/twoHundredRoundsAreFast()" \
-            --skip-testing "MaynardGolfTests/RoundPDFFidelityTests/renderIsFast()"
       - name: Run optimized Release unit tests
         run: |
           scripts/build.sh test-optimized --device "iPhone 18 Pro" --os 27 \
@@ -103,7 +97,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # The required job passed Debug and Release unit tests for this exact commit.
+          # The required job passed Release unit tests for this exact commit.
           scripts/build.sh release --skip-tests
       - name: Package release archive and logs
         if: always()

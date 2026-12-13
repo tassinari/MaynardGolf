@@ -24,7 +24,7 @@ is **1.2.1** (docs/README.md X-18). `MARKETING_VERSION` is in `Config/App.xcconf
 
 ## Build & Test
 
-GitHub Actions `testflight.yml` runs automation self-tests and Debug/optimized Release unit tests
+GitHub Actions `testflight.yml` runs automation self-tests and optimized Release unit tests only
 when a PR into `main` is
 opened, reopened, or updated, using Xcode 27.2 and iPhone 18 Pro / iOS 27. Pushes and merges into
 `main` do not trigger a TestFlight build. Manual runs default to tests only; uploading requires
@@ -32,7 +32,7 @@ selecting `main` and explicitly enabling `upload_to_testflight`, after which tes
 before the archive/upload job runs. UI tests, lint, and the combined coverage gate run locally
 through `scripts/build.sh test`; hosted unit coverage is partial-suite reporting only.
 GitHub excludes performance/timing budgets for course search, handicap calculation, and PDF rendering
-from both Debug and Release. Keep new performance tests in both workflow exclusion lists; local
+from the hosted Release run. Keep new performance tests in the workflow exclusion list; local
 runs retain all benchmarks. Correctness tests, including timeout/cancellation behavior, remain enabled. Signing setup and artifacts are documented in `scripts/README.md`.
 
 **Use `scripts/build.sh`** (details in `scripts/README.md`). It picks an iPhone 18 Pro simulator on

@@ -356,7 +356,7 @@ struct HolePlayViewModelTests {
     @Test func showMyLocationAsksThenMeasuresFromThePlayer() async throws {
         let location = FakeLocation(position: onCourse)
         let model = try await locating(location)
-        let fromTee = try #require(model.shotYardages?.targets[0]).toTarget
+        let fromTee = try #require(model.shotYardages?.waypoint).toTarget
         model.toggleLocation()
         #expect(location.requests == 1 && !model.isShowingLocation) // waiting for the answer
         #expect(model.playerPosition == nil)
@@ -365,7 +365,7 @@ struct HolePlayViewModelTests {
         model.locationAuthorizationChanged()
         #expect(model.isShowingLocation && location.starts == 1)
         #expect(model.playerPosition == onCourse)
-        #expect(try #require(model.shotYardages?.targets[0]).toTarget != fromTee)
+        #expect(try #require(model.shotYardages?.waypoint).toTarget != fromTee)
         // The overview places the same position on the master (HM-OV-05, #227).
         let imagery = try #require(model.imagery.manifest)
         #expect(model.overviewLocation == CourseOverview.mapPoint(onCourse, master: imagery.master))
@@ -783,7 +783,7 @@ struct RoundByIDTests {
 
 // MARK: - Shot lines (14-shot-lines, #106)
 
-/// The view model's shot line: targets per hole, drags, VoiceOver steps, yardages and the setting.
+/// The view model's shot line: the waypoint and pin per hole, drags, VoiceOver steps, yardages and the setting.
 @MainActor
 struct HolePlayShotLineTests {
     private let context: ModelContext
@@ -807,18 +807,18 @@ struct HolePlayShotLineTests {
         return model
     }
 
-    /// SL-TG-05: the targets start for the hole shown, go back to the start when the hole changes, and stay
-    /// where they were dragged when a score reloads the round.
+    /// SL-TG-05: the waypoint and pin start for the hole shown, go back to the start when the hole changes, and
+    /// stay where they were dragged when a score reloads the round.
     @Test func targetsFollowTheHole() throws {
         let model = try model()
         let start = try #require(model.shot)
         #expect(start.hole == 1)
-        model.step(.target(0), towardPin: true)
+        model.step(.waypoint, towardPin: true)
         model.step(.pin, towardPin: true)
         model.load() // a reload (a saved score) keeps the drag
-        #expect(model.shot?.targets != start.targets && model.shot?.pin != start.pin)
+        #expect(model.shot?.placed != nil && model.shot?.pin != start.pin)
         model.show(hole: 2)
-        #expect(model.shot?.hole == 2 && model.shot?.targets.count == 2)
+        #expect(model.shot?.hole == 2 && model.shot?.placed == nil && model.shotRoute?.waypoint != nil)
         model.show(hole: 1)
         #expect(model.shot == start) // back at the start
     }
@@ -833,17 +833,17 @@ struct HolePlayShotLineTests {
         let projection = try #require(model.shotProjection(size: screen))
         model.show(hole: 2)
         let before = try #require(model.shotYardages)
-        #expect(before.targets.count == 2)
-        model.beginDrag(.target(1))
-        #expect(haptics.played.last == .selection && model.shot?.active == .target(1))
+        #expect(before.waypoint != nil)
+        model.beginDrag(.waypoint)
+        #expect(haptics.played.last == .selection && model.shot?.active == .waypoint)
         #expect(!model.isPlacingPin) // only a tap on the green zooms (SL-TG-10)
         let playable = ShotLayout.playable(screen: screen, top: 250, bottom: 700)
-        model.move(.target(1), to: CGPoint(x: -100, y: 400), playable: playable, projection: projection)
-        let moved = try #require(model.shot?.targets[1])
+        model.move(.waypoint, to: CGPoint(x: -100, y: 400), playable: playable, projection: projection)
+        let moved = try #require(model.shot?.placed)
         #expect(abs(projection.point(for: moved).x - playable.minX) < 0.5) // held at the edge
         let after = try #require(model.shotYardages)
-        #expect(after.targets[1] != before.targets[1] && after.targets[0] == before.targets[0])
-        let yardage = try #require(after.targets[1])
+        #expect(after.waypoint != before.waypoint)
+        let yardage = try #require(after.waypoint)
         #expect(model.yardageAnnouncement == "\(Int(yardage.toTarget.rounded())) yards to target, \(Int(yardage.toPin.rounded())) to pin")
         // Placing the pin needs the green tapped first (SL-TG-10).
         let green = try #require(model.shot?.green)
@@ -884,13 +884,13 @@ struct HolePlayShotLineTests {
         model.placePin(under: CGPoint(x: 100, y: 300), playable: playable, projection: projection) // zoomed out: ignored
         #expect(model.shot?.pin == placed)
         // Cancel (the x button) puts the pin and the active marker back and zooms out; with nothing open it does nothing.
-        model.beginDrag(.target(0))
+        model.beginDrag(.waypoint)
         model.beginPlacingPin(playable: playable, projection: projection)
         model.placePin(under: CGPoint(x: 120, y: 380), playable: playable, projection: projection)
         model.cancelPlacingPin()
-        #expect(!model.isPlacingPin && model.shot?.pin == placed && model.shot?.active == .target(0))
+        #expect(!model.isPlacingPin && model.shot?.pin == placed && model.shot?.active == .waypoint)
         model.cancelPlacingPin()
-        #expect(model.shot?.pin == placed && model.shot?.active == .target(0))
+        #expect(model.shot?.pin == placed && model.shot?.active == .waypoint)
         // Opening the course map ends it (#249's review), and so does a hole change.
         model.beginPlacingPin(playable: playable, projection: projection)
         await model.imagery.waitForLoads()
@@ -903,13 +903,13 @@ struct HolePlayShotLineTests {
         #expect(!model.isPlacingPin && model.shot?.pin == model.shot?.green)
     }
 
-    /// SL-DR-04, SL-YD-08 (#185): a par 3 has no target; the pin owns the panel, measured from the tee.
+    /// SL-DR-04, SL-YD-08 (#185): a par 3 has no waypoint; the pin owns the panel, measured from the tee.
     @Test func parThreesPinIsTheTarget() async throws {
         let model = try model()
         await model.loadMap()
         model.show(hole: 3)
         let yardages = try #require(model.shotYardages)
-        #expect(yardages.targets.isEmpty && yardages.pin > 100 && model.shotRoute?.active == .pin)
+        #expect(yardages.waypoint == nil && yardages.pin > 100 && model.shotRoute?.active == .pin)
         #expect(model.yardageAnnouncement == "\(Int(yardages.pin.rounded())) yards to pin")
     }
 
@@ -922,26 +922,31 @@ struct HolePlayShotLineTests {
         model.load()
         await model.loadMap()
         let shot = try #require(model.shot)
-        let fairway = Coordinate(latitude: (shot.tee.latitude + shot.targets[0].latitude) / 2,
-                                 longitude: (shot.tee.longitude + shot.targets[0].longitude) / 2)
+        let fairway = Coordinate(latitude: (shot.tee.latitude + shot.line[1].latitude) / 2,
+                                 longitude: (shot.tee.longitude + shot.line[1].longitude) / 2)
         location.position = fairway
         location.answerPrompt()
         model.toggleLocation()
         model.locationAuthorizationChanged()
         #expect(model.shotRoute?.startsAtPlayer == true && model.shotRoute?.start == fairway)
-        #expect(model.shotYardages?.targets[0]?.toTarget == YardageCalculator.yards(from: fairway, to: shot.targets[0]))
-        // SL-TG-09: stepped back toward the player, the target stops short of their reach and stays on the line.
-        for _ in 0..<30 { model.step(.target(0), towardPin: false) }
-        let target = try #require(model.shot?.targets[0])
+        let waypoint = try #require(model.shotRoute?.waypoint)
+        #expect(model.shotYardages?.waypoint?.toTarget == YardageCalculator.yards(from: fairway, to: waypoint))
+        // SL-TG-09: stepped back toward the player, the waypoint stops short of their reach and stays on the line.
+        for _ in 0..<30 { model.step(.waypoint, towardPin: false) }
+        let target = try #require(model.shot?.placed)
         #expect(YardageCalculator.yards(from: fairway, to: target) > ShotRoute.targetReach)
-        #expect(model.shotRoute?.targets == [0] && model.shotRoute?.active == .target(0))
+        #expect(model.shotRoute?.waypoint == target && model.shotRoute?.active == .waypoint)
+        // SL-GP-06 (#422): on the green nothing is planned.
+        location.position = shot.green
+        model.locationAuthorizationChanged()
+        #expect(model.shotRoute?.isAtGreen == true && model.shotRoute?.waypoint == nil)
     }
 
-    /// SL-YD-03, SL-TS-03: TO TARGET starts at the round's tee.
+    /// SL-YD-03, SL-TS-03: the waypoint is planned from the round's tee (#422).
     @Test func theRoundsTeeSetsTheYards() throws {
-        let blue = try #require(try model(tee: .blue).shotYardages?.targets[0])
-        let red = try #require(try model(tee: .red).shotYardages?.targets[0])
-        #expect(blue.toTarget > red.toTarget && blue.toPin == red.toPin)
+        let blue = try #require(try model(tee: .blue).shotYardages?.waypoint)
+        let red = try #require(try model(tee: .red).shotYardages?.waypoint)
+        #expect(blue != red)
     }
 
     /// SL-DR-06: the setting comes from Settings; before a load there's no shot and nothing to announce.

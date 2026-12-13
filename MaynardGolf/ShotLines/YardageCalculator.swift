@@ -12,12 +12,11 @@ struct TargetYardage: Equatable, Sendable {
     let toPin: Double
 }
 
-/// Every number the shot line can show (SL-YD-03, 07, 08): each target still on the line, and the pin's own.
+/// Every number the shot line can show (SL-YD-03, 07, 08): the waypoint's, when the line has one, and the pin's.
 struct ShotYardages: Equatable, Sendable {
-    /// By target index (`ShotTargets.targets`); targets GPS has dropped have none (SL-GP-03).
-    let targets: [Int: TargetYardage]
-    /// The pin's panel: from the last target still on the line, or with none, from the player (on the course) or
-    /// the tee (SL-YD-08).
+    /// The waypoint's numbers; nil while the line has none (SL-GP-03).
+    let waypoint: TargetYardage?
+    /// The pin's panel: from the waypoint, or without one, from the player (on the course) or the tee (SL-YD-08).
     let pin: Double
 }
 
@@ -37,23 +36,17 @@ enum YardageCalculator {
         return 2 * earthRadius * asin(min(1, sqrt(h))) / metresPerYard
     }
 
-    /// The numbers along `route` (SL-YD-03, 04, 08): each target's TO TARGET from the start of its leg (the line's
-    /// start for the first target on it, the target before it otherwise), and TO PIN from the target. With a
-    /// player position inside `course` (south, west, north, east), the `route.active` target's TO TARGET is from
-    /// the player instead (SL-YD-04); a position outside the course is ignored.
-    static func yardages(route: ShotRoute, targets: [Coordinate], pin: Coordinate, player: Coordinate? = nil,
-                         course: [Double]) -> ShotYardages {
+    /// The numbers along `route` (SL-YD-03, 04, 08): the waypoint's TO TARGET from the line's start and TO PIN from
+    /// the waypoint. With a player position inside `course` (south, west, north, east), the active waypoint's TO
+    /// TARGET is from the player instead (SL-YD-04); a position outside the course is ignored.
+    static func yardages(route: ShotRoute, player: Coordinate? = nil, course: [Double]) -> ShotYardages {
         let onCourse = player.flatMap { isInside($0, bounds: course) ? $0 : nil }
-        var numbers: [Int: TargetYardage] = [:]
-        var legStart = route.start
-        for index in route.targets {
-            let target = targets[index]
-            let from = route.active == .target(index) ? onCourse ?? legStart : legStart
-            numbers[index] = TargetYardage(toTarget: yards(from: from, to: target), toPin: yards(from: target, to: pin))
-            legStart = target
+        let waypoint = route.waypoint.map { target in
+            let from = route.active == .waypoint ? onCourse ?? route.start : route.start
+            return TargetYardage(toTarget: yards(from: from, to: target), toPin: yards(from: target, to: route.pin))
         }
-        let pinFrom = route.targets.last.map { targets[$0] } ?? onCourse ?? route.start
-        return ShotYardages(targets: numbers, pin: yards(from: pinFrom, to: pin))
+        let pinFrom = route.waypoint ?? onCourse ?? route.start
+        return ShotYardages(waypoint: waypoint, pin: yards(from: pinFrom, to: route.pin))
     }
 
     /// Whether a coordinate is inside south, west, north, east bounds (the course map's, `boundsSWNE`).

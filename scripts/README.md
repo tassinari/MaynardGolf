@@ -153,10 +153,16 @@ TestFlight → Run workflow**, choose `main`, and explicitly enable **upload_to_
 that combination can archive and upload, after the unit-test job passes for the same commit.
 Merging this workflow does not create a TestFlight build.
 
-Both hosted unit runs exclude only
-`MaynardGolfTests/BundleCourseDirectoryTests/theBudgetOnTheFullList()`: shared runners cannot
-reliably enforce its 16 ms search budget. Search correctness tests still run, and local runs
-keep the timing test enabled.
+Both hosted unit runs exclude all current hardware-sensitive timing/performance tests:
+
+- `BundleCourseDirectoryTests.theBudgetOnTheFullList()` — course loading and search budgets.
+- `HandicapManagerTests.twoHundredRoundsAreFast()` — handicap, breakdown and history budgets.
+- `RoundPDFFidelityTests.renderIsFast()` — PDF rendering budget.
+
+These tests remain enabled in local runs. Keep both workflow exclusion lists current when adding
+performance tests. GitHub runs correctness tests, including screenshot-store protection, search
+results, handicap calculations, PDF content/fidelity, and timeout/cancellation behavior. Test
+waits used to observe asynchronous behavior are not performance benchmarks and remain enabled.
 
 Both jobs use GitHub-hosted `xcode-27` with Xcode 27.2, matching the local compiler. Tests use
 iPhone 18 Pro on the newest installed iOS 27 runtime. When GitHub retires that

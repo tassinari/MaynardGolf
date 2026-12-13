@@ -30,7 +30,10 @@ opened, reopened, or updated, using Xcode 27.2 and iPhone 18 Pro / iOS 27. Pushe
 `main` do not trigger a TestFlight build. Manual runs default to tests only; uploading requires
 selecting `main` and explicitly enabling `upload_to_testflight`, after which tests must pass
 before the archive/upload job runs. UI tests, lint, and the combined coverage gate run locally
-through `scripts/build.sh test`; hosted unit coverage is partial-suite reporting only. Signing setup and artifacts are documented in `scripts/README.md`.
+through `scripts/build.sh test`; hosted unit coverage is partial-suite reporting only.
+GitHub excludes performance/timing budgets for course search, handicap calculation, and PDF rendering
+from both Debug and Release. Keep new performance tests in both workflow exclusion lists; local
+runs retain all benchmarks. Correctness tests, including timeout/cancellation behavior, remain enabled. Signing setup and artifacts are documented in `scripts/README.md`.
 
 **Use `scripts/build.sh`** (details in `scripts/README.md`). It picks an iPhone 18 Pro simulator on
 the newest iOS 27 runtime (the app targets iOS 26, X-12), boots it, and keeps logs and result bundles under `build/`.

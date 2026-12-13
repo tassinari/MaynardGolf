@@ -284,7 +284,8 @@ struct ShotRouteTests {
     @Test func aDraggedWaypointLastsForTheShot() throws {
         let five = shot(2)
         let player = short(five, yards: 400)
-        let spot = short(five, yards: 150)
+        let spot = short(five, yards: 200) // not 150, where the calculated waypoint is from 400 out
+        #expect(five.route(player: player).waypoint != spot)
         var dragged = five
         dragged.move(.waypoint, to: spot, player: player)
         #expect(dragged.placed == spot && dragged.placedFrom == player && dragged.route(player: player).waypoint == spot)

@@ -85,7 +85,7 @@ struct ShotProjectionTests {
         #expect(distance(projection.point(for: hole.teeBoxes.blue), projection.point(for: hole.teeBoxes.red)) > 5)
         let course = data.imagery.master.boundsSWNE
         let blue = data.yardages(hole: 1, tee: .blue, course: course), red = data.yardages(hole: 1, tee: .red, course: course)
-        let (b, r) = (try #require(blue.waypoint), try #require(red.waypoint))
+        let (b, r) = (try #require(blue.waypoints.first), try #require(red.waypoints.first))
         #expect(abs(b.toPin - r.toPin) > 5) // red's waypoint is held 100 yards short of the green, blue's isn't
     }
 
@@ -93,7 +93,7 @@ struct ShotProjectionTests {
     @Test func parThreeMeasuresToThePin() throws {
         let hole = data.course.holes[2]
         let yards = data.yardages(hole: 3, course: data.imagery.master.boundsSWNE)
-        #expect(yards.waypoint == nil)
+        #expect(yards.waypoints.first == nil)
         #expect(yards.pin == YardageCalculator.yards(from: hole.teeBoxes.white, to: hole.greenCoordinates.center) && yards.pin > 100)
     }
 }
@@ -131,17 +131,21 @@ struct YardageCalculatorTests {
         }
     }
 
-    /// SL-YD-03, 08: on the par 5 the waypoint measures from the tee and to the pin; the pin's own number is from
-    /// the waypoint.
+    /// SL-YD-03, 08: on the par 5 each waypoint's TO TARGET is its leg (from the tee, then from waypoint 1) and its
+    /// TO PIN is from it; the pin's own number is from the layup.
     @Test func parFiveLegs() throws {
         let hole = try #require(data.course.holes.first { $0.par == 5 })
         let shot = data.shot(hole: hole.number)
         let route = shot.route(player: nil)
-        let (waypoint, pin, tee) = (try #require(route.waypoint), hole.greenCoordinates.center, hole.teeBoxes.white)
+        try #require(route.waypoints.count == 2)
+        let (first, layup) = (route.waypoints[0], route.waypoints[1])
+        let (pin, tee) = (hole.greenCoordinates.center, hole.teeBoxes.white)
         let yards = data.yardages(hole: hole.number, course: data.imagery.master.boundsSWNE)
-        #expect(yards.waypoint == TargetYardage(toTarget: YardageCalculator.yards(from: tee, to: waypoint),
-                                                toPin: YardageCalculator.yards(from: waypoint, to: pin)))
-        #expect(yards.pin == YardageCalculator.yards(from: waypoint, to: pin))
+        #expect(yards.waypoints == [
+            TargetYardage(toTarget: YardageCalculator.yards(from: tee, to: first), toPin: YardageCalculator.yards(from: first, to: pin)),
+            TargetYardage(toTarget: YardageCalculator.yards(from: first, to: layup), toPin: YardageCalculator.yards(from: layup, to: pin)),
+        ])
+        #expect(yards.pin == YardageCalculator.yards(from: layup, to: pin))
     }
 
     /// SL-YD-05: a target at the same spot gives the same yards on the smallest and largest screens.
@@ -164,12 +168,15 @@ struct YardageCalculatorTests {
         var shot = data.shot(hole: hole.number)
         let player = Coordinate(latitude: (bounds[0] + bounds[2]) / 2, longitude: (bounds[1] + bounds[3]) / 2)
         let route = shot.route(player: player)
-        let waypoint = try #require(route.waypoint)
-        try #require(!route.startsAtPlayer && route.active == .waypoint)
+        let waypoint = try #require(route.waypoints.first)
+        try #require(!route.startsAtPlayer && route.active == .waypoint(0))
         let base = YardageCalculator.yardages(route: route, course: bounds)
         let mine = YardageCalculator.yardages(route: route, player: player, course: bounds)
-        #expect(mine.waypoint?.toTarget == YardageCalculator.yards(from: player, to: waypoint))
-        #expect(mine.waypoint?.toPin == base.waypoint?.toPin && mine.pin == base.pin)
+        #expect(mine.waypoints.first?.toTarget == YardageCalculator.yards(from: player, to: waypoint))
+        #expect(mine.waypoints.first?.toPin == base.waypoints.first?.toPin && mine.pin == base.pin)
+        #expect(mine.waypoints.last == base.waypoints.last && mine.waypoints.count == 2) // the layup's leg is fixed
+        shot.activate(.waypoint(1))
+        #expect(YardageCalculator.yardages(route: shot.route(player: player), player: player, course: bounds) == base)
         let away = Coordinate(latitude: 40.7, longitude: -74.0)
         #expect(YardageCalculator.yardages(route: route, player: away, course: bounds) == base)
         shot.activate(.pin)
@@ -184,11 +191,11 @@ struct YardageCalculatorTests {
         let shot = data.shot(hole: 1)
         let fairway = HoleLine.point(along: shot.line, at: 60)
         let route = shot.route(player: fairway)
-        let waypoint = try #require(route.waypoint)
+        let waypoint = try #require(route.waypoints.first)
         let walking = YardageCalculator.yardages(route: route, player: fairway, course: bounds)
-        #expect(walking.waypoint?.toTarget == YardageCalculator.yards(from: fairway, to: waypoint))
+        #expect(walking.waypoints.first?.toTarget == YardageCalculator.yards(from: fairway, to: waypoint))
         let inReach = HoleLine.point(along: shot.line, at: HoleLine.length(of: shot.line) - 150)
         let reached = YardageCalculator.yardages(route: shot.route(player: inReach), player: inReach, course: bounds)
-        #expect(reached.waypoint == nil && reached.pin == YardageCalculator.yards(from: inReach, to: shot.pin))
+        #expect(reached.waypoints.first == nil && reached.pin == YardageCalculator.yards(from: inReach, to: shot.pin))
     }
 }

@@ -83,15 +83,16 @@ struct ShotLineOverlay: View, Animatable {
                                 model.step(.pin, towardPin: step == .towardPin)
                             }
                         }
-                        // The waypoint, while the green is out of reach (SL-GP-03).
-                        if let waypoint = route.waypoint {
-                            let yardage = yardages.waypoint ?? TargetYardage(toTarget: 0, toPin: 0)
-                            DraggableMarker(marker: .waypoint, point: projection.point(for: waypoint),
+                        // The waypoints, while the green is out of reach: one, or two on a par 5 (SL-GP-03, 07).
+                        ForEach(route.waypoints.indices, id: \.self) { index in
+                            let yardage = yardages.waypoints.indices.contains(index)
+                                ? yardages.waypoints[index] : TargetYardage(toTarget: 0, toPin: 0)
+                            DraggableMarker(marker: .waypoint(index), point: projection.point(for: route.waypoints[index]),
                                             playable: playable, chrome: chrome, base: base, model: model,
                                             onEnd: announce) {
-                                TargetMarker(index: 1, yards: YardagePanel.wholeYards(yardage.toTarget),
+                                TargetMarker(index: index + 1, yards: YardagePanel.wholeYards(yardage.toTarget),
                                              toPin: YardagePanel.wholeYards(yardage.toPin)) { step in
-                                    model.step(.waypoint, towardPin: step == .towardPin)
+                                    model.step(.waypoint(index), towardPin: step == .towardPin)
                                 }
                             }
                             .opacity(targetsShown ? 1 : 0)
@@ -139,8 +140,8 @@ struct ShotLineOverlay: View, Animatable {
     private func panel(route: ShotRoute, yardages: ShotYardages, projection: ShotProjection,
                        screen: CGSize) -> some View {
         Group {
-            if route.active == .waypoint, let yardage = yardages.waypoint {
-                YardagePanel(toTarget: yardage.toTarget, toPin: yardage.toPin)
+            if case .waypoint(let index) = route.active, yardages.waypoints.indices.contains(index) {
+                YardagePanel(toTarget: yardages.waypoints[index].toTarget, toPin: yardages.waypoints[index].toPin)
             } else {
                 YardagePanel(toTarget: nil, toPin: yardages.pin)
             }

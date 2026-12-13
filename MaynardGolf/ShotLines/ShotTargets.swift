@@ -7,15 +7,16 @@ import CoreGraphics
 import Foundation
 
 /// One hole's shot line and what can be moved on it (14-shot-lines §2–3): the round's tee box, the hole's line from
-/// the course data, the pin, and a waypoint the user dragged. The waypoint itself is worked out from where the line
-/// starts (`ShotRoute`, SL-GP-03, #422): there's one only while the green is out of reach, and a par 3 never has one
-/// (SL-DR-04). The pin starts at the green center and moves too, placed after a tap on the green (SL-TG-08, 10).
+/// the course data, the pin, and waypoints the user dragged. The waypoints themselves are worked out from where the
+/// line starts (`ShotRoute`, SL-GP-03, #422): one only while the green is out of reach, a second on a par 5 for the
+/// layup, and never on a par 3 (SL-DR-04). The pin starts at the green center and moves too, placed after a tap on the green (SL-TG-08, 10).
 /// Nothing is saved (SL-TG-05). Pure, 100 % unit coverage (SL-TS-02, 05).
 struct ShotTargets: Equatable, Sendable {
     /// Something on the line that drags and can own the yardage panel (SL-TG-06, 08).
     enum Marker: Equatable, Hashable, Sendable {
-        /// The waypoint for the next shot, when the green is out of reach (SL-GP-03).
-        case waypoint
+        /// Waypoint `n` (0-based, in playing order): the next shot's, while the green is out of reach, and on a par 5
+        /// the layup after it (SL-GP-03, 07).
+        case waypoint(Int)
         case pin
     }
 
@@ -35,14 +36,15 @@ struct ShotTargets: Equatable, Sendable {
     let greenLine: [Coordinate]
     /// Where the pin is now: the green center until it's placed (SL-CD-04, SL-TG-08).
     private(set) var pin: Coordinate
-    /// The waypoint the user dragged; nil while it's calculated (SL-GP-03, SL-TG-02). It lasts for the shot it was
-    /// dragged for: until the player is `ShotRoute.dragLife` yards from `placedFrom`.
-    private(set) var placed: Coordinate?
+    /// The waypoints the user dragged, by index; one missing is calculated (SL-GP-03, SL-TG-02). They last for the
+    /// shot they were dragged for: until the player is `ShotRoute.dragLife` yards from `placedFrom`.
+    private(set) var placed: [Int: Coordinate] = [:]
     /// Where the player stood when they dragged the waypoint, or the tee when there was no position: without GPS
-    /// they're taken to be on the tee, so the drag still ends once they walk off (SL-GP-03, #422). Nil without a drag.
+    /// they're taken to be on the tee, so the drag still ends once they walk off (SL-GP-03, #422). Nil without a drag. A
+    /// later drag of either waypoint moves it.
     private(set) var placedFrom: Coordinate?
-    /// The marker the yardage panel follows: the one touched last; the waypoint when the hole appears, or the pin on
-    /// a par 3 (SL-TG-06). `ShotRoute.active` gives it to the pin while there's no waypoint (SL-GP-03).
+    /// The marker the yardage panel follows: the one touched last; waypoint 1 when the hole appears, or the pin on a
+    /// par 3 (SL-TG-06). `ShotRoute.active` gives it to the pin while that waypoint isn't on the line (SL-GP-03).
     private(set) var active: Marker
 
     init(hole: RoundHole, tee: Tee) {
@@ -54,7 +56,7 @@ struct ShotTargets: Equatable, Sendable {
         greenLine = [greens.front, greens.center, greens.back]
         line = Self.line(par: hole.par, tee: self.tee, approachShots: hole.source.approachShots, green: greens.center)
         pin = green
-        active = hole.par == 3 ? .pin : .waypoint
+        active = hole.par == 3 ? .pin : .waypoint(0)
     }
 
     /// The hole's line (#422): tee → the course data's approach shots → green center; a par 3 goes straight to the
@@ -69,15 +71,15 @@ struct ShotTargets: Equatable, Sendable {
         active = marker
     }
 
-    /// Moves a marker (a drag) and makes it the active one (SL-TG-02, 06, 08). The waypoint then stays where it was
+    /// Moves a marker (a drag) and makes it the active one (SL-TG-02, 06, 08). A waypoint then stays where it was
     /// put for this shot: until the player walks `ShotRoute.dragLife` yards from where they are now, or from the tee
-    /// when there's no `player` position (SL-GP-03, #422). A par 3 has no waypoint.
+    /// when there's no `player` position (SL-GP-03, #422). A par 3 has no waypoint, a par 4 one, a par 5 two.
     mutating func move(_ marker: Marker, to coordinate: Coordinate, player: Coordinate? = nil) {
         switch marker {
         case .pin: pin = coordinate
-        case .waypoint:
-            guard par != 3 else { return }
-            placed = coordinate
+        case .waypoint(let index):
+            guard (0..<ShotRoute.waypointCount(par: par)).contains(index) else { return }
+            placed[index] = coordinate
             placedFrom = player ?? tee
         }
         active = marker
@@ -87,18 +89,23 @@ struct ShotTargets: Equatable, Sendable {
     /// back there later doesn't bring it back (SL-GP-03, #422). Called as the position changes.
     mutating func forgetStaleDrag(player: Coordinate?) {
         guard ShotRoute.isStale(self, player: player) else { return }
-        placed = nil
+        placed = [:]
         placedFrom = nil
     }
 
-    /// VoiceOver's adjust (SL-TG-07, 08): moves a marker `yards` along the line drawn for `player`. The waypoint
-    /// goes toward the pin or back toward the line's start, stopping there. The pin goes farther from the point
-    /// before it (`towardPin`, "longer") or back toward it, stopping there.
+    /// VoiceOver's adjust (SL-TG-07, 08): moves a marker `yards` along the line drawn for `player`. A waypoint
+    /// goes toward the next point (the pin, or waypoint 2) or back toward the one before it (the line's start, or
+    /// waypoint 1), stopping there. The pin goes farther from the point before it (`towardPin`, "longer") or back
+    /// toward it, stopping there.
     mutating func step(_ marker: Marker, towardPin: Bool, yards: Double = 10, player: Coordinate? = nil) {
         let route = route(player: player)
         guard let from = route.coordinate(of: marker) else { return }
-        // The line is start → (waypoint) → pin, so the point before the pin is the one before the last.
-        let previous = marker == .pin ? route.points[route.points.count - 2] : route.start
+        // The line is start → waypoints → pin: waypoint n is point n + 1.
+        let index = switch marker {
+        case .pin: route.points.count - 1
+        case .waypoint(let n): n + 1
+        }
+        let previous = route.points[index - 1]
         let toward: Coordinate, length: Double
         if marker == .pin, towardPin {
             // Past the pin, along the line from the point before it.
@@ -108,7 +115,7 @@ struct ShotTargets: Equatable, Sendable {
                                 longitude: from.longitude + (from.longitude - previous.longitude) * yards / leg)
             length = yards
         } else {
-            toward = towardPin ? pin : previous
+            toward = towardPin ? route.points[index + 1] : previous
             length = YardageCalculator.yards(from: from, to: toward)
         }
         guard length > 0 else { return }
@@ -119,13 +126,13 @@ struct ShotTargets: Equatable, Sendable {
     }
 
     /// The line drawn now (SL-GP-01…06, #185, #422): from the tee, or from the player once they're on the hole and
-    /// past the tee, through the waypoint while the green is out of reach, to the pin.
+    /// past the tee, through the waypoints while the green is out of reach, to the pin.
     func route(player: Coordinate?) -> ShotRoute {
         ShotRoute(shot: self, player: player)
     }
 }
 
-/// The shot line with GPS (SL-GP-01…06, #185, #422): where it starts, its waypoint, and whether the player is at
+/// The shot line with GPS (SL-GP-01…06, #185, #422): where it starts, its waypoints, and whether the player is at
 /// the green, where nothing is drawn. Worked out again on every fix. Pure, 100 % unit coverage (SL-TS-11).
 struct ShotRoute: Equatable, Sendable {
     /// The player must be farther than this from the tee for the line to start at them (SL-GP-02).
@@ -137,8 +144,10 @@ struct ShotRoute: Equatable, Sendable {
     static let onHole = 75.0
     /// The green is out of reach, and the line gets a waypoint, beyond this many yards along the hole (SL-GP-03).
     static let reach = 250.0
-    /// The calculated waypoint is never closer than this to the green along the hole (SL-GP-03).
+    /// The calculated waypoints are never closer than this to the green along the hole (SL-GP-03, 07).
     static let approachLeave = 100.0
+    /// A par 5's layup waypoint is only added when it's a shot of more than this many yards (SL-GP-07).
+    static let layupMinimum = 50.0
     /// Within this many yards of the green's front → center → back the player is at the green and the line goes
     /// (SL-GP-06).
     static let greenReach = 10.0
@@ -147,21 +156,22 @@ struct ShotRoute: Equatable, Sendable {
     let start: Coordinate
     /// The line comes from the player's dot, so the tee marker is hidden (SL-GP-02).
     let startsAtPlayer: Bool
-    /// The waypoint on the line: the dragged one for the shot it was dragged for, otherwise the calculated one while
-    /// the green is out of reach; nil on a par 3, within reach or at the green (SL-GP-03, 04, 06).
-    let waypoint: Coordinate?
+    /// The waypoints on the line, in playing order: each the dragged one for the shot it was dragged for, otherwise
+    /// the calculated one: the first while the green is out of reach, and on a par 5 a layup after it. None on a par
+    /// 3, within reach or at the green (SL-GP-03…07).
+    let waypoints: [Coordinate]
     /// Where the pin is.
     let pin: Coordinate
-    /// Every point of the line: start → (waypoint) → pin.
+    /// Every point of the line: start → waypoints → pin.
     let points: [Coordinate]
-    /// The marker the panel follows: the active one, or the pin while there's no waypoint (SL-GP-03).
+    /// The marker the panel follows: the active one, or the pin while that waypoint isn't on the line (SL-GP-03).
     let active: ShotTargets.Marker
     /// The player is on the green or within `greenReach` of it: no line, waypoint or pin is drawn (SL-GP-06).
     let isAtGreen: Bool
 
     /// The next shot is to the green: a par 3, or the green within reach. The pin is then drawn as the target
     /// crosshair (SL-DR-05).
-    var pinIsTarget: Bool { waypoint == nil }
+    var pinIsTarget: Bool { waypoints.isEmpty }
 
     init(shot: ShotTargets, player: Coordinate?) {
         var from = shot.tee
@@ -172,32 +182,52 @@ struct ShotRoute: Equatable, Sendable {
         start = from
         startsAtPlayer = from != shot.tee
         pin = shot.pin
-        if isAtGreen || shot.par == 3 {
-            waypoint = nil
-        } else if let placed = shot.placed, !Self.isStale(shot, player: player) {
-            waypoint = placed
-        } else {
-            waypoint = Self.calculatedWaypoint(from: from, line: shot.line)
+        var waypoints: [Coordinate] = []
+        if !isAtGreen, shot.par != 3 {
+            let drags = Self.isStale(shot, player: player) ? [:] : shot.placed
+            if let first = drags[0] ?? Self.calculatedWaypoint(from: from, line: shot.line) {
+                waypoints.append(first)
+                if shot.par == 5, let layup = drags[1] ?? Self.layup(after: first, line: shot.line) {
+                    waypoints.append(layup)
+                }
+            }
         }
-        points = [start] + (waypoint.map { [$0] } ?? []) + [pin]
-        active = waypoint == nil ? .pin : shot.active
+        self.waypoints = waypoints
+        points = [start] + waypoints + [pin]
+        active = switch shot.active {
+        case .waypoint(let index) where waypoints.indices.contains(index): shot.active
+        default: .pin
+        }
     }
 
     /// Where `marker` is on this line, or nil for a waypoint it doesn't have.
     func coordinate(of marker: ShotTargets.Marker) -> Coordinate? {
-        marker == .pin ? pin : waypoint
+        switch marker {
+        case .pin: pin
+        case .waypoint(let index): waypoints.indices.contains(index) ? waypoints[index] : nil
+        }
     }
 
-    /// Whether the line follows `player` at all: not on a par 3, which keeps the dot apart (SL-GP-04), nor from a
-    /// position off this hole (SL-GP-05).
+    /// How many waypoints a hole of `par` can have: none on a par 3, two on a par 5 (the layup), one otherwise
+    /// (SL-DR-04).
+    static func waypointCount(par: Int) -> Int {
+        switch par {
+        case 3: 0
+        case 5: 2
+        default: 1
+        }
+    }
+
+    /// Whether the line follows `player` at all: not from a position off this hole (SL-GP-05). Par 3s follow too
+    /// (SL-GP-04, #422).
     static func follows(_ shot: ShotTargets, player: Coordinate) -> Bool {
-        shot.par != 3 && distance(from: player, toLine: shot.line) <= onHole
+        distance(from: player, toLine: shot.line) <= onHole
     }
 
     /// Whether `shot`'s dragged waypoint is for a shot already hit (SL-GP-03, #422): `player` is `dragLife` yards or
     /// more from where they dragged it (the tee, if dragged without a position). Without a position now it isn't.
     static func isStale(_ shot: ShotTargets, player: Coordinate?) -> Bool {
-        guard shot.placed != nil, let player, let from = shot.placedFrom else { return false }
+        guard !shot.placed.isEmpty, let player, let from = shot.placedFrom else { return false }
         return YardageCalculator.yards(from: from, to: player) >= dragLife
     }
 
@@ -208,6 +238,16 @@ struct ShotRoute: Equatable, Sendable {
         let along = HoleLine.progress(of: from, along: line)
         let remaining = HoleLine.length(of: line) - along
         guard remaining > reach else { return nil }
+        return HoleLine.point(along: line, at: along + min(reach, remaining - approachLeave))
+    }
+
+    /// A par 5's layup after `first` (SL-GP-07, #422): on the hole's `line`, `reach` yards on from `first`'s place on
+    /// it but never closer than `approachLeave` to the green; nil when that would be a shot of `layupMinimum` yards
+    /// or less.
+    static func layup(after first: Coordinate, line: [Coordinate]) -> Coordinate? {
+        let along = HoleLine.progress(of: first, along: line)
+        let remaining = HoleLine.length(of: line) - along
+        guard remaining - approachLeave > layupMinimum else { return nil }
         return HoleLine.point(along: line, at: along + min(reach, remaining - approachLeave))
     }
 

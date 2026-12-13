@@ -92,7 +92,7 @@ final class ShotLineUITests: MaynardUITestCase {
         waitForHole(x > 0.5 ? 6 : 4)
     }
 
-    /// SL-TS-09, SL-TG-05: hole 2 (par 5) has one waypoint, like every hole out of reach (#422); hole 3 (par 3) has
+    /// SL-TS-09, SL-TG-05: hole 2 (par 5) has two waypoints, the second its layup (#422); hole 3 (par 3) has
     /// none, and the pin's panel shows TO PIN alone (#185); a dragged target is back at its start after leaving the
     /// hole and coming back.
     func testTargetsByParAndReset() {
@@ -102,7 +102,7 @@ final class ShotLineUITests: MaynardUITestCase {
         XCTAssertNotEqual(toTarget, start)
         go(to: 2)
         assertExists("hole.target.1")
-        assertMissing("hole.target.2")
+        assertExists("hole.target.2")
         assertExists("hole.yardage.toPin")
         go(to: 3)
         assertExists("hole.yardage.toPin")

@@ -522,9 +522,10 @@ final class HolePlayViewModel {
     /// for the pin.
     var yardageAnnouncement: String? {
         guard let route = shotRoute, let yardages = shotYardages else { return nil }
-        guard route.active == .waypoint, let yardage = yardages.waypoint else {
+        guard case .waypoint(let index) = route.active, yardages.waypoints.indices.contains(index) else {
             return YardagePanel.spokenToPin(YardagePanel.wholeYards(yardages.pin))
         }
+        let yardage = yardages.waypoints[index]
         let toTarget = YardagePanel.wholeYards(yardage.toTarget), toPin = YardagePanel.wholeYards(yardage.toPin)
         return String(localized: "\(toTarget) yards to target, \(toPin) to pin",
                       comment: "Hole play, VoiceOver: announced when a target drag ends, e.g. '165 yards to target, 220 to pin'.")

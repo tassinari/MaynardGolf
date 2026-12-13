@@ -28,7 +28,7 @@ struct ShotTargetsTests {
         #expect(five.line == [h2.teeBoxes.white] + h2.approachShots + [h2.greenCoordinates.center])
         #expect(three.line == [h3.teeBoxes.white, h3.greenCoordinates.center])
         #expect(four.greenLine == [h1.greenCoordinates.front, h1.greenCoordinates.center, h1.greenCoordinates.back])
-        #expect(four.active == .waypoint && four.hole == 1 && four.par == 4 && four.placed == nil && four.pin == four.green)
+        #expect(four.active == .waypoint(0) && four.hole == 1 && four.par == 4 && four.placed.isEmpty && four.pin == four.green)
         #expect(three.active == .pin)
     }
 
@@ -50,29 +50,55 @@ struct ShotTargetsTests {
         var shot = targets(2)
         let spot = Coordinate(latitude: 42.444, longitude: -71.450)
         shot.activate(.pin)
-        shot.move(.waypoint, to: spot)
-        #expect(shot.placed == spot && shot.active == .waypoint && shot.route(player: nil).waypoint == spot)
+        shot.move(.waypoint(0), to: spot)
+        #expect(shot.placed[0] == spot && shot.active == .waypoint(0) && shot.route(player: nil).waypoints.first == spot)
         shot.move(.pin, to: spot)
         #expect(shot.pin == spot && shot.active == .pin && shot.route(player: nil).coordinate(of: .pin) == spot)
+        shot.move(.waypoint(1), to: spot) // a par 5's layup
+        #expect(shot.placed[1] == spot && shot.active == .waypoint(1) && shot.route(player: nil).waypoints == [spot, spot])
         var three = targets(3)
         let before = three
-        three.move(.waypoint, to: spot)
-        three.step(.waypoint, towardPin: true)
-        #expect(three == before && three.route(player: nil).coordinate(of: .waypoint) == nil)
+        three.move(.waypoint(0), to: spot)
+        three.step(.waypoint(0), towardPin: true)
+        #expect(three == before && three.route(player: nil).coordinate(of: .waypoint(0)) == nil)
+        var four = targets(1) // a par 4 has no second waypoint
+        let one = four
+        four.move(.waypoint(1), to: spot)
+        #expect(four == one && four.route(player: nil).coordinate(of: .waypoint(1)) == nil)
+    }
+
+    /// SL-DR-04, SL-GP-07: no waypoint on a par 3, one on a par 4, two on a par 5.
+    @Test(arguments: [(3, 0), (4, 1), (5, 2), (6, 1)])
+    func waypointsByPar(par: Int, count: Int) {
+        #expect(ShotRoute.waypointCount(par: par) == count)
+    }
+
+    /// SL-TG-07, SL-GP-07: on a par 5, waypoint 1 steps toward the layup and the layup toward the pin.
+    @Test func voiceOverStepsTowardTheLayup() throws {
+        var five = targets(2)
+        let route = five.route(player: nil)
+        let (first, layup) = (try #require(route.coordinate(of: .waypoint(0))), try #require(route.coordinate(of: .waypoint(1))))
+        five.step(.waypoint(0), towardPin: true)
+        let stepped = try #require(five.placed[0])
+        #expect(abs(YardageCalculator.yards(from: first, to: layup) - YardageCalculator.yards(from: stepped, to: layup) - 10) < 0.1)
+        let nowLayup = try #require(five.route(player: nil).coordinate(of: .waypoint(1)))
+        five.step(.waypoint(1), towardPin: true)
+        let steppedLayup = try #require(five.placed[1])
+        #expect(abs(YardageCalculator.yards(from: nowLayup, to: five.pin) - YardageCalculator.yards(from: steppedLayup, to: five.pin) - 10) < 0.1)
     }
 
     /// SL-TG-07: the waypoint goes 10 yards toward the pin or the line's start, never past the end.
     @Test func voiceOverStepsTheWaypoint() throws {
         var shot = targets(1)
-        let start = try #require(shot.route(player: nil).waypoint)
-        shot.step(.waypoint, towardPin: true)
-        let stepped = try #require(shot.placed)
+        let start = try #require(shot.route(player: nil).waypoints.first)
+        shot.step(.waypoint(0), towardPin: true)
+        let stepped = try #require(shot.placed[0])
         #expect(abs(YardageCalculator.yards(from: start, to: stepped) - 10) < 0.1)
         #expect(YardageCalculator.yards(from: stepped, to: shot.pin) < YardageCalculator.yards(from: start, to: shot.pin))
-        shot.step(.waypoint, towardPin: false, yards: 100_000) // a long step stops at the tee
-        #expect(shot.placed == shot.tee)
-        shot.step(.waypoint, towardPin: false) // already there: nothing to step toward
-        #expect(shot.placed == shot.tee)
+        shot.step(.waypoint(0), towardPin: false, yards: 100_000) // a long step stops at the tee
+        #expect(shot.placed[0] == shot.tee)
+        shot.step(.waypoint(0), towardPin: false) // already there: nothing to step toward
+        #expect(shot.placed[0] == shot.tee)
     }
 
     /// SL-TG-08 (#185): the pin steps 10 yards farther from the point before it, or back toward it, stopping there.
@@ -90,7 +116,7 @@ struct ShotTargetsTests {
         shot.step(.pin, towardPin: true) // on the tee there's no line to extend
         #expect(shot.pin == shot.tee)
         var four = targets(1) // a par 4's pin extends from its waypoint
-        let waypoint = try #require(four.route(player: nil).waypoint), pin = four.pin
+        let waypoint = try #require(four.route(player: nil).waypoints.first), pin = four.pin
         four.step(.pin, towardPin: true)
         #expect(abs(YardageCalculator.yards(from: waypoint, to: four.pin) - YardageCalculator.yards(from: waypoint, to: pin) - 10) < 0.1)
     }
@@ -198,18 +224,60 @@ struct ShotRouteTests {
         HoleLine.progress(of: point, along: shot.line) - HoleLine.progress(of: from, along: shot.line)
     }
 
-    /// SL-GP-01, 03: without a position the line is tee → waypoint → pin on a par 4 and a par 5 alike (one
-    /// waypoint), 250 yards along the hole from the tee; the pin isn't the target.
+    /// SL-GP-01, 03, 05: without a position the line is tee → waypoint → pin on a par 4, with the waypoint 250
+    /// yards along the hole from the tee; the pin isn't the target. A par 5 adds the layup.
     @Test func withoutAPosition() throws {
         for number in [1, 2] {
             let hole = shot(number)
             let route = hole.route(player: nil)
-            let waypoint = try #require(route.waypoint)
+            let waypoint = try #require(route.waypoints.first)
             #expect(route == ShotRoute(shot: hole, player: nil))
             #expect(route.start == hole.tee && !route.startsAtPlayer && !route.isAtGreen && !route.pinIsTarget)
-            #expect(route.points == [hole.tee, waypoint, hole.pin] && route.active == .waypoint)
+            #expect(route.points == [hole.tee] + route.waypoints + [hole.pin] && route.active == .waypoint(0))
+            #expect(route.waypoints.count == (number == 2 ? 2 : 1), "hole \(number)")
             #expect(abs(ahead(hole, waypoint, of: hole.tee) - ShotRoute.reach) < 0.5, "hole \(number)")
         }
+    }
+
+    /// SL-GP-07 (#422): from hole 2's tee the par 5 has two waypoints: 250 yards along the hole, then a layup that
+    /// leaves 100 yards to the green, both on the hole's line.
+    @Test func aParFiveLaysUp() throws {
+        let five = shot(2)
+        let route = five.route(player: nil)
+        let (first, layup) = (try #require(route.coordinate(of: .waypoint(0))), try #require(route.coordinate(of: .waypoint(1))))
+        #expect(route.points == [five.tee, first, layup, five.pin])
+        let length = HoleLine.length(of: five.line)
+        #expect(abs(length - HoleLine.progress(of: layup, along: five.line) - ShotRoute.approachLeave) < 0.5)
+        #expect(abs(ahead(five, layup, of: first) - (length - ShotRoute.reach - ShotRoute.approachLeave)) < 0.5)
+        #expect(ShotRoute.distance(from: layup, toLine: five.line) < 0.5)
+    }
+
+    /// SL-GP-07 (#422): the layup goes 250 yards on, but never closer than 100 to the green, and only when it's a shot
+    /// of more than 50 yards.
+    @Test(arguments: [(700.0, 250.0), (300.0, 200.0), (160.0, 60.0), (151.0, 51.0), (149.0, nil), (120.0, nil)] as [(Double, Double?)])
+    func theLayupIsCalculated(out: Double, expectedAhead: Double?) {
+        // A long straight line, so the full 250 fits too.
+        let line = [Coordinate(latitude: 42.40, longitude: -71.45), Coordinate(latitude: 42.42, longitude: -71.45)]
+        let from = HoleLine.point(along: line, at: HoleLine.length(of: line) - out)
+        let layup = ShotRoute.layup(after: from, line: line)
+        if let expectedAhead {
+            let ahead = layup.map { HoleLine.progress(of: $0, along: line) - HoleLine.progress(of: from, along: line) }
+            #expect(ahead.map { abs($0 - expectedAhead) < 0.5 } == true, "\(out) yards out")
+        } else {
+            #expect(layup == nil, "\(out) yards out")
+        }
+    }
+
+    /// SL-GP-07 (#422): walking hole 2, the layup goes once the first waypoint already leaves 150 yards or less; a
+    /// layup dragged for a shot that's no longer on the line leaves the panel to the pin.
+    @Test func theLayupGoesAsThePlayerWalks() throws {
+        let five = shot(2)
+        let far = five.route(player: short(five, yards: 390)) // waypoint 1 leaves 140: a 40-yard layup is too short
+        #expect(far.waypoints.count == 1)
+        var dragged = five
+        dragged.move(.waypoint(1), to: short(five, yards: 80))
+        let walked = dragged.route(player: short(five, yards: 300))
+        #expect(walked.waypoints.count == 1 && walked.active == .pin)
     }
 
     /// SL-GP-03 (#422): the waypoint is 250 yards ahead along the hole, but never closer than 100 yards to the green.
@@ -218,8 +286,8 @@ struct ShotRouteTests {
         let five = shot(2)
         let player = short(five, yards: out)
         let route = five.route(player: player)
-        let waypoint = try #require(route.waypoint)
-        #expect(route.startsAtPlayer && route.points == [player, waypoint, five.pin])
+        let waypoint = try #require(route.waypoints.first)
+        #expect(route.startsAtPlayer && route.points.prefix(2) == [player, waypoint] && route.points.last == five.pin)
         #expect(abs(ahead(five, waypoint, of: player) - expectedAhead) < 0.5)
         #expect(abs(HoleLine.length(of: five.line) - HoleLine.progress(of: waypoint, along: five.line) - (out - expectedAhead)) < 0.5)
     }
@@ -230,14 +298,14 @@ struct ShotRouteTests {
         let four = shot(1)
         let player = short(four, yards: 240)
         let route = four.route(player: player)
-        #expect(route.waypoint == nil && route.points == [player, four.pin] && route.active == .pin && route.pinIsTarget)
+        #expect(route.waypoints.first == nil && route.points == [player, four.pin] && route.active == .pin && route.pinIsTarget)
         #expect(ShotRoute.calculatedWaypoint(from: four.green, line: four.line) == nil) // past the end
     }
 
     /// SL-GP-03 (#422): on hole 2's dogleg the waypoint follows the hole's line, not the straight line to the pin.
     @Test func aDoglegBendsTheWaypoint() throws {
         let five = shot(2)
-        let waypoint = try #require(five.route(player: nil).waypoint)
+        let waypoint = try #require(five.route(player: nil).waypoints.first)
         #expect(ShotRoute.distance(from: waypoint, toLine: five.line) < 0.5)
         #expect(ShotRoute.distance(from: waypoint, toLine: [five.tee, five.pin]) > 20)
     }
@@ -251,7 +319,7 @@ struct ShotRouteTests {
         #expect(!near.startsAtPlayer && near.start == four.tee && near.points == four.route(player: nil).points)
         let fairway = along(four.tee, four.line[1], yards: 90)
         let walking = four.route(player: fairway)
-        #expect(walking.startsAtPlayer && walking.start == fairway && walking.waypoint != nil)
+        #expect(walking.startsAtPlayer && walking.start == fairway && walking.waypoints.first != nil)
     }
 
     /// SL-GP-06 (#422): the line to the pin stays until the player is within 10 yards of the green's front → center
@@ -261,7 +329,7 @@ struct ShotRouteTests {
             let hole = shot(number)
             let front = hole.greenLine[0]
             let onGreen = hole.route(player: hole.green)
-            #expect(onGreen.isAtGreen && onGreen.waypoint == nil && onGreen.active == .pin, "hole \(number)")
+            #expect(onGreen.isAtGreen && onGreen.waypoints.first == nil && onGreen.active == .pin, "hole \(number)")
             #expect(hole.route(player: along(front, hole.tee, yards: 9.5)).isAtGreen)
             let off = hole.route(player: along(front, hole.tee, yards: 11))
             #expect(!off.isAtGreen && off.points.last == hole.pin)
@@ -273,7 +341,7 @@ struct ShotRouteTests {
     @Test func noWaypointComesBackNearTheGreen() {
         let four = shot(1)
         for out in stride(from: 240.0, through: 0, by: -20) {
-            #expect(four.route(player: short(four, yards: out)).waypoint == nil, "\(out) yards out")
+            #expect(four.route(player: short(four, yards: out)).waypoints.first == nil, "\(out) yards out")
         }
     }
 
@@ -285,49 +353,52 @@ struct ShotRouteTests {
         let five = shot(2)
         let player = short(five, yards: 400)
         let spot = short(five, yards: 200) // not 150, where the calculated waypoint is from 400 out
-        #expect(five.route(player: player).waypoint != spot)
+        #expect(five.route(player: player).waypoints.first != spot)
         var dragged = five
-        dragged.move(.waypoint, to: spot, player: player)
-        #expect(dragged.placed == spot && dragged.placedFrom == player && dragged.route(player: player).waypoint == spot)
+        dragged.move(.waypoint(0), to: spot, player: player)
+        #expect(dragged.placed[0] == spot && dragged.placedFrom == player && dragged.route(player: player).waypoints.first == spot)
         let stillHere = short(five, yards: 380) // 20 yards on: the same shot
-        #expect(dragged.route(player: stillHere).waypoint == spot && !ShotRoute.isStale(dragged, player: stillHere))
+        #expect(dragged.route(player: stillHere).waypoints.first == spot && !ShotRoute.isStale(dragged, player: stillHere))
         dragged.forgetStaleDrag(player: stillHere)
-        #expect(dragged.placed == spot)
+        #expect(dragged.placed[0] == spot)
         let walked = short(five, yards: 370) // 30 yards on: that shot was hit
         #expect(ShotRoute.isStale(dragged, player: walked))
-        #expect(dragged.route(player: walked).waypoint == ShotRoute.calculatedWaypoint(from: walked, line: five.line))
+        #expect(dragged.route(player: walked).waypoints.first == ShotRoute.calculatedWaypoint(from: walked, line: five.line))
         dragged.forgetStaleDrag(player: walked)
-        #expect(dragged.placed == nil && dragged.placedFrom == nil)
-        #expect(dragged.route(player: player).waypoint != spot) // back where it was dragged: not brought back
+        #expect(dragged.placed.isEmpty && dragged.placedFrom == nil)
+        #expect(dragged.route(player: player).waypoints.first != spot) // back where it was dragged: not brought back
         dragged.forgetStaleDrag(player: walked) // nothing left to forget
-        #expect(dragged.placed == nil)
+        #expect(dragged.placed.isEmpty)
 
         // On the player, or behind them: where it's dragged.
         var near = five
-        near.move(.waypoint, to: player, player: player)
-        #expect(near.placed == player && near.route(player: player).waypoint == player)
-        near.move(.waypoint, to: five.tee, player: player)
-        #expect(near.placed == five.tee && near.active == .waypoint)
+        near.move(.waypoint(0), to: player, player: player)
+        #expect(near.placed[0] == player && near.route(player: player).waypoints.first == player)
+        near.move(.waypoint(0), to: five.tee, player: player)
+        #expect(near.placed[0] == five.tee && near.active == .waypoint(0))
 
         // Without a position the player is taken to be on the tee: the drag lasts until they're 30 yards from it.
         var free = five
-        free.move(.waypoint, to: spot)
-        #expect(free.placed == spot && free.placedFrom == five.tee)
-        #expect(free.route(player: nil).waypoint == spot)
+        free.move(.waypoint(0), to: spot)
+        #expect(free.placed[0] == spot && free.placedFrom == five.tee)
+        #expect(free.route(player: nil).waypoints.first == spot)
         let nearTee = along(five.tee, five.line[1], yards: 20)
-        #expect(!ShotRoute.isStale(free, player: nearTee) && free.route(player: nearTee).waypoint == spot)
+        #expect(!ShotRoute.isStale(free, player: nearTee) && free.route(player: nearTee).waypoints.first == spot)
         #expect(ShotRoute.isStale(free, player: walked))
-        #expect(free.route(player: walked).waypoint == ShotRoute.calculatedWaypoint(from: walked, line: five.line))
+        #expect(free.route(player: walked).waypoints.first == ShotRoute.calculatedWaypoint(from: walked, line: five.line))
         #expect(!ShotRoute.isStale(dragged, player: walked)) // nothing dragged
         #expect(!ShotRoute.isStale(near, player: nil)) // no position now
     }
 
-    /// SL-GP-04: a par 3 keeps the dot apart: the line stays tee → pin wherever the player is.
-    @Test func parThreeKeepsTheDotApart() {
+    /// SL-GP-04 (#422): a par 3 follows the player like any hole: past 30 yards from the tee the line starts at the
+    /// dot and goes straight to the pin, with no waypoint.
+    @Test func parThreeFollowsThePlayer() {
         let three = shot(3)
+        let nearTee = three.route(player: along(three.tee, three.pin, yards: 20))
+        #expect(!nearTee.startsAtPlayer && nearTee.points == [three.tee, three.pin])
         let halfway = along(three.tee, three.pin, yards: 80)
         let route = three.route(player: halfway)
-        #expect(!route.startsAtPlayer && route.points == [three.tee, three.pin] && route.active == .pin)
+        #expect(route.startsAtPlayer && route.points == [halfway, three.pin] && route.active == .pin)
         #expect(route.pinIsTarget && three.route(player: nil).pinIsTarget) // SL-DR-05
     }
 

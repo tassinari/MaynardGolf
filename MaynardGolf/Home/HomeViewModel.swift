@@ -87,8 +87,10 @@ final class HomeViewModel {
     @ObservationIgnored private let courseID: String
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "Home")
 
+    /// `cloud` defaults to sync off, which never waits for a first import: a live provider nobody starts would keep
+    /// "Syncing iCloud…" up forever (#447). The app passes `AppDependencies.cloud`.
     init(players: PlayerRepository, rounds: RoundRepository, settings: SettingsStore, handicaps: HandicapManager,
-         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = LiveCloudAccountProvider(), cloudStore: (any CloudStoreReading)? = nil) {
+         courses: CourseProvider, courseID: String = AppDependencies.courseID, cloud: any CloudAccountProvider = LiveCloudAccountProvider(isEnabled: false), cloudStore: (any CloudStoreReading)? = nil) {
         self.players = players
         self.rounds = rounds
         self.settings = settings

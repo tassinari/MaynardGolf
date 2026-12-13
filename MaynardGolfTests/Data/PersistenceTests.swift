@@ -777,6 +777,14 @@ extension CloudAccountTests {
         #expect(!provider.isAwaitingFirstSync)
     }
 
+    @Test func homeWithoutACloudProviderNeverWaits() {
+        let dependencies = AppDependencies.preview(.freshInstall)
+        let home = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                                 handicaps: dependencies.handicaps, courses: dependencies.courses)
+        home.refresh()
+        #expect(home.roundState == .freshInstall && !home.showsInitialSync)
+    }
+
     @Test func homeSwapsTheSyncCardForTheDataWhenTheImportEnds() async throws {
         let dependencies = AppDependencies.preview(.freshInstall)
         let provider = MockCloudAccountProvider(status: .syncing, isImporting: true, isAwaitingFirstSync: true)
@@ -796,6 +804,19 @@ extension CloudAccountTests {
         #expect(home.playerCount == 1)
         #expect(!home.showsInitialSync)
         await home.refreshWhenFirstSyncEnds() // nothing to wait for: returns at once
+    }
+
+    /// Leaving Home during the wait cancels `observe()`: the wait beside the change stream must end with it.
+    @Test func closingHomeDuringTheWaitEndsObservation() async {
+        let dependencies = AppDependencies.preview(.freshInstall)
+        let provider = MockCloudAccountProvider(isAwaitingFirstSync: true)
+        let home = HomeViewModel(players: dependencies.players, rounds: dependencies.rounds, settings: dependencies.settings,
+                                 handicaps: dependencies.handicaps, courses: dependencies.courses, cloud: provider, cloudStore: dependencies.cloudStore)
+        let observing = Task { await home.observe() }
+        for _ in 0..<20 { await Task.yield() }
+        observing.cancel()
+        await observing.value // hangs if the wait ignores cancellation
+        #expect(home.showsInitialSync)
     }
 
     @Test func theSyncCardNeedsAnEmptyStore() throws {

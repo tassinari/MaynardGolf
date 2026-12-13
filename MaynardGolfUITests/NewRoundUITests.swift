@@ -288,6 +288,8 @@ final class NewRoundHandicapUITests: MaynardUITestCase {
     func testTheSwitchShowsAndHidesTheTable() {
         openWithTwoPlayers()
         setHandicaps(on: true)
+        // The details open partly under the sticky Tee off button, which would take the slider's drag.
+        app.swipeUp(velocity: .slow)
         let allowance = reveal("newRound.handicap.allowance")
         allowance.adjust(toNormalizedSliderPosition: 0.5)
         let percent = Int((allowance.value as? String ?? "").filter(\.isNumber))

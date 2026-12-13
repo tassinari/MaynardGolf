@@ -13,9 +13,11 @@ struct NewRoundSetupFooter: View {
             .padding(.top, DSSpacing.xxxl)
     }
 
-    /// The second row: the allowance, tables and Override. The section's footer adds the space below it.
+    /// The second row: the allowance, tables and Override. It carries the space below it, because the table rounds the
+    /// last row's corners and would cut into "Override" at the row's edge.
     var details: some View {
         NewRoundHandicapDetails(model: model, onOverride: override)
             .disabled(model.isTeeingOff)
+            .padding(.bottom, DSSpacing.xxxl)
     }
 }

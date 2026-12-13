@@ -64,16 +64,21 @@ public struct DSDivider: View {
 public struct SectionHeader<Trailing: View>: View {
     private let title: Text
     private let count: (Int, Int)?
+    private let alignment: VerticalAlignment
     private let trailing: Trailing
 
-    public init(_ title: Text, count: (Int, Int)? = nil, @ViewBuilder trailing: () -> Trailing) {
+    /// `alignment` lines the trailing content up with the title: on its baseline for text, `.center` for a control
+    /// without one, such as a switch, which would otherwise hang below the title (#452).
+    public init(_ title: Text, count: (Int, Int)? = nil, alignment: VerticalAlignment = .firstTextBaseline,
+                @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.count = count
+        self.alignment = alignment
         self.trailing = trailing()
     }
 
     public var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DSSpacing.s) {
+        HStack(alignment: alignment, spacing: DSSpacing.s) {
             HStack(alignment: .firstTextBaseline, spacing: DSSpacing.xs) {
                 title.dsFont(.section).foregroundStyle(Color.ds.textPrimary)
                 if let count {

@@ -10,6 +10,13 @@ import Testing
 import UIKit
 @testable import MaynardGolf
 
+/// Content whose height changes on its own, as the Handicap details' does (#452).
+@Observable private final class DrawerContent { var height: CGFloat = 200 }
+private struct DrawerContentView: View {
+    let content: DrawerContent
+    var body: some View { Color.clear.frame(height: content.height) }
+}
+
 /// A store with repositories on it, for New round's view model.
 @MainActor
 private struct Store {
@@ -713,6 +720,44 @@ struct NewRoundHandicapTests {
             #expect(coordinator.tableView(view, heightForRowAt: IndexPath(row: 0, section: section)) == UITableView.automaticDimension)
             #expect(coordinator.tableView(view, numberOfRowsInSection: section) == 2)
         }
+    }
+
+    /// The details stay at full height, pinned to the top, at every height the row animates through, and a change made
+    /// while the row is closed counts when it opens: players picked first used to open it too short (#452).
+    @Test func detailsStayPinnedAndMeasureTheirLatestContent() async throws {
+        let content = DrawerContent()
+        let cell = NewRoundHandicapDetailsCell(style: .default, reuseIdentifier: nil)
+        let scene = try #require(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.addSubview(cell)
+        cell.show(DrawerContentView(content: content), in: nil)
+        let hosted = try #require(cell.drawer.subviews.first)
+        func rowHeight() -> CGFloat {
+            cell.systemLayoutSizeFitting(CGSize(width: 300, height: 0), withHorizontalFittingPriority: .required,
+                                         verticalFittingPriority: .fittingSizeLevel).height
+        }
+        for full: CGFloat in [200, 320, 120] {
+            cell.drawer.isHidden = true
+            cell.frame = CGRect(x: 0, y: 0, width: 300, height: 0)
+            cell.layoutIfNeeded()
+            content.height = full
+            // SwiftUI takes in the change on a later pass, long before anyone can reach the switch.
+            for _ in 0..<100 where rowHeight() != full { try await Task.sleep(for: .milliseconds(20)) }
+            #expect(rowHeight() == full)
+            cell.drawer.isHidden = false
+            for height in [0, full / 2, full] {
+                cell.frame = CGRect(x: 0, y: 0, width: 300, height: height)
+                cell.setNeedsLayout()
+                cell.layoutIfNeeded()
+                #expect(hosted.frame.minY == 0)
+                #expect(hosted.frame.height == full)
+                #expect(cell.drawer.frame.height == height && cell.drawer.clipsToBounds)
+            }
+        }
+        cell.show(DrawerContentView(content: content), in: nil)
+        #expect(cell.drawer.subviews.count == 1, "an update reuses the hosted view")
     }
 
     /// With nobody picked the section keeps its switch and allowance but shows no empty table or Override (#354 review).

@@ -12,9 +12,6 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
     /// Whether the Handicap details row is open. It follows `usesHandicaps`, but only through
     /// `syncHandicapDetails`, so the row's height changes inside one table animation (NR-HC-01, #452).
     private(set) var showsHandicapDetails: Bool
-    /// A picture of the details while they close: the live content is laid out at the row's final (zero) height
-    /// as soon as the animation starts, so the closing row clips this instead (#452).
-    private var closingDetails: UIView?
     /// Only a confirmed session enters drag state; an abandoned lift must not block refreshes.
     private(set) var hasActiveDragSession = false
 
@@ -74,29 +71,29 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
 
     /// The Handicap header row, or the details row under it, which is open or closed (NR-HC-01, #452).
     private func handicapCell(_ tableView: UITableView, row: Int) -> UITableViewCell {
-        let isDetails = row == 1
-        let identifier = isDetails ? "handicapDetails" : "setup"
-        let cell = tableView.dequeueReusableCell(withIdentifier: identifier) ?? UITableViewCell(style: .default, reuseIdentifier: identifier)
+        let footer = parent.footer
+        if row == 1 {
+            let cell = tableView.dequeueReusableCell(withIdentifier: "handicapDetails") as? NewRoundHandicapDetailsCell
+                ?? NewRoundHandicapDetailsCell(style: .default, reuseIdentifier: "handicapDetails")
+            hideSeparator(cell)
+            cell.show(footer.details, in: tableView.next as? UIViewController)
+            cell.drawer.isHidden = !showsHandicapDetails
+            cell.drawer.alpha = 1
+            return cell
+        }
+        let cell = tableView.dequeueReusableCell(withIdentifier: "setup") ?? UITableViewCell(style: .default, reuseIdentifier: "setup")
         cell.selectionStyle = .none
         cell.backgroundConfiguration = .clear()
         cell.showsReorderControl = false
-        // One section to the eye: no separator between the switch and its details.
-        cell.separatorInset = UIEdgeInsets(top: 0, left: .greatestFiniteMagnitude, bottom: 0, right: 0)
-        let footer = parent.footer
-        if isDetails {
-            cell.accessibilityIdentifier = "newRound.handicap.details"
-            // A closing or zero-height row must not draw past its edge, and hidden content leaves the
-            // accessibility tree, so UI tests see the details only while they're open.
-            cell.clipsToBounds = true
-            cell.contentConfiguration = UIHostingConfiguration { footer.details }.margins(.all, 0)
-            cell.contentView.isHidden = !showsHandicapDetails
-            cell.contentView.alpha = 1
-            if closingDetails?.superview === cell { removeClosingDetails() }
-        } else {
-            cell.accessibilityIdentifier = "newRound.setup.footer"
-            cell.contentConfiguration = UIHostingConfiguration { footer }.margins(.all, 0)
-        }
+        hideSeparator(cell)
+        cell.accessibilityIdentifier = "newRound.setup.footer"
+        cell.contentConfiguration = UIHostingConfiguration { footer }.margins(.all, 0)
         return cell
+    }
+
+    /// One section to the eye: no separator between the switch and its details.
+    private func hideSeparator(_ cell: UITableViewCell) {
+        cell.separatorInset = UIEdgeInsets(top: 0, left: .greatestFiniteMagnitude, bottom: 0, right: 0)
     }
 
     /// Closed details take no height; open, they size themselves like every other row.
@@ -106,48 +103,32 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
 
     /// Opens or closes the Handicap details when the switch changes (NR-HC-01, #452). The header row never changes,
     /// so the switch stays put. The details row grows from or shrinks to zero in one native table animation, which
-    /// also eases the scroll position when the table gets shorter; its content stays laid out at full size and
-    /// pinned to the top while the row's edge reveals or covers it, fading as it goes. The content never changes
-    /// height on the switch itself (`handicapDetails`), so nothing resizes twice. A second tap mid-animation
-    /// turns it around from where it is. Reduce Motion opens and closes at once.
+    /// also eases the scroll position when the table gets shorter; its content stays at full size, pinned to the
+    /// top (`NewRoundHandicapDetailsCell`), while the row's edge reveals or covers it, fading as it goes. A second
+    /// tap mid-animation turns it around from where it is. Reduce Motion opens and closes at once.
     func syncHandicapDetails(_ table: UITableView) {
         let opens = parent.model.usesHandicaps
         guard opens != showsHandicapDetails else { return }
         showsHandicapDetails = opens
-        removeClosingDetails()
-        guard table.window != nil, !UIAccessibility.isReduceMotionEnabled,
-              let cell = table.cellForRow(at: handicapDetailsRow) else {
-            if let cell = table.cellForRow(at: handicapDetailsRow) { cell.contentView.isHidden = !opens }
+        let details = (table.cellForRow(at: handicapDetailsRow) as? NewRoundHandicapDetailsCell)?.drawer
+        guard table.window != nil, !UIAccessibility.isReduceMotionEnabled, let details else {
+            details?.isHidden = !opens
+            details?.alpha = 1
             UIView.performWithoutAnimation { table.performBatchUpdates(nil) }
             return
         }
-        let live = cell.contentView
-        if opens {
-            live.alpha = 0
-            live.isHidden = false
-        } else if let picture = live.snapshotView(afterScreenUpdates: false) {
-            picture.frame = live.frame
-            picture.autoresizingMask = [] // stays full height, pinned to the top, while the row shrinks
-            picture.isUserInteractionEnabled = false
-            cell.addSubview(picture)
-            closingDetails = picture
-            live.isHidden = true
-        } else {
-            live.isHidden = true
+        if details.isHidden {
+            details.alpha = 0
+            details.isHidden = false
         }
-        let picture = closingDetails
         UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState, .allowUserInteraction]) {
-            if opens { live.alpha = 1 } else { picture?.alpha = 0 }
+            details.alpha = opens ? 1 : 0
         }
         table.performBatchUpdates(nil) { [weak self] _ in
-            guard let self, let picture, self.closingDetails === picture else { return }
-            self.removeClosingDetails()
+            // Closed content leaves the accessibility tree, unless a second tap reopened it meanwhile.
+            guard let self, !self.showsHandicapDetails else { return }
+            details.isHidden = true
         }
-    }
-
-    private func removeClosingDetails() {
-        closingDetails?.removeFromSuperview()
-        closingDetails = nil
     }
 
     func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
@@ -208,7 +189,6 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         content = updated
         // A reload builds every row afresh, so the details row simply takes the switch's state.
         showsHandicapDetails = parent.model.usesHandicaps
-        removeClosingDetails()
         table.reloadData()
     }
 
@@ -312,8 +292,82 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         content.slots.format == .match && section == 1 ? 52 : .leastNormalMagnitude
     }
 
-    /// The space under the Handicap section, the same whether its details are open or closed.
+    /// The space under the Handicap section while it's closed. Open, the details row carries the same space itself.
     func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
-        section == handicapSection ? DSSpacing.xxxl : .leastNormalMagnitude
+        section == handicapSection && !showsHandicapDetails ? DSSpacing.xxxl : .leastNormalMagnitude
+    }
+}
+
+/// The Handicap details' row (NR-HC-01, #452). Its content is pinned to the top at full height and the row clips it,
+/// so a row animating between zero and full height uncovers or covers content that never moves. A cell's own
+/// `contentConfiguration` can't do this: it re-centers its content in whatever height the row has, which slid the
+/// details out from behind the switch.
+final class NewRoundHandicapDetailsCell: UITableViewCell {
+    /// Clips the content to the row and is what hides and fades. Not the cell's `contentView`: hiding that didn't
+    /// last, and UI tests kept finding the closed details.
+    let drawer = UIView()
+    private var host: UIHostingController<AnyView>?
+    /// The content's full height, whatever height the row has.
+    private var contentHeight: NSLayoutConstraint?
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .none
+        backgroundConfiguration = .clear()
+        showsReorderControl = false
+        accessibilityIdentifier = "newRound.handicap.details"
+        drawer.clipsToBounds = true
+        drawer.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(drawer)
+        NSLayoutConstraint.activate([
+            drawer.topAnchor.constraint(equalTo: contentView.topAnchor),
+            drawer.bottomAnchor.constraint(equalTo: contentView.bottomAnchor),
+            drawer.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            drawer.trailingAnchor.constraint(equalTo: contentView.trailingAnchor)
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    /// Shows `content`, reusing the view already there; `parent` is the table's controller. Content that changes height
+    /// by itself, such as another format's tables, asks the table to size the row again.
+    func show(_ content: some View, in parent: UIViewController?) {
+        let root = AnyView(content
+            .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { [weak self] height in
+                guard let self, self.contentHeight?.constant != height else { return }
+                self.contentHeight?.constant = height
+                self.invalidateIntrinsicContentSize()
+            })
+        if let host {
+            host.rootView = root
+            return
+        }
+        let host = UIHostingController(rootView: root)
+        // The table owns the scroll insets; near a screen edge the safe area would add to the row's height.
+        host.safeAreaRegions = []
+        let view: UIView = host.view
+        view.backgroundColor = .clear
+        view.translatesAutoresizingMaskIntoConstraints = false
+        parent?.addChild(host)
+        drawer.addSubview(view)
+        let height = view.heightAnchor.constraint(equalToConstant: 0)
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: drawer.topAnchor),
+            view.leadingAnchor.constraint(equalTo: drawer.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: drawer.trailingAnchor),
+            height
+        ])
+        if let parent { host.didMove(toParent: parent) }
+        self.host = host
+        contentHeight = height
+    }
+
+    /// Measures the content each time the table sizes the row: it can change while the row is closed (players picked
+    /// before the switch is turned on), and a remembered height opened the row too short.
+    override func systemLayoutSizeFitting(_ targetSize: CGSize, withHorizontalFittingPriority horizontal: UILayoutPriority,
+                                          verticalFittingPriority vertical: UILayoutPriority) -> CGSize {
+        guard let host, let contentHeight else { return CGSize(width: targetSize.width, height: 0) }
+        contentHeight.constant = host.sizeThatFits(in: CGSize(width: targetSize.width, height: .greatestFiniteMagnitude)).height
+        return CGSize(width: targetSize.width, height: contentHeight.constant)
     }
 }

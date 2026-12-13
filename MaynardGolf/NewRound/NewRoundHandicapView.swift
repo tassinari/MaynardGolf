@@ -7,7 +7,7 @@ struct NewRoundHandicapHeader: View {
     @Bindable var model: NewRoundViewModel
 
     var body: some View {
-        SectionHeader(Text("Handicap", comment: "New round: the handicap section's title.")) {
+        SectionHeader(Text("Handicap", comment: "New round: the handicap section's title."), alignment: .center) {
             Toggle(isOn: $model.usesHandicaps) {
                 Text("Use handicaps", comment: "New round, VoiceOver: the switch that turns handicaps on for the round.")
             }
@@ -35,7 +35,7 @@ struct NewRoundHandicapDetails: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, DSSpacing.s)
+        .padding(.top, DSSpacing.m)
     }
 
     /// The tables, the no-index caption and Override, once a player is picked (NR-HC-02…06, NR-OV-03).

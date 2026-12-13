@@ -18,9 +18,10 @@ GREEN = {"latitude": 42.002, "longitude": -71.0}
 COURSE = {
     "coordinate": {"latitude": 42.5, "longitude": -71.5},
     "holes": [
-        {"number": 1, "teeBoxes": {"white": TEE, "red": APPROACH}, "approachShots": [APPROACH],
+        {"number": 1, "par": 4, "teeBoxes": {"white": TEE, "red": APPROACH}, "approachShots": [APPROACH],
          "greenCoordinates": {"center": GREEN}},
-        {"number": 2, "teeBoxes": {"white": APPROACH}, "approachShots": [], "greenCoordinates": {"center": GREEN}},
+        {"number": 2, "par": 4, "teeBoxes": {"white": APPROACH}, "approachShots": [],
+         "greenCoordinates": {"center": GREEN}},
     ],
 }
 
@@ -36,16 +37,41 @@ class MakeGPXTests(unittest.TestCase):
         self.assertEqual(times, [make_gpx.START, make_gpx.START + timedelta(seconds=round(leg)),
                                  make_gpx.START + timedelta(seconds=round(2 * leg))])
 
-    def test_a_course_coordinate_and_three_files_a_hole(self):
+    def test_a_course_coordinate_and_the_files_of_each_hole(self):
         files = make_gpx.files(COURSE, "white")
-        self.assertEqual(sorted(files), ["Course.gpx", "Hole 1 Green.gpx", "Hole 1 Tee.gpx", "Hole 1 Walk.gpx",
-                                         "Hole 2 Green.gpx", "Hole 2 Tee.gpx", "Hole 2 Walk.gpx"])
+        self.assertEqual(sorted(files), ["Course.gpx", "Hole 1 Approach.gpx", "Hole 1 Green.gpx", "Hole 1 Tee.gpx",
+                                         "Hole 1 Walk.gpx", "Hole 2 Green.gpx", "Hole 2 Tee.gpx", "Hole 2 Walk.gpx"])
         self.assertIn('<wpt lat="42.5000000" lon="-71.5000000">', files["Course.gpx"])
         self.assertNotIn("<time>", files["Hole 1 Tee.gpx"])
         walk = files["Hole 1 Walk.gpx"]
         self.assertEqual(walk.count("<wpt "), 3)  # tee, approach, green
         self.assertEqual(walk.count("<time>"), 3)
         self.assertEqual(files["Hole 2 Walk.gpx"].count("<wpt "), 2)  # no approach shot
+
+    def test_an_approach_file_stands_on_the_approach_shot(self):
+        approach = make_gpx.files(COURSE)["Hole 1 Approach.gpx"]
+        self.assertEqual(approach.count("<wpt "), 1)
+        self.assertIn('<wpt lat="42.0010000" lon="-71.0000000">', approach)
+        self.assertIn("<name>Hole 1 approach</name>", approach)
+        self.assertNotIn("<time>", approach)
+
+    def test_a_par_3_approach_is_halfway_from_the_tee_to_the_green(self):
+        far = {"latitude": 42.004, "longitude": -71.002}
+        hole = {"number": 3, "par": 3, "teeBoxes": {"white": TEE}, "approachShots": [APPROACH],
+                "greenCoordinates": {"center": far}}
+        files = make_gpx.files({**COURSE, "holes": [hole]})
+        self.assertIn('<wpt lat="42.0020000" lon="-71.0010000">', files["Hole 3 Approach.gpx"])
+        self.assertEqual(files["Hole 3 Walk.gpx"].count("<wpt "), 3)  # the walk still follows approachShots
+
+    def test_two_approach_shots_get_numbered_files_in_playing_order(self):
+        second = {"latitude": 42.0015, "longitude": -71.0}
+        hole = {"number": 2, "par": 5, "teeBoxes": {"white": TEE}, "approachShots": [APPROACH, second],
+                "greenCoordinates": {"center": GREEN}}
+        files = make_gpx.files({**COURSE, "holes": [hole]})
+        self.assertNotIn("Hole 2 Approach.gpx", files)
+        self.assertIn('lat="42.0010000"', files["Hole 2 Approach 1.gpx"])
+        self.assertIn("<name>Hole 2 approach 1</name>", files["Hole 2 Approach 1.gpx"])
+        self.assertIn('lat="42.0015000"', files["Hole 2 Approach 2.gpx"])
 
     def test_the_tee_and_walk_start_from_the_white_tee(self):
         files = make_gpx.files(COURSE)

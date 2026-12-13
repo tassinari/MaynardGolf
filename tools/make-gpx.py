@@ -10,6 +10,10 @@ From `MaynardGolf/MaynardGC.json` it writes into `Simulation/`:
 * `Course.gpx`: the course's own coordinate (where the UI-test location mock stands).
 * `Hole N Tee.gpx`: hole N's white tee box (TEE). One tee keeps the set small and `--check` exact.
 * `Hole N Green.gpx`: the centre of hole N's green.
+* `Hole N Approach.gpx`: where hole N's approach shot is played from, the waypoint the shot lines use
+  (`approachShots`). A par 3 has no approach target in the app, so its point is halfway from the tee to the green
+  centre. A hole with more than one approach shot (the par 5) gets `Hole N Approach 1.gpx`, `Hole N Approach 2.gpx`…
+  in playing order.
 * `Hole N Walk.gpx`: a walk from that tee through the hole's approach shots to the green centre at walking pace
   (WALK_SPEED m/s). Xcode moves the position between waypoints by their `<time>`.
 
@@ -77,6 +81,18 @@ def walk(route: list[dict]) -> list[tuple[dict, datetime]]:
     return timed
 
 
+def midpoint(a: dict, b: dict) -> dict:
+    """The point halfway between `a` and `b`; at a hole's scale the straight average is the great-circle midpoint."""
+    return {"latitude": (a["latitude"] + b["latitude"]) / 2, "longitude": (a["longitude"] + b["longitude"]) / 2}
+
+
+def approaches(hole: dict, start: dict, green: dict) -> list[dict]:
+    """Where `hole`'s approach shots are played from: halfway to the green on a par 3, else its `approachShots`."""
+    if hole.get("par") == 3:
+        return [midpoint(start, green)]
+    return list(hole.get("approachShots", []))
+
+
 def files(course: dict, tee: str = TEE) -> dict[str, str]:
     """Every file name and its contents, for `course` (the MaynardGC.json shape)."""
     out = {"Course.gpx": gpx("Course", [(course["coordinate"], None)])}
@@ -86,6 +102,10 @@ def files(course: dict, tee: str = TEE) -> dict[str, str]:
         green = hole["greenCoordinates"]["center"]
         out[f"Hole {number} Tee.gpx"] = gpx(f"Hole {number} {tee} tee", [(start, None)])
         out[f"Hole {number} Green.gpx"] = gpx(f"Hole {number} green", [(green, None)])
+        points = approaches(hole, start, green)
+        for index, point in enumerate(points, start=1):
+            suffix = f" {index}" if len(points) > 1 else ""
+            out[f"Hole {number} Approach{suffix}.gpx"] = gpx(f"Hole {number} approach{suffix}", [(point, None)])
         route = [start, *hole.get("approachShots", []), green]
         out[f"Hole {number} Walk.gpx"] = gpx(f"Hole {number} walk", walk(route))
     return out

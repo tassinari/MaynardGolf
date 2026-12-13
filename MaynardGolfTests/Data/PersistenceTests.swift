@@ -718,12 +718,11 @@ extension CloudAccountTests {
         let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: .inMemory(),
                                                 sleep: { _ in for await _ in fired { return } })
         await provider.start()
-        let id = UUID()
-        provider.receive(id: id, importing: true, ended: false, succeeded: false, failure: nil)
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
         fire.yield()
         for _ in 0..<100 { await Task.yield() }
         #expect(provider.isAwaitingFirstSync) // the running import is waited for past the timeout
-        provider.receive(id: id, importing: false, ended: true, succeeded: false, failure: nil) // an unrelated end
+        provider.receive(id: UUID(), importing: false, ended: true, succeeded: false, failure: nil) // an unrelated end
         #expect(provider.isAwaitingFirstSync)
 
         let (quiet, timeout) = AsyncStream<Void>.makeStream()

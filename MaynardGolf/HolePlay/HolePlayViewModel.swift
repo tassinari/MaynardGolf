@@ -427,15 +427,15 @@ final class HolePlayViewModel {
         return ShotProjection(master: manifest.master, hole: camera, holeImage: manifest.holeImage, screenSize: size)
     }
 
-    /// The line drawn now (SL-GP-01…05, #185): from the tee or, once the player is on the hole and past the tee, from
-    /// their dot; without the targets they've reached. Nil before the hole loads.
+    /// The line drawn now (SL-GP-01…06, #185, #422): from the tee or, once the player is on the hole and past the
+    /// tee, from their dot; through a waypoint while the green is out of reach. Nil before the hole loads.
     var shotRoute: ShotRoute? { shot?.route(player: playerPosition) }
 
     /// The panel's numbers along `shotRoute` (SL-YD-03, 04, 08): from the tee, or from the player while Show my
     /// location is on with a fix on the course.
     var shotYardages: ShotYardages? {
-        guard let shot, let route = shotRoute else { return nil }
-        return YardageCalculator.yardages(route: route, targets: shot.targets, pin: shot.pin, player: playerPosition,
+        guard let route = shotRoute else { return nil }
+        return YardageCalculator.yardages(route: route, player: playerPosition,
                                           course: imagery.manifest?.master.boundsSWNE ?? [])
     }
 
@@ -454,9 +454,10 @@ final class HolePlayViewModel {
     }
 
     /// The green was tapped: the pin becomes the active marker, with the `.selection` haptic, and the map zooms in on
-    /// the green (through the unzoomed `projection`), bringing it to the middle of `playable` (SL-TG-08, 10).
+    /// the green (through the unzoomed `projection`), bringing it to the middle of `playable` (SL-TG-08, 10). Not while
+    /// the player is at the green, where nothing can be placed (SL-GP-06).
     func beginPlacingPin(playable: CGRect, projection: ShotProjection) {
-        guard let shot, !playable.isNull else { return }
+        guard let shot, !playable.isNull, shotRoute?.isAtGreen != true else { return }
         beforePlacing = (shot.pin, shot.active)
         self.shot?.activate(.pin)
         haptics.play(.selection)
@@ -478,6 +479,21 @@ final class HolePlayViewModel {
         beforePlacing = nil
     }
 
+    /// The player reached the green, or left it: reaching it ends Place pin, with the pin left where it is, and the
+    /// map zooms out (SL-GP-06, SL-TG-10). Called by the view when `shotRoute`'s `isAtGreen` changes. *Why: the line
+    /// and Place pin's cancel button go at the green, so placing left on kept the map zoomed in with Hole play's
+    /// buttons and leaderboard not taking taps.*
+    func atGreenChanged() {
+        guard isPlacingPin, shotRoute?.isAtGreen == true else { return }
+        endPlacingPin()
+    }
+
+    /// The player's position changed: a waypoint dragged for a shot they've since hit (30 yards from where they
+    /// dragged it) is forgotten, so walking back there doesn't bring it back (SL-GP-03, #422). Called by the view.
+    func positionChanged() {
+        shot?.forgetStaleDrag(player: playerPosition)
+    }
+
     /// Place pin's cancel button: the pin and the active marker go back to how they were and the map zooms out
     /// (SL-TG-10).
     func cancelPlacingPin() {
@@ -488,8 +504,8 @@ final class HolePlayViewModel {
     }
 
     /// A target dragged to `point`, held inside `playable` and off the hole card and map buttons (`avoiding`)
-    /// (SL-TG-02, 04), turned back into GPS (SL-PJ-02) through `projection`. It stops short of the player's reach
-    /// (SL-TG-09).
+    /// (SL-TG-02, 04), turned back into GPS (SL-PJ-02) through `projection`. A dragged waypoint lasts for this shot
+    /// (SL-GP-03).
     func move(_ marker: ShotTargets.Marker, to point: CGPoint, playable: CGRect, avoiding: [CGRect] = [],
               projection: ShotProjection) {
         let held = ShotLayout.clamp(point, to: playable, avoiding: avoiding)
@@ -506,15 +522,16 @@ final class HolePlayViewModel {
     /// for the pin.
     var yardageAnnouncement: String? {
         guard let route = shotRoute, let yardages = shotYardages else { return nil }
-        guard case .target(let index) = route.active, let yardage = yardages.targets[index] else {
+        guard case .waypoint(let index) = route.active, yardages.waypoints.indices.contains(index) else {
             return YardagePanel.spokenToPin(YardagePanel.wholeYards(yardages.pin))
         }
+        let yardage = yardages.waypoints[index]
         let toTarget = YardagePanel.wholeYards(yardage.toTarget), toPin = YardagePanel.wholeYards(yardage.toPin)
         return String(localized: "\(toTarget) yards to target, \(toPin) to pin",
                       comment: "Hole play, VoiceOver: announced when a target drag ends, e.g. '165 yards to target, 220 to pin'.")
     }
 
-    /// Puts the hole shown's targets back at their start (SL-TG-05).
+    /// Puts the hole shown's pin and waypoint back at their start (SL-TG-05).
     private func resetShot() {
         shot = hole.map { ShotTargets(hole: $0, tee: tee) }
         endPlacingPin()

@@ -7,15 +7,16 @@ import MaynardUI
 import SwiftUI
 
 /// The shot line over the hole map (14-shot-lines): the dotted line from a dot in the round's tee color (or, on
-/// the hole with Show my location on, from the player's dot, SL-GP-02) through the targets to the pin, the
-/// draggable targets, the pin (placed after a tap on the green, SL-TG-10), and the yardage panel under the active one.
+/// the hole with Show my location on, from the player's dot, SL-GP-02) through the waypoint, while the green is out
+/// of reach (SL-GP-03), to the pin, the draggable waypoint, the pin (placed after a tap on the green, SL-TG-10), and the yardage panel under the active one.
 /// Points come from GPS through the hole's camera (SL-PJ-02), in the same full-screen space as the map. Only the
 /// targets, the pin and the green around it take touches, so a drag that starts anywhere else reaches the map and
 /// changes the hole (SL-TG-03); while the pin is placed, every touch is the overlay's.
 ///
 /// When a hole settles, the line draws on over about 600 ms and then the targets and panel fade in; with
 /// Reduce Motion they appear at once (SL-MO-01, 02). Hidden during a hole transition and over the course
-/// overview (SL-MO-04); the setting fades the route in and out over 200 ms (SL-MO-03).
+/// overview (SL-MO-04), and, but for the player's dot, at the green (SL-GP-06); the setting fades the route in and
+/// out over 200 ms (SL-MO-03).
 struct ShotLineOverlay: View, Animatable {
     let model: HolePlayViewModel
     let motion: MapMotion
@@ -51,7 +52,8 @@ struct ShotLineOverlay: View, Animatable {
                 // What's drawn goes through the green zoom as it animates; a drag converts back through the unzoomed
                 // `base` and the zoom it's heading to (SL-TG-10).
                 let projection = base.zoomed(model.greenZoom.transform(at: zoom))
-                let visible = ShotOverlayVisibility(showShotLine: model.showShotLine, isMoving: isMoving)
+                let visible = ShotOverlayVisibility(showShotLine: model.showShotLine, isMoving: isMoving,
+                                                    isAtGreen: route.isAtGreen)
                 let playable = ShotLayout.playable(screen: proxy.size, top: top, bottom: bottom)
                 ZStack {
                     ShotLine(points: route.points.map(projection.point(for:)), drawn: drawn)
@@ -64,11 +66,11 @@ struct ShotLineOverlay: View, Animatable {
                             .opacity(visible.showsRoute ? 1 : 0)
                     }
                     // Where the player stands, while Show my location is on with a fix on the course (HP-CTL-03).
-                    // Like the pin it shows whatever the shot-line setting, and fades during moves.
+                    // It shows whatever the shot-line setting, at the green too (SL-GP-06), and fades during moves.
                     if let position = model.playerPosition {
                         LocationDot()
                             .position(projection.point(for: position))
-                            .opacity(visible.showsPin ? 1 : 0)
+                            .opacity(visible.showsDot ? 1 : 0)
                     }
                     if visible.showsRoute {
                         // The pin is placed, not dragged: a tap on the green zooms in on it with Place pin up, and
@@ -81,25 +83,27 @@ struct ShotLineOverlay: View, Animatable {
                                 model.step(.pin, towardPin: step == .towardPin)
                             }
                         }
-                        ForEach(route.targets, id: \.self) { index in
-                            let yardage = yardages.targets[index] ?? TargetYardage(toTarget: 0, toPin: 0)
-                            DraggableMarker(marker: .target(index), point: projection.point(for: shot.targets[index]),
+                        // The waypoints, while the green is out of reach: one, or two on a par 5 (SL-GP-03, 07).
+                        ForEach(route.waypoints.indices, id: \.self) { index in
+                            let yardage = yardages.waypoints.indices.contains(index)
+                                ? yardages.waypoints[index] : TargetYardage(toTarget: 0, toPin: 0)
+                            DraggableMarker(marker: .waypoint(index), point: projection.point(for: route.waypoints[index]),
                                             playable: playable, chrome: chrome, base: base, model: model,
                                             onEnd: announce) {
                                 TargetMarker(index: index + 1, yards: YardagePanel.wholeYards(yardage.toTarget),
                                              toPin: YardagePanel.wholeYards(yardage.toPin)) { step in
-                                    model.step(.target(index), towardPin: step == .towardPin)
+                                    model.step(.waypoint(index), towardPin: step == .towardPin)
                                 }
                             }
+                            .opacity(targetsShown ? 1 : 0)
                         }
-                        .opacity(targetsShown ? 1 : 0)
-                        panel(route: route, yardages: yardages, shot: shot, projection: projection, screen: proxy.size)
+                        panel(route: route, yardages: yardages, projection: projection, screen: proxy.size)
                             .opacity(targetsShown ? 1 : 0)
                         // While the pin is placed, every touch is this layer's (SL-TG-10).
                         if model.isPlacingPin {
                             PinPlacingLayer(finger: $placingFinger, playable: playable, chrome: chrome, base: base,
                                             cancel: ShotLayout.cancelCenter(
-                                                panel: panelCenter(route: route, shot: shot, projection: projection,
+                                                panel: panelCenter(route: route, projection: projection,
                                                                    screen: proxy.size),
                                                 size: panelSize, button: DSIconButtonSize.regular.rawValue,
                                                 screen: proxy.size),
@@ -123,31 +127,35 @@ struct ShotLineOverlay: View, Animatable {
                 announce()
             }
         }
+        // Reaching the green takes Place pin's layer and cancel button away, so placing ends too (SL-GP-06).
+        .onChange(of: model.shotRoute?.isAtGreen) { model.atGreenChanged() }
+        // A dragged waypoint lasts for the shot it was dragged for (SL-GP-03).
+        .onChange(of: model.playerPosition) { model.positionChanged() }
         .onAppear(perform: drawOn)
         .onChange(of: settleKey) { drawOn() }
     }
 
     /// The yardage panel under the active target, or the pin's TO PIN alone under the pin (SL-YD-01, 08).
     @ViewBuilder
-    private func panel(route: ShotRoute, yardages: ShotYardages, shot: ShotTargets, projection: ShotProjection,
+    private func panel(route: ShotRoute, yardages: ShotYardages, projection: ShotProjection,
                        screen: CGSize) -> some View {
         Group {
-            if case .target(let index) = route.active, let yardage = yardages.targets[index] {
-                YardagePanel(toTarget: yardage.toTarget, toPin: yardage.toPin)
+            if case .waypoint(let index) = route.active, yardages.waypoints.indices.contains(index) {
+                YardagePanel(toTarget: yardages.waypoints[index].toTarget, toPin: yardages.waypoints[index].toPin)
             } else {
                 YardagePanel(toTarget: nil, toPin: yardages.pin)
             }
         }
         .fixedSize()
         .onGeometryChange(for: CGSize.self) { $0.size } action: { panelSize = $0 }
-        .position(panelCenter(route: route, shot: shot, projection: projection, screen: screen))
+        .position(panelCenter(route: route, projection: projection, screen: screen))
         .allowsHitTesting(false)
     }
 
     /// Where the panel's center is: under the active marker, or above the pin while it's placed over the zoomed green,
     /// where the finger is below it (SL-YD-01, SL-TG-10).
-    private func panelCenter(route: ShotRoute, shot: ShotTargets, projection: ShotProjection, screen: CGSize) -> CGPoint {
-        let anchor = shot.coordinate(of: route.active) ?? shot.pin
+    private func panelCenter(route: ShotRoute, projection: ShotProjection, screen: CGSize) -> CGPoint {
+        let anchor = route.coordinate(of: route.active) ?? route.pin
         return ShotLayout.panelCenter(target: projection.point(for: anchor), panel: panelSize, screen: screen,
                                       above: model.isPlacingPin && route.active == .pin)
     }
@@ -192,8 +200,7 @@ struct ShotLineOverlay: View, Animatable {
     }
 }
 
-/// A draggable target (SL-TG-01…03, 06, 07). Each owns its drag, so two fingers on a par 5's targets don't share a
-/// start point, and a cancelled drag (the view going away, a system gesture) resets with it: the drag is
+/// The draggable waypoint (SL-TG-01…03, 06, 07). It owns its drag, so a cancelled drag (the view going away, a system gesture) resets with it: the drag is
 /// `@GestureState`, which SwiftUI clears on end and cancel (#183's review).
 private struct DraggableMarker<Content: View>: View {
     let marker: ShotTargets.Marker

@@ -12,13 +12,15 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
     private var failure: CloudBackupStatus?
     private var active: Set<UUID> = []
     private var imports: Set<UUID> = []
-    /// An import ended this launch, whether it succeeded or failed (IC-BH-03, #447).
-    private var importEnded = false
-    /// No import started within `firstSyncTimeout` of `start()` (offline, or CloudKit slow to set up).
-    private var firstSyncTimedOut = false
+    /// The first-sync wait is over for this launch (IC-BH-03, #447). Never reset: a late import, or signing in after
+    /// launch, must not take the empty state away again; Home's "Restoring from iCloud…" line covers those.
+    private var firstSyncWaitEnded = false
+    /// `firstSyncTimeout` has passed since `start()`, so the wait lasts only while an import is running.
+    @ObservationIgnored private var firstSyncTimedOut = false
     @ObservationIgnored private let settings: SettingsStore?
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
-    @ObservationIgnored private var timeoutTask: Task<Void, Never>?
+    /// Ends the wait after `firstSyncTimeout`; readable so tests can await it instead of guessing when it has run.
+    @ObservationIgnored private(set) var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private let accountStatus: (@MainActor () async throws -> CKAccountStatus)?
     @ObservationIgnored private var container: CKContainer?
     @ObservationIgnored private let notifications: NotificationCenter?
@@ -51,13 +53,13 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
     }
     var isImporting: Bool { !imports.isEmpty }
     var isAwaitingFirstSync: Bool {
-        guard isEnabled, settings?.hasCompletedInitialICloudImport != true, !importEnded else { return false }
-        switch account {
-        case .noAccount, .restricted, .temporarilyUnavailable: return false
-        default: break
-        }
-        // Once an import is running, wait for it however long it takes; before that, only until the timeout.
-        return !imports.isEmpty || !firstSyncTimedOut
+        isEnabled && settings?.hasCompletedInitialICloudImport != true && !firstSyncWaitEnded
+    }
+
+    /// Ends the wait once the timeout has passed with no import running; a running import is waited for however long
+    /// it takes. Called whenever either changes.
+    private func endFirstSyncWaitIfIdle() {
+        if firstSyncTimedOut && imports.isEmpty { firstSyncWaitEnded = true }
     }
 
     isolated deinit {
@@ -88,6 +90,7 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
             timeoutTask = Task { [weak self, sleep] in
                 do { try await sleep(Self.firstSyncTimeout) } catch { return }
                 self?.firstSyncTimedOut = true
+                self?.endFirstSyncWaitIfIdle()
             }
         }
         await refresh()
@@ -98,6 +101,7 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
         failure = nil
         active = []
         imports = []
+        endFirstSyncWaitIfIdle()
         await refresh()
     }
 
@@ -111,6 +115,10 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
             guard generation == refreshGeneration else { return }
             account = answer
             if answer != .available { active = []; imports = [] }
+            switch answer {
+            case .noAccount, .restricted, .temporarilyUnavailable: firstSyncWaitEnded = true // nothing to wait for
+            default: endFirstSyncWaitIfIdle()
+            }
         } catch {
             guard generation == refreshGeneration else { return }
             account = .couldNotDetermine
@@ -132,7 +140,7 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
             active.remove(id)
             imports.remove(id)
             if importing {
-                importEnded = true
+                firstSyncWaitEnded = true
                 if failure == nil && succeeded { settings?.hasCompletedInitialICloudImport = true }
             }
             if let failure {

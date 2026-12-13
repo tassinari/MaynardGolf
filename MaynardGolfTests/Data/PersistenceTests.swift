@@ -713,27 +713,68 @@ extension CloudAccountTests {
         #expect(!provider.isAwaitingFirstSync)
     }
 
-    @Test func theWaitTimesOutUnlessAnImportIsRunning() async {
+    /// A provider whose first-sync timeout has passed only once `timeout` has been awaited.
+    private func providerWithManualTimeout(account: @escaping @MainActor () -> CKAccountStatus = { .available })
+        -> (provider: LiveCloudAccountProvider, timeout: @MainActor () async -> Void) {
         let (fired, fire) = AsyncStream<Void>.makeStream()
-        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: .inMemory(),
+        let provider = LiveCloudAccountProvider(notifications: nil, accountStatus: { account() }, settings: .inMemory(),
                                                 sleep: { _ in for await _ in fired { return } })
+        return (provider, {
+            fire.yield()
+            await provider.timeoutTask?.value
+        })
+    }
+
+    @Test func aRunningImportOutlastsTheTimeout() async {
+        let (provider, timeout) = providerWithManualTimeout()
         await provider.start()
-        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
-        fire.yield()
-        for _ in 0..<100 { await Task.yield() }
-        #expect(provider.isAwaitingFirstSync) // the running import is waited for past the timeout
+        let id = UUID()
+        provider.receive(id: id, importing: true, ended: false, succeeded: false, failure: nil)
+        await timeout()
+        #expect(provider.isAwaitingFirstSync)
         provider.receive(id: UUID(), importing: false, ended: true, succeeded: false, failure: nil) // an unrelated end
         #expect(provider.isAwaitingFirstSync)
+        provider.receive(id: id, importing: true, ended: true, succeeded: true, failure: nil)
+        #expect(!provider.isAwaitingFirstSync)
+    }
 
-        let (quiet, timeout) = AsyncStream<Void>.makeStream()
-        let offline = LiveCloudAccountProvider(notifications: nil, accountStatus: { .available }, settings: .inMemory(),
-                                               sleep: { _ in for await _ in quiet { return } })
-        await offline.start()
-        #expect(offline.isAwaitingFirstSync)
-        timeout.yield()
-        for _ in 0..<100 where offline.isAwaitingFirstSync { await Task.yield() }
-        #expect(!offline.isAwaitingFirstSync)
+    @Test func aLateImportDoesNotBringTheWaitBack() async {
+        let (provider, timeout) = providerWithManualTimeout()
+        await provider.start()
+        #expect(provider.isAwaitingFirstSync)
+        await timeout()
+        #expect(!provider.isAwaitingFirstSync)
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
+        #expect(!provider.isAwaitingFirstSync)
+        #expect(provider.isImporting) // Home's "Restoring from iCloud…" line
         #expect(LiveCloudAccountProvider.firstSyncTimeout == .seconds(15))
+    }
+
+    @Test func signingInAfterLaunchDoesNotStartTheWait() async {
+        var account = CKAccountStatus.noAccount
+        let (provider, _) = providerWithManualTimeout { account }
+        await provider.start()
+        #expect(!provider.isAwaitingFirstSync)
+        account = .available
+        await provider.accountChanged()
+        #expect(provider.status == .on)
+        #expect(!provider.isAwaitingFirstSync)
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
+        #expect(!provider.isAwaitingFirstSync && provider.isImporting)
+    }
+
+    /// An account change forgets the running import, whose end may never be reported: the wait goes back to the timeout.
+    @Test func anAccountChangeNeverLeavesTheWaitStuck() async {
+        let (provider, timeout) = providerWithManualTimeout()
+        await provider.start()
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
+        await provider.accountChanged()
+        #expect(provider.isAwaitingFirstSync) // still inside the timeout
+        provider.receive(id: UUID(), importing: true, ended: false, succeeded: false, failure: nil)
+        await timeout()
+        #expect(provider.isAwaitingFirstSync)
+        await provider.accountChanged()
+        #expect(!provider.isAwaitingFirstSync)
     }
 
     @Test func homeSwapsTheSyncCardForTheDataWhenTheImportEnds() async throws {

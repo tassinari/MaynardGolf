@@ -364,10 +364,10 @@ struct HoleLineTests {
         #expect(abs(HoleLine.length(of: [a, b, c]) - (ab + bc)) < 1)
         let middle = HoleLine.point(along: [a, b, c], at: ab / 2)
         #expect(YardageCalculator.yards(from: middle, to: Coordinate(latitude: 42.445, longitude: -71.45)) < 1)
-        #expect(YardageCalculator.yards(from: HoleLine.point(along: [a, b, c], at: ab + 10), to: b) - 10 < 1)
+        #expect(abs(YardageCalculator.yards(from: HoleLine.point(along: [a, b, c], at: ab + 10), to: b) - 10) < 1)
         #expect(HoleLine.point(along: [a, b, c], at: 100_000) == c)
         #expect(YardageCalculator.yards(from: HoleLine.point(along: [a, b, c], at: -50), to: a) < 0.01)
-        #expect(YardageCalculator.yards(from: HoleLine.point(along: [a, a, b], at: 5), to: a) - 5 < 0.1)
+        #expect(abs(YardageCalculator.yards(from: HoleLine.point(along: [a, a, b], at: 5), to: a) - 5) < 0.1)
     }
 
     /// Progress is the nearest point's distance along the line; past an end it's that end.
@@ -377,7 +377,7 @@ struct HoleLineTests {
         #expect(abs(HoleLine.progress(of: beside, along: [a, b, c]) - ab / 2) < 1)
         #expect(HoleLine.progress(of: Coordinate(latitude: 42.43, longitude: -71.45), along: [a, b]) == 0)
         #expect(abs(HoleLine.progress(of: Coordinate(latitude: 42.46, longitude: -71.45), along: [a, b]) - ab) < 0.01)
-        #expect(HoleLine.progress(of: b, along: [a, a, b]) - ab < 0.01)
+        #expect(abs(HoleLine.progress(of: b, along: [a, a, b]) - ab) < 0.01)
     }
 
     /// An empty line has no length, no progress and nowhere to be.

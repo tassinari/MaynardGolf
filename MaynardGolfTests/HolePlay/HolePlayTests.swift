@@ -973,11 +973,18 @@ struct HolePlayShotLineTests {
         #expect(model.isPlacingPin)
     }
 
-    /// SL-YD-03, SL-TS-03: the waypoint is planned from the round's tee (#422).
-    @Test func theRoundsTeeSetsTheYards() throws {
-        let blue = try #require(try model(tee: .blue).shotYardages?.waypoint)
-        let red = try #require(try model(tee: .red).shotYardages?.waypoint)
-        #expect(blue != red)
+    /// SL-YD-03, SL-TS-03: the line starts at the round's tee and the waypoint is planned 250 yards along the hole
+    /// from it (#422).
+    @Test(arguments: [Tee.blue, .red]) func theRoundsTeeSetsTheYards(tee: Tee) throws {
+        let model = try model(tee: tee)
+        model.show(hole: 2) // the par 5, long enough from every tee for the full 250
+        let shot = try #require(model.shot), route = try #require(model.shotRoute)
+        let box = try #require(model.hole).source.teeBoxes[tee]
+        #expect(route.start == box)
+        let waypoint = try #require(route.waypoint)
+        #expect(abs(HoleLine.progress(of: waypoint, along: shot.line) - ShotRoute.reach) < 0.5)
+        // The panel measures from the tee box, before the map's images have loaded too.
+        #expect(model.shotYardages?.waypoint?.toTarget == YardageCalculator.yards(from: box, to: waypoint))
     }
 
     /// SL-DR-06: the setting comes from Settings; before a load there's no shot and nothing to announce.

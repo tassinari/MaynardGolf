@@ -14,8 +14,9 @@ From `MaynardGolf/MaynardGC.json` it writes into `Simulation/`:
   (`approachShots`). A par 3 has no approach target in the app, so its point is halfway from the tee to the green
   centre. A hole with more than one approach shot (the par 5) gets `Hole N Approach 1.gpx`, `Hole N Approach 2.gpx`…
   in playing order.
-* `Hole N Walk.gpx`: a walk from that tee through the hole's approach shots to the green centre at walking pace
-  (WALK_SPEED m/s). Xcode moves the position between waypoints by their `<time>`.
+* `Hole N Walk.gpx`: a fast run (despite the name) from that tee through the hole's approach shots to the green
+  centre at SPEED m/s, so a hole plays out in under a minute. Xcode moves the position between waypoints by their
+  `<time>`.
 
 The files are in the Xcode project's Simulation group but in no target, so they never ship. After the course data
 changes, run it again and commit the files; a hole added or removed also needs its files added to (or removed
@@ -41,8 +42,9 @@ OUTPUT = ROOT / "Simulation"
 # The tee box the Tee and Walk files start from.
 TEE = "white"
 
-# A brisk walk in metres per second, so a 400-yard hole takes about 4 minutes.
-WALK_SPEED = 1.4
+# A fast run in metres per second, so a 400-yard hole takes about 45 seconds: walking pace (1.4 m/s, 4 minutes a
+# hole) was too slow for testing. Each GPS update (about one a second) then moves about 9 yards.
+SPEED = 8.0
 # The walk's first timestamp. Fixed, so the files only change when the course does; Xcode uses only the gaps.
 START = datetime(2026, 1, 1, tzinfo=timezone.utc)
 EARTH_RADIUS = 6_371_000.0
@@ -72,11 +74,11 @@ def gpx(name: str, points: list[tuple[dict, datetime | None]]) -> str:
 
 
 def walk(route: list[dict]) -> list[tuple[dict, datetime]]:
-    """Each point of `route` with the time a walker at WALK_SPEED reaches it, from START."""
+    """Each point of `route` with the time a runner at SPEED reaches it, from START."""
     timed, elapsed = [], 0.0
     for index, point in enumerate(route):
         if index:
-            elapsed += metres(route[index - 1], point) / WALK_SPEED
+            elapsed += metres(route[index - 1], point) / SPEED
         timed.append((point, START + timedelta(seconds=round(elapsed))))
     return timed
 

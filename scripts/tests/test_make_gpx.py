@@ -31,9 +31,9 @@ class MakeGPXTests(unittest.TestCase):
         # 0.001° of latitude is about 111 m.
         self.assertAlmostEqual(make_gpx.metres(TEE, APPROACH), 111.2, delta=0.1)
 
-    def test_a_walk_reaches_each_point_at_walking_pace(self):
+    def test_a_walk_reaches_each_point_at_running_pace(self):
         times = [time for _, time in make_gpx.walk([TEE, APPROACH, GREEN])]
-        leg = make_gpx.metres(TEE, APPROACH) / make_gpx.WALK_SPEED  # about 79 s; times round the total, not each leg
+        leg = make_gpx.metres(TEE, APPROACH) / make_gpx.SPEED  # about 14 s; times round the total, not each leg
         self.assertEqual(times, [make_gpx.START, make_gpx.START + timedelta(seconds=round(leg)),
                                  make_gpx.START + timedelta(seconds=round(2 * leg))])
 

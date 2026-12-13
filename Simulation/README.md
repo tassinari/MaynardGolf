@@ -13,8 +13,8 @@ going to the course (07-hole-play HP-CTL-03, 14-shot-lines, #245).
      has no approach target, so its point is halfway from the tee to the green. The par 5 (hole 2) has two:
      **Hole 2 Approach 1** and **Hole 2 Approach 2**.
    - **Hole N Green**: the centre of hole N's green.
-   - **Hole N Walk**: walks from the white tee, through the hole's approach shots, to the green at about
-     1.4 m/s, so the yardages count down as you go.
+   - **Hole N Walk**: runs from the white tee, through the hole's approach shots, to the green at 8 m/s (a
+     400-yard hole in about 45 seconds), so the yardages count down as you go.
 3. In Hole play, tap Show my location. The first time, allow location (While Using, with Precise on).
 
 Pick **Don't Simulate Location** in the same menu to go back to the real GPS. To start every run at one of these

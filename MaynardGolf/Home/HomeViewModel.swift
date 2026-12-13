@@ -202,11 +202,10 @@ final class HomeViewModel {
     /// the rounds repository, the more natural stream for it.
     func observe() async {
         refresh()
-        await withDiscardingTaskGroup { group in
-            group.addTask { @MainActor in await self.refreshWhenFirstSyncEnds() }
-            for await _ in rounds.changes() { refresh() }
-            group.cancelAll()
-        }
+        // Runs beside the change stream and is cancelled with it. Not a task group: the compiler's isolation checker
+        // rejects one here.
+        async let _: Void = refreshWhenFirstSyncEnds()
+        for await _ in rounds.changes() { refresh() }
     }
 
     /// Reads the store as soon as the first import ends, so the imported data (or the empty state) replaces

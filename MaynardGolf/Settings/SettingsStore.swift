@@ -55,6 +55,7 @@ final class SettingsStore {
         case lastUsesHandicaps = "settings.lastUsesHandicaps"
         case lastAllowance = "settings.lastAllowance"
         case lastHoleCount = "settings.lastHoleCount"
+        case hasCompletedInitialICloudImport = "settings.hasCompletedInitialICloudImport"
     }
 
     /// The launch preference, retained across Settings screen recreation until the process reopens.
@@ -71,6 +72,12 @@ final class SettingsStore {
     var defaultTee: Tee { didSet { storage.set(defaultTee.rawValue, forKey: Key.defaultTee.rawValue) } }
     /// The hole count used last, New round's default; set on Tee off (NR-HOL-02). Default 9.
     var lastHoleCount: HoleCount { didSet { storage.set(lastHoleCount.rawValue, forKey: Key.lastHoleCount.rawValue) } }
+
+    /// Whether an iCloud import has ever succeeded on this device, so Home's first-launch "Syncing iCloud…" card
+    /// shows only until the first one (IC-BH-03, #447). Device-local like every setting; default off.
+    var hasCompletedInitialICloudImport: Bool {
+        didSet { storage.set(hasCompletedInitialICloudImport, forKey: Key.hasCompletedInitialICloudImport.rawValue) }
+    }
 
     /// Remembered tee-off choices (NR-FMT-02, NR-TM-02); handicap controls land in the next story.
     var lastFormat: RoundFormat { didSet { storage.set(lastFormat.rawValue, forKey: Key.lastFormat.rawValue) } }
@@ -98,6 +105,7 @@ final class SettingsStore {
         autoAdvance = storage.value(forKey: Key.autoAdvance.rawValue) as? Bool ?? true
         defaultTee = (storage.value(forKey: Key.defaultTee.rawValue) as? String).map(Tee.init(storedValue:)) ?? .fallback
         lastHoleCount = (storage.value(forKey: Key.lastHoleCount.rawValue) as? Int).map(HoleCount.init(storedValue:)) ?? .fallback
+        hasCompletedInitialICloudImport = storage.value(forKey: Key.hasCompletedInitialICloudImport.rawValue) as? Bool ?? false
     }
 
     /// Settings kept in `UserDefaults`, for the app.

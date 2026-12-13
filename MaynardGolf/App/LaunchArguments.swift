@@ -32,7 +32,7 @@ import Foundation
 /// | `-uiTestReduceTransparency` | Force Reduce Transparency for MaynardUI materials (DS-MT-04). |
 /// | `-uiTestAutoAdvance` | Start with Settings › Auto-advance holes on (SET-OPT-03); UI tests' settings are otherwise in-memory defaults. |
 /// | `-uiTestMockCourseRatings found\|tees\|layouts\|none\|limited\|quota\|fail\|slow` | Find course's rating lookup answers this way (`MockCourseRatingProvider.Behavior`, CS-RT-08). Without it a UI test gets `fail`: no UI test calls GolfCore. |
-/// | `-uiTestCloud on\|signedOut\|storageFull\|syncing\|syncError\|importing` | Fake account/import state, always on an in-memory store (IC-TS-03). |
+/// | `-uiTestCloud on\|signedOut\|storageFull\|syncing\|syncError\|importing\|firstSync` | Fake account/import state, always on an in-memory store (IC-TS-03). `firstSync` is a first launch's import still running: Home shows "Syncing iCloud…" (IC-BH-03, #447). |
 /// | `-initializeCloudKitSchema` | Debug only: initialize the development CloudKit schema using the real live store. Never combined with UI-test flags; omitted from Release. |
 struct LaunchArguments: Equatable, Sendable {
     enum WeatherMock: String, Sendable { case success, fail }

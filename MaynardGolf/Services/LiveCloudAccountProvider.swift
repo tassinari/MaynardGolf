@@ -12,6 +12,13 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
     private var failure: CloudBackupStatus?
     private var active: Set<UUID> = []
     private var imports: Set<UUID> = []
+    /// An import ended this launch, whether it succeeded or failed (IC-BH-03, #447).
+    private var importEnded = false
+    /// No import started within `firstSyncTimeout` of `start()` (offline, or CloudKit slow to set up).
+    private var firstSyncTimedOut = false
+    @ObservationIgnored private let settings: SettingsStore?
+    @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
+    @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private let accountStatus: (@MainActor () async throws -> CKAccountStatus)?
     @ObservationIgnored private var container: CKContainer?
     @ObservationIgnored private let notifications: NotificationCenter?
@@ -19,11 +26,19 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
     @ObservationIgnored private var refreshGeneration = 0
     @ObservationIgnored private let log = Logger(subsystem: "MaynardGolf", category: "iCloud")
 
+    /// How long Home waits for the first import to start before showing its empty state (IC-BH-03, #447).
+    static let firstSyncTimeout = Duration.seconds(15)
+
+    /// `settings` remembers a successful import across launches (nil: never remembered, as in most tests); `sleep`
+    /// times the first-sync wait, injected so tests don't wait on a real clock.
     init(isEnabled: Bool = true, notifications: NotificationCenter? = .default,
-         accountStatus: (@MainActor () async throws -> CKAccountStatus)? = nil) {
+         accountStatus: (@MainActor () async throws -> CKAccountStatus)? = nil, settings: SettingsStore? = nil,
+         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }) {
         self.isEnabled = isEnabled
         self.notifications = notifications
         self.accountStatus = accountStatus
+        self.settings = settings
+        self.sleep = sleep
     }
 
     var status: CloudBackupStatus {
@@ -35,8 +50,18 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
         return account == .available ? .on : .syncError
     }
     var isImporting: Bool { !imports.isEmpty }
+    var isAwaitingFirstSync: Bool {
+        guard isEnabled, settings?.hasCompletedInitialICloudImport != true, !importEnded else { return false }
+        switch account {
+        case .noAccount, .restricted, .temporarilyUnavailable: return false
+        default: break
+        }
+        // Once an import is running, wait for it however long it takes; before that, only until the timeout.
+        return !imports.isEmpty || !firstSyncTimedOut
+    }
 
     isolated deinit {
+        timeoutTask?.cancel()
         for observer in observers { notifications?.removeObserver(observer) }
     }
 
@@ -58,6 +83,12 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
                     self?.receive(id: id, importing: importing, ended: ended, succeeded: succeeded, failure: failure)
                 }
             })
+        }
+        if timeoutTask == nil {
+            timeoutTask = Task { [weak self, sleep] in
+                do { try await sleep(Self.firstSyncTimeout) } catch { return }
+                self?.firstSyncTimedOut = true
+            }
         }
         await refresh()
     }
@@ -100,6 +131,10 @@ final class LiveCloudAccountProvider: CloudAccountProvider {
         if ended {
             active.remove(id)
             imports.remove(id)
+            if importing {
+                importEnded = true
+                if failure == nil && succeeded { settings?.hasCompletedInitialICloudImport = true }
+            }
             if let failure {
                 self.failure = failure
                 log.error("iCloud sync failed; local data remains available")

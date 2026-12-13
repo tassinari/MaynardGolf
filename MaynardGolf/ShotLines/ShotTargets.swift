@@ -38,8 +38,8 @@ struct ShotTargets: Equatable, Sendable {
     /// The waypoint the user dragged; nil while it's calculated (SL-GP-03, SL-TG-02). It lasts for the shot it was
     /// dragged for: until the player is `ShotRoute.dragLife` yards from `placedFrom`.
     private(set) var placed: Coordinate?
-    /// Where the player stood when they dragged the waypoint; nil when dragged without a position, which then lasts
-    /// until the hole changes (SL-GP-03).
+    /// Where the player stood when they dragged the waypoint, or the tee when there was no position: without GPS
+    /// they're taken to be on the tee, so the drag still ends once they walk off (SL-GP-03, #422). Nil without a drag.
     private(set) var placedFrom: Coordinate?
     /// The marker the yardage panel follows: the one touched last; the waypoint when the hole appears, or the pin on
     /// a par 3 (SL-TG-06). `ShotRoute.active` gives it to the pin while there's no waypoint (SL-GP-03).
@@ -70,15 +70,15 @@ struct ShotTargets: Equatable, Sendable {
     }
 
     /// Moves a marker (a drag) and makes it the active one (SL-TG-02, 06, 08). The waypoint then stays where it was
-    /// put for this shot: until the `player`, if there is one, walks `ShotRoute.dragLife` yards from where they are
-    /// now (SL-GP-03, #422). A par 3 has no waypoint.
+    /// put for this shot: until the player walks `ShotRoute.dragLife` yards from where they are now, or from the tee
+    /// when there's no `player` position (SL-GP-03, #422). A par 3 has no waypoint.
     mutating func move(_ marker: Marker, to coordinate: Coordinate, player: Coordinate? = nil) {
         switch marker {
         case .pin: pin = coordinate
         case .waypoint:
             guard par != 3 else { return }
             placed = coordinate
-            placedFrom = player
+            placedFrom = player ?? tee
         }
         active = marker
     }
@@ -195,7 +195,7 @@ struct ShotRoute: Equatable, Sendable {
     }
 
     /// Whether `shot`'s dragged waypoint is for a shot already hit (SL-GP-03, #422): `player` is `dragLife` yards or
-    /// more from where they dragged it. A waypoint dragged without a position never is.
+    /// more from where they dragged it (the tee, if dragged without a position). Without a position now it isn't.
     static func isStale(_ shot: ShotTargets, player: Coordinate?) -> Bool {
         guard shot.placed != nil, let player, let from = shot.placedFrom else { return false }
         return YardageCalculator.yards(from: from, to: player) >= dragLife

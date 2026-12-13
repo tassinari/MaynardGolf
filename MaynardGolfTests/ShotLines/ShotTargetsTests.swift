@@ -280,7 +280,7 @@ struct ShotRouteTests {
     /// SL-GP-03 (#422): a dragged waypoint goes where it's dragged, near the player or behind them too, and lasts
     /// for that shot: it stays while the player is within 30 yards of where they dragged it, then the calculated
     /// one takes over, and forgetting it means walking back there doesn't bring it back. Dragged without a
-    /// position it lasts until the hole changes.
+    /// position, it counts from the tee.
     @Test func aDraggedWaypointLastsForTheShot() throws {
         let five = shot(2)
         let player = short(five, yards: 400)
@@ -309,11 +309,15 @@ struct ShotRouteTests {
         near.move(.waypoint, to: five.tee, player: player)
         #expect(near.placed == five.tee && near.active == .waypoint)
 
-        // Without a position: never stale.
+        // Without a position the player is taken to be on the tee: the drag lasts until they're 30 yards from it.
         var free = five
         free.move(.waypoint, to: spot)
-        #expect(free.placed == spot && free.placedFrom == nil)
-        #expect(!ShotRoute.isStale(free, player: walked) && free.route(player: walked).waypoint == spot)
+        #expect(free.placed == spot && free.placedFrom == five.tee)
+        #expect(free.route(player: nil).waypoint == spot)
+        let nearTee = along(five.tee, five.line[1], yards: 20)
+        #expect(!ShotRoute.isStale(free, player: nearTee) && free.route(player: nearTee).waypoint == spot)
+        #expect(ShotRoute.isStale(free, player: walked))
+        #expect(free.route(player: walked).waypoint == ShotRoute.calculatedWaypoint(from: walked, line: five.line))
         #expect(!ShotRoute.isStale(dragged, player: walked)) // nothing dragged
         #expect(!ShotRoute.isStale(near, player: nil)) // no position now
     }

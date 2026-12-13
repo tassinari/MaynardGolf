@@ -50,7 +50,7 @@ struct NewRoundPlayerTable: UIViewControllerRepresentable {
         _ = model.marqueePlayerID
         // A hosting-header replacement during a native move can cancel UIKit's transaction.
         // Rows observe tee visibility directly; defer controller changes until the session settles.
-        if coordinator.hasActiveDragSession || table.hasActiveDrag || table.hasActiveDrop || table.hasUncommittedUpdates {
+        if coordinator.isAnimatingHandicap || coordinator.hasActiveDragSession || table.hasActiveDrag || table.hasActiveDrop || table.hasUncommittedUpdates {
             coordinator.refreshIfIdle(table)
             return
         }

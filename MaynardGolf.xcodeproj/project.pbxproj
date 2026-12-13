@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		3F7CB8B010F94122BF7EC1B7 /* NewRoundHandicapDetailsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42739DA4974B2F9E4AB825 /* NewRoundHandicapDetailsView.swift */; };
+		C6EEF53F157845C388FE6504 /* NewRoundHandicapHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAB1798165FB4B78B0600C22 /* NewRoundHandicapHeaderView.swift */; };
 		969400000000000000000002 /* DuplicateResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969400000000000000000001 /* DuplicateResolver.swift */; };
 		969500000000000000000105 /* LiveCloudAccountProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969500000000000000000005 /* LiveCloudAccountProvider.swift */; };
 		969500000000000000000104 /* MockCloudAccountProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969500000000000000000004 /* MockCloudAccountProvider.swift */; };
@@ -443,6 +445,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		1B42739DA4974B2F9E4AB825 /* NewRoundHandicapDetailsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundHandicapDetailsView.swift; sourceTree = "<group>"; };
+		DAB1798165FB4B78B0600C22 /* NewRoundHandicapHeaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewRoundHandicapHeaderView.swift; sourceTree = "<group>"; };
 		969400000000000000000001 /* DuplicateResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuplicateResolver.swift; sourceTree = "<group>"; };
 		969500000000000000000005 /* LiveCloudAccountProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveCloudAccountProvider.swift; sourceTree = "<group>"; };
 		969500000000000000000004 /* MockCloudAccountProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockCloudAccountProvider.swift; sourceTree = "<group>"; };
@@ -1556,6 +1560,8 @@
 				EB2336E5FF9E1AD26F97B7EF /* OverrideStrokesViewModel.swift */,
 				D02A6B9C4E65836A6BB765E3 /* OverrideStrokesSheet.swift */,
 				D982C9EC16C704DF513F6B92 /* NewRoundHandicapView.swift */,
+				1B42739DA4974B2F9E4AB825 /* NewRoundHandicapDetailsView.swift */,
+				DAB1798165FB4B78B0600C22 /* NewRoundHandicapHeaderView.swift */,
 				F987BCBB5BB003FDF756184A /* NewRoundHandicapTables.swift */,
 				EEF2DA82BAB959F434042186 /* NewRoundHandicapPreviews.swift */,
 				CD9A6190323FE8981BF0D9CB /* PickPlayerPreviews.swift */,
@@ -2473,6 +2479,8 @@
 				067F97CA3024EFBCB5CA9C2E /* OverrideStrokesViewModel.swift in Sources */,
 				CF9B9FA26E372120D8EA2C01 /* OverrideStrokesSheet.swift in Sources */,
 				41B7814B2B42AF6E4F287012 /* NewRoundHandicapView.swift in Sources */,
+				3F7CB8B010F94122BF7EC1B7 /* NewRoundHandicapDetailsView.swift in Sources */,
+				C6EEF53F157845C388FE6504 /* NewRoundHandicapHeaderView.swift in Sources */,
 				FBBA0B64B660965C382B9936 /* NewRoundHandicapTables.swift in Sources */,
 				1F8DD8521CD0BDA9631DB135 /* NewRoundHandicapPreviews.swift in Sources */,
 				5973C5BF3096E03BB6F1EA4A /* PickPlayerPreviews.swift in Sources */,

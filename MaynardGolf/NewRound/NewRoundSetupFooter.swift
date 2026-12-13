@@ -1,14 +1,14 @@
 import MaynardUI
 import SwiftUI
 
-/// The non-reorderable Handicap section follows the player cards (NR-HC).
+/// Persistent Handicap heading/switch below the player cards; details occupy the next native row (NR-HC-01, #452).
 struct NewRoundSetupFooter: View {
     @Bindable var model: NewRoundViewModel
     let override: () -> Void
 
     var body: some View {
-        NewRoundHandicapView(model: model, onOverride: override)
+        NewRoundHandicapHeaderView(model: model)
             .disabled(model.isTeeingOff)
-            .padding(.vertical, DSSpacing.xxxl)
+            .padding(.top, DSSpacing.xxxl)
     }
 }

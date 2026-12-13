@@ -273,10 +273,15 @@ final class NewRoundHandicapUITests: MaynardUITestCase {
     }
 
     private func setHandicaps(on: Bool) {
-        let toggle = reveal("newRound.handicap.toggle")
+        let toggle = element("newRound.handicap.toggle")
+        // Expanded controls are a separate native row; return to the switch if a slider scroll hid it.
+        for _ in 0..<4 where element("newRound.handicap.allowance").exists && (!toggle.exists || !toggle.isHittable) {
+            app.swipeDown(velocity: .slow)
+        }
+        reveal("newRound.handicap.toggle")
         guard (toggle.value as? String == "1") != on else { return }
-        // Clear the sticky Tee off button, which can cover a switch that's only just on screen.
-        app.swipeUp(velocity: .slow)
+        // A partially visible system control can report hittable even behind the sticky CTA.
+        if toggle.frame.maxY >= element("newRound.teeOff").frame.minY - 12 { app.swipeUp(velocity: .slow) }
         toggle.tap()
         XCTAssertEqual(toggle.value as? String, on ? "1" : "0", "the Handicap switch didn't change")
     }
@@ -289,18 +294,39 @@ final class NewRoundHandicapUITests: MaynardUITestCase {
         openWithTwoPlayers()
         setHandicaps(on: true)
         let allowance = reveal("newRound.handicap.allowance")
+        for _ in 0..<3 where allowance.frame.maxY >= element("newRound.teeOff").frame.minY - 12 {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertLessThan(allowance.frame.maxY, element("newRound.teeOff").frame.minY - 12)
         allowance.adjust(toNormalizedSliderPosition: 0.5)
         let percent = Int((allowance.value as? String ?? "").filter(\.isNumber))
-        XCTAssertTrue((40...60).contains(percent ?? -1), "the native slider should keep tracking through value updates")
-        XCTAssertTrue(firstStrokes.waitForExistence(timeout: timeout))
         let track = XCTAttachment(screenshot: app.screenshot())
         track.name = "Allowance track without step ticks"
         track.lifetime = .keepAlways
         add(track)
+        XCTAssertTrue((40...60).contains(percent ?? -1), "the native slider should keep tracking through value updates; value: \(allowance.value ?? "nil"), slider: \(allowance.frame), CTA: \(element("newRound.teeOff").frame)")
+        XCTAssertTrue(firstStrokes.waitForExistence(timeout: timeout))
         setHandicaps(on: false)
         assertMissing("newRound.handicap.allowance")
         assertMissing("newRound.handicap.override")
         XCTAssertFalse(firstStrokes.exists)
+    }
+
+    /// NR-HC-01, #452: expansion keeps the persistent switch in place and repeated changes settle cleanly.
+    func testHandicapExpansionKeepsTheSwitchInPlace() {
+        openWithTwoPlayers()
+        setHandicaps(on: false)
+        let toggle = reveal("newRound.handicap.toggle")
+        let before = toggle.frame
+        for _ in 0..<3 {
+            toggle.tap()
+            XCTAssertTrue(element("newRound.handicap.allowance").waitForExistence(timeout: timeout))
+            XCTAssertEqual(toggle.frame.minY, before.minY, accuracy: 2, "Expansion moved the switch instead of revealing below it")
+            toggle.tap()
+            assertMissing("newRound.handicap.allowance")
+            XCTAssertEqual(toggle.value as? String, "0")
+            XCTAssertEqual(toggle.frame.minY, before.minY, accuracy: 2, "Collapse moved the persistent switch")
+        }
     }
 
     func testScrambleSwapsTheSliderForSideTables() {

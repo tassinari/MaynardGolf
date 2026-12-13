@@ -700,6 +700,9 @@ struct NewRoundHandicapTests {
         #expect(!f.model.setOverride(.strokes(55), for: f.players[0].id))
         #expect(!f.model.setOverride(.strokes(5), for: UUID()))
         f.model.usesHandicaps = false
+        #expect(f.model.handicapSection(enabled: true)?.mode == .match)
+        #expect(f.model.handicapSection(enabled: true)?.rows.count == 2)
+        #expect(!f.model.usesHandicaps)
         #expect(f.model.handicapSection?.mode == .off && f.model.handicapSection?.rows.isEmpty == true)
         #expect(f.model.handicapSection?.showsAllowance == false && f.model.indexText(for: f.players[0].id) == "—")
         f.model.usesHandicaps = true // off and on again keeps the pending override (NR-HC-01)

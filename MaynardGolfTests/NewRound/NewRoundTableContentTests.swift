@@ -1,4 +1,6 @@
 import Foundation
+import SwiftUI
+import UIKit
 import Testing
 @testable import MaynardGolf
 
@@ -62,4 +64,73 @@ struct NewRoundTableContentTests {
         #expect(table.sections.map(\.count) == [2, 3])
         #expect(table.row(section: 1, row: 1) == .player(.init(id: first, tee: .white, side: 0)))
     }
+
+    /// NR-HC-01, #452: the switch and player cells survive expansion; only the details row changes.
+    @Test(arguments: [0, 1, 2, 3, 4]) @MainActor
+    func handicapExpansionKeepsExistingCells(playerCount: Int) async throws {
+        let (model, coordinator, table) = makeHandicapTable(playerCount: playerCount)
+        #expect(model.selection.count == playerCount)
+        let footer = IndexPath(row: 0, section: coordinator.content.sections.count)
+        let headerCell = try #require(table.cellForRow(at: footer))
+        let playerCell = try #require(table.cellForRow(at: IndexPath(row: 0, section: 0)))
+        for enabled in [true, false, true, false] {
+            model.usesHandicaps = enabled
+            coordinator.refreshIfIdle(table)
+            try await settle(coordinator)
+            #expect(coordinator.showsHandicapDetails == enabled)
+            #expect(table.numberOfRows(inSection: footer.section) == (enabled ? 2 : 1))
+            #expect(table.cellForRow(at: footer) === headerCell)
+            #expect(table.cellForRow(at: IndexPath(row: 0, section: 0)) === playerCell)
+        }
+    }
+
+    /// #452: queued switches and a format change must settle on the latest model without stale row counts.
+    @Test @MainActor func rapidHandicapChangesUseTheLatestState() async throws {
+        let (model, coordinator, table) = makeHandicapTable()
+        model.usesHandicaps = true
+        coordinator.refreshIfIdle(table)
+        model.usesHandicaps = false
+        coordinator.refreshIfIdle(table)
+        try await settle(coordinator)
+        #expect(!coordinator.showsHandicapDetails)
+        #expect(table.numberOfRows(inSection: coordinator.content.sections.count) == 1)
+        model.usesHandicaps = true
+        coordinator.refreshIfIdle(table)
+        model.format = .match
+        coordinator.refreshIfIdle(table)
+        try await settle(coordinator)
+        #expect(coordinator.content.slots.format == .match)
+        #expect(table.numberOfSections == 3)
+        #expect(table.numberOfRows(inSection: 2) == 2)
+    }
+
+    @MainActor private func makeHandicapTable(playerCount: Int = 1) -> (NewRoundViewModel, NewRoundPlayerTableCoordinator, UITableView) {
+        let model = NewRoundViewModel(dependencies: .preview(.fullHistory))
+        model.load()
+        model.selection.forEach { model.toggle($0) }
+        model.players.prefix(playerCount).forEach { model.toggle($0.id) }
+        model.usesHandicaps = false
+        let parent = NewRoundPlayerTable(model: model, scrollSafeAreaInsets: .init(),
+                                        isReordering: .constant(false), isDragging: .constant(false), pick: { _ in },
+                                        header: NewRoundSetupHeader(model: model, isReordering: .constant(false)),
+                                        footer: NewRoundSetupFooter(model: model, override: {}))
+        let coordinator = NewRoundPlayerTableCoordinator(parent: parent)
+        let table = UITableView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), style: .insetGrouped)
+        table.dataSource = coordinator
+        table.delegate = coordinator
+        table.rowHeight = UITableView.automaticDimension
+        table.estimatedRowHeight = 72
+        table.reloadData()
+        table.layoutIfNeeded()
+        return (model, coordinator, table)
+    }
+
+    @MainActor private func settle(_ coordinator: NewRoundPlayerTableCoordinator) async throws {
+        let deadline = ContinuousClock.now + .seconds(3)
+        while coordinator.isAnimatingHandicap, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(!coordinator.isAnimatingHandicap)
+    }
+
 }

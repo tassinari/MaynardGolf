@@ -1,30 +1,41 @@
 import MaynardUI
 import SwiftUI
 
-/// New round's Handicap section under Holes (NR-HC-01…06, #330): the "Handicap" header with its switch, then, while
-/// on, the allowance card (stroke and individual match), the share caption (scramble), the tables and Override.
-/// Every number comes from `NewRoundViewModel.handicapSection` (`PlayingHandicaps`); this view only lays them out.
-struct NewRoundHandicapView: View {
+/// New round's Handicap header (NR-HC-01, NR-HC-10): "Handicap" with its switch on the right. It's a table row of
+/// its own, so it never moves or redraws while the details below it open and close (#452).
+struct NewRoundHandicapHeader: View {
+    @Bindable var model: NewRoundViewModel
+
+    var body: some View {
+        SectionHeader(Text("Handicap", comment: "New round: the handicap section's title.")) {
+            Toggle(isOn: $model.usesHandicaps) {
+                Text("Use handicaps", comment: "New round, VoiceOver: the switch that turns handicaps on for the round.")
+            }
+            .labelsHidden()
+            .toggleStyle(.ds)
+            .accessibilityIdentifier("newRound.handicap.toggle")
+        }
+    }
+}
+
+/// Everything under the Handicap switch (NR-HC-02…06, #330): the allowance card (stroke and individual match), the
+/// share caption (scramble), the tables and Override. Every number comes from `NewRoundViewModel.handicapDetails`
+/// (`PlayingHandicaps`); this view only lays them out. It always draws the "on" layout: the table row holding it opens
+/// and closes around it (`NewRoundPlayerTableCoordinator`, #452), and off hides the row, never this content (NR-HC-01).
+struct NewRoundHandicapDetails: View {
     @Bindable var model: NewRoundViewModel
     /// Opens the Override strokes sheet (NR-OV-03).
     let onOverride: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: DSSpacing.s) {
-            SectionHeader(Text("Handicap", comment: "New round: the handicap section's title.")) {
-                Toggle(isOn: $model.usesHandicaps) {
-                    Text("Use handicaps", comment: "New round, VoiceOver: the switch that turns handicaps on for the round.")
-                }
-                .labelsHidden()
-                .toggleStyle(.ds)
-                .accessibilityIdentifier("newRound.handicap.toggle")
-            }
-            // Off hides everything below the switch (NR-HC-01; the owner's notes win over the boards' 40 % dim).
-            if let section = model.handicapSection, section.mode != .off {
+            if let section = model.handicapDetails {
                 if section.showsAllowance { allowance }
                 if section.showsPlayers { players(section) }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, DSSpacing.s)
     }
 
     /// The tables, the no-index caption and Override, once a player is picked (NR-HC-02…06, NR-OV-03).

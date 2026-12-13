@@ -9,30 +9,33 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
     var parent: NewRoundPlayerTable
     var content: NewRoundTableContent
     private var refreshScheduled = false
+    /// Whether the Handicap details row is open. It follows `usesHandicaps`, but only through
+    /// `syncHandicapDetails`, so the row's height changes inside one table animation (NR-HC-01, #452).
+    private(set) var showsHandicapDetails: Bool
+    /// A picture of the details while they close: the live content is laid out at the row's final (zero) height
+    /// as soon as the animation starts, so the closing row clips this instead (#452).
+    private var closingDetails: UIView?
     /// Only a confirmed session enters drag state; an abandoned lift must not block refreshes.
     private(set) var hasActiveDragSession = false
 
     init(parent: NewRoundPlayerTable) {
         self.parent = parent
         content = NewRoundTableContent(slots: parent.model.slots)
+        showsHandicapDetails = parent.model.usesHandicaps
     }
+
+    /// The Handicap section after the player sections: the header with its switch, then the details.
+    private var handicapSection: Int { content.sections.count }
+    private var handicapDetailsRow: IndexPath { IndexPath(row: 1, section: handicapSection) }
 
     func numberOfSections(in tableView: UITableView) -> Int { content.sections.count + 1 }
 
     func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        section == content.sections.count ? 1 : content.sections[section].count
+        section == handicapSection ? 2 : content.sections[section].count
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        if indexPath.section == content.sections.count {
-            let cell = tableView.dequeueReusableCell(withIdentifier: "setup") ?? UITableViewCell(style: .default, reuseIdentifier: "setup")
-            cell.selectionStyle = .none
-            cell.backgroundConfiguration = .clear()
-            cell.showsReorderControl = false
-            cell.accessibilityIdentifier = "newRound.setup.footer"
-            cell.contentConfiguration = UIHostingConfiguration { parent.footer }.margins(.all, 0)
-            return cell
-        }
+        if indexPath.section == handicapSection { return handicapCell(tableView, row: indexPath.row) }
         let cell = tableView.dequeueReusableCell(withIdentifier: "player") ?? UITableViewCell(style: .default, reuseIdentifier: "player")
         cell.selectionStyle = .none
         var background = UIBackgroundConfiguration.listCell()
@@ -67,6 +70,84 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         case nil: break
         }
         return cell
+    }
+
+    /// The Handicap header row, or the details row under it, which is open or closed (NR-HC-01, #452).
+    private func handicapCell(_ tableView: UITableView, row: Int) -> UITableViewCell {
+        let isDetails = row == 1
+        let identifier = isDetails ? "handicapDetails" : "setup"
+        let cell = tableView.dequeueReusableCell(withIdentifier: identifier) ?? UITableViewCell(style: .default, reuseIdentifier: identifier)
+        cell.selectionStyle = .none
+        cell.backgroundConfiguration = .clear()
+        cell.showsReorderControl = false
+        // One section to the eye: no separator between the switch and its details.
+        cell.separatorInset = UIEdgeInsets(top: 0, left: .greatestFiniteMagnitude, bottom: 0, right: 0)
+        let footer = parent.footer
+        if isDetails {
+            cell.accessibilityIdentifier = "newRound.handicap.details"
+            // A closing or zero-height row must not draw past its edge, and hidden content leaves the
+            // accessibility tree, so UI tests see the details only while they're open.
+            cell.clipsToBounds = true
+            cell.contentConfiguration = UIHostingConfiguration { footer.details }.margins(.all, 0)
+            cell.contentView.isHidden = !showsHandicapDetails
+            cell.contentView.alpha = 1
+            if closingDetails?.superview === cell { removeClosingDetails() }
+        } else {
+            cell.accessibilityIdentifier = "newRound.setup.footer"
+            cell.contentConfiguration = UIHostingConfiguration { footer }.margins(.all, 0)
+        }
+        return cell
+    }
+
+    /// Closed details take no height; open, they size themselves like every other row.
+    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        indexPath == handicapDetailsRow && !showsHandicapDetails ? 0 : UITableView.automaticDimension
+    }
+
+    /// Opens or closes the Handicap details when the switch changes (NR-HC-01, #452). The header row never changes,
+    /// so the switch stays put. The details row grows from or shrinks to zero in one native table animation, which
+    /// also eases the scroll position when the table gets shorter; its content stays laid out at full size and
+    /// pinned to the top while the row's edge reveals or covers it, fading as it goes. The content never changes
+    /// height on the switch itself (`handicapDetails`), so nothing resizes twice. A second tap mid-animation
+    /// turns it around from where it is. Reduce Motion opens and closes at once.
+    func syncHandicapDetails(_ table: UITableView) {
+        let opens = parent.model.usesHandicaps
+        guard opens != showsHandicapDetails else { return }
+        showsHandicapDetails = opens
+        removeClosingDetails()
+        guard table.window != nil, !UIAccessibility.isReduceMotionEnabled,
+              let cell = table.cellForRow(at: handicapDetailsRow) else {
+            if let cell = table.cellForRow(at: handicapDetailsRow) { cell.contentView.isHidden = !opens }
+            UIView.performWithoutAnimation { table.performBatchUpdates(nil) }
+            return
+        }
+        let live = cell.contentView
+        if opens {
+            live.alpha = 0
+            live.isHidden = false
+        } else if let picture = live.snapshotView(afterScreenUpdates: false) {
+            picture.frame = live.frame
+            picture.autoresizingMask = [] // stays full height, pinned to the top, while the row shrinks
+            picture.isUserInteractionEnabled = false
+            cell.addSubview(picture)
+            closingDetails = picture
+            live.isHidden = true
+        } else {
+            live.isHidden = true
+        }
+        let picture = closingDetails
+        UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .beginFromCurrentState, .allowUserInteraction]) {
+            if opens { live.alpha = 1 } else { picture?.alpha = 0 }
+        }
+        table.performBatchUpdates(nil) { [weak self] _ in
+            guard let self, let picture, self.closingDetails === picture else { return }
+            self.removeClosingDetails()
+        }
+    }
+
+    private func removeClosingDetails() {
+        closingDetails?.removeFromSuperview()
+        closingDetails = nil
     }
 
     func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
@@ -120,8 +201,14 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
             return
         }
         let updated = NewRoundTableContent(slots: parent.model.slots)
-        guard content != updated else { return }
+        guard content != updated else {
+            syncHandicapDetails(table)
+            return
+        }
         content = updated
+        // A reload builds every row afresh, so the details row simply takes the switch's state.
+        showsHandicapDetails = parent.model.usesHandicaps
+        removeClosingDetails()
         table.reloadData()
     }
 
@@ -225,5 +312,8 @@ final class NewRoundPlayerTableCoordinator: NSObject, UITableViewDataSource, UIT
         content.slots.format == .match && section == 1 ? 52 : .leastNormalMagnitude
     }
 
-    func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat { .leastNormalMagnitude }
+    /// The space under the Handicap section, the same whether its details are open or closed.
+    func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat {
+        section == handicapSection ? DSSpacing.xxxl : .leastNormalMagnitude
+    }
 }

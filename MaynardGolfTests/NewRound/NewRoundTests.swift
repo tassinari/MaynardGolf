@@ -5,7 +5,9 @@
 
 import Foundation
 import SwiftData
+import SwiftUI
 import Testing
+import UIKit
 @testable import MaynardGolf
 
 /// A store with repositories on it, for New round's view model.
@@ -674,6 +676,43 @@ struct NewRoundHandicapTests {
         #expect(f.model.handicapSection?.sides[0].team.strokes == f.model.handicapSection?.sides[0].rows.reduce(0) { $0 + $1.strokes })
         f.model.remove(f.players[0].id)
         #expect(f.model.overrides[f.players[0].id] == nil)
+    }
+
+    /// The details keep the "on" layout while the switch is off, so the row opening and closing never resizes
+    /// them; tee off still follows the switch (NR-HC-01, #452).
+    @Test func detailsKeepTheOnLayoutWhileOff() async throws {
+        let f = try await HandicapSetupFixture(format: .match)
+        let on = try #require(f.model.handicapSection)
+        #expect(f.model.handicapDetails == on)
+        f.model.usesHandicaps = false
+        #expect(f.model.handicapSection?.mode == .off)
+        #expect(f.model.handicapDetails == on)
+        let id = try #require(f.model.teeOff())
+        let round = try #require(try f.store.rounds.round(id: id))
+        #expect(!round.usesHandicaps && round.sortedEntries.allSatisfy { $0.handicapStrokes == nil })
+    }
+
+    /// The switch row stays; the details row under it takes no height while off and sizes itself while on (#452).
+    @Test(arguments: [false, true])
+    func detailsRowFollowsTheSwitch(startsOn: Bool) async throws {
+        let f = try await HandicapSetupFixture(enabled: startsOn)
+        let table = NewRoundPlayerTable(model: f.model, scrollSafeAreaInsets: .init(), isReordering: .constant(false),
+                                        isDragging: .constant(false), pick: { _ in },
+                                        header: NewRoundSetupHeader(model: f.model, isReordering: .constant(false)),
+                                        footer: NewRoundSetupFooter(model: f.model, override: {}))
+        let coordinator = NewRoundPlayerTableCoordinator(parent: table)
+        let view = UITableView()
+        let section = coordinator.content.sections.count
+        let details = IndexPath(row: 1, section: section)
+        #expect(coordinator.tableView(view, numberOfRowsInSection: section) == 2)
+        for on in [startsOn, !startsOn, startsOn, !startsOn] {
+            f.model.usesHandicaps = on
+            coordinator.refreshIfIdle(view)
+            #expect(coordinator.showsHandicapDetails == on)
+            #expect(coordinator.tableView(view, heightForRowAt: details) == (on ? UITableView.automaticDimension : 0))
+            #expect(coordinator.tableView(view, heightForRowAt: IndexPath(row: 0, section: section)) == UITableView.automaticDimension)
+            #expect(coordinator.tableView(view, numberOfRowsInSection: section) == 2)
+        }
     }
 
     /// With nobody picked the section keeps its switch and allowance but shows no empty table or Override (#354 review).

@@ -35,9 +35,12 @@ struct ShotTargets: Equatable, Sendable {
     let greenLine: [Coordinate]
     /// Where the pin is now: the green center until it's placed (SL-CD-04, SL-TG-08).
     private(set) var pin: Coordinate
-    /// The waypoint the user dragged, which stays on this hole until the player passes it; nil while it's
-    /// calculated (SL-GP-03, SL-TG-02).
+    /// The waypoint the user dragged; nil while it's calculated (SL-GP-03, SL-TG-02). It lasts for the shot it was
+    /// dragged for: until the player is `ShotRoute.dragLife` yards from `placedFrom`.
     private(set) var placed: Coordinate?
+    /// Where the player stood when they dragged the waypoint; nil when dragged without a position, which then lasts
+    /// until the hole changes (SL-GP-03).
+    private(set) var placedFrom: Coordinate?
     /// The marker the yardage panel follows: the one touched last; the waypoint when the hole appears, or the pin on
     /// a par 3 (SL-TG-06). `ShotRoute.active` gives it to the pin while there's no waypoint (SL-GP-03).
     private(set) var active: Marker
@@ -67,29 +70,30 @@ struct ShotTargets: Equatable, Sendable {
     }
 
     /// Moves a marker (a drag) and makes it the active one (SL-TG-02, 06, 08). The waypoint then stays where it was
-    /// put (SL-GP-03). With a `player` the line follows (SL-GP-02…05), the waypoint stops short of their reach
-    /// (`ShotRoute.keepClear`, SL-TG-09), and a drag behind them goes no further: there it would count as passed and
-    /// leave the line in the middle of the drag, with nothing left to drag back. A par 3 has no waypoint.
+    /// put for this shot: until the `player`, if there is one, walks `ShotRoute.dragLife` yards from where they are
+    /// now (SL-GP-03, #422). A par 3 has no waypoint.
     mutating func move(_ marker: Marker, to coordinate: Coordinate, player: Coordinate? = nil) {
         switch marker {
         case .pin: pin = coordinate
         case .waypoint:
             guard par != 3 else { return }
-            if let player, ShotRoute.follows(self, player: player) {
-                guard let clear = ShotRoute.clear(of: player, coordinate),
-                      !ShotRoute.isPassed(clear, player: player, pin: pin) else { return }
-                placed = clear
-            } else {
-                placed = coordinate
-            }
+            placed = coordinate
+            placedFrom = player
         }
         active = marker
     }
 
+    /// Forgets a dragged waypoint once `player` is `ShotRoute.dragLife` yards from where it was dragged, so walking
+    /// back there later doesn't bring it back (SL-GP-03, #422). Called as the position changes.
+    mutating func forgetStaleDrag(player: Coordinate?) {
+        guard ShotRoute.isStale(self, player: player) else { return }
+        placed = nil
+        placedFrom = nil
+    }
+
     /// VoiceOver's adjust (SL-TG-07, 08): moves a marker `yards` along the line drawn for `player`. The waypoint
     /// goes toward the pin or back toward the line's start, stopping there. The pin goes farther from the point
-    /// before it (`towardPin`, "longer") or back toward it, stopping there. The waypoint stops short of the
-    /// `player`'s reach, as in a drag (SL-TG-09).
+    /// before it (`towardPin`, "longer") or back toward it, stopping there.
     mutating func step(_ marker: Marker, towardPin: Bool, yards: Double = 10, player: Coordinate? = nil) {
         let route = route(player: player)
         guard let from = route.coordinate(of: marker) else { return }
@@ -126,12 +130,11 @@ struct ShotTargets: Equatable, Sendable {
 struct ShotRoute: Equatable, Sendable {
     /// The player must be farther than this from the tee for the line to start at them (SL-GP-02).
     static let teeClearance = 30.0
-    /// A dragged waypoint this close to the player is reached and leaves the line (SL-GP-03).
-    static let targetReach = 50.0
+    /// A dragged waypoint is dropped once the player is this many yards from where they dragged it: they've hit
+    /// that shot (SL-GP-03, #422).
+    static let dragLife = 30.0
     /// The player counts as on the hole within this many yards of its line (SL-GP-05).
     static let onHole = 75.0
-    /// A waypoint the user places stays at least this far from the player, just outside `targetReach` (SL-TG-09).
-    static let keepClear = targetReach + 1
     /// The green is out of reach, and the line gets a waypoint, beyond this many yards along the hole (SL-GP-03).
     static let reach = 250.0
     /// The calculated waypoint is never closer than this to the green along the hole (SL-GP-03).
@@ -144,8 +147,8 @@ struct ShotRoute: Equatable, Sendable {
     let start: Coordinate
     /// The line comes from the player's dot, so the tee marker is hidden (SL-GP-02).
     let startsAtPlayer: Bool
-    /// The waypoint on the line: the dragged one until the player passes it, otherwise the calculated one while the
-    /// green is out of reach; nil on a par 3, within reach or at the green (SL-GP-03, 04, 06).
+    /// The waypoint on the line: the dragged one for the shot it was dragged for, otherwise the calculated one while
+    /// the green is out of reach; nil on a par 3, within reach or at the green (SL-GP-03, 04, 06).
     let waypoint: Coordinate?
     /// Where the pin is.
     let pin: Coordinate
@@ -162,9 +165,7 @@ struct ShotRoute: Equatable, Sendable {
 
     init(shot: ShotTargets, player: Coordinate?) {
         var from = shot.tee
-        var follower: Coordinate?
         if let player, Self.follows(shot, player: player) {
-            follower = player
             if YardageCalculator.yards(from: shot.tee, to: player) > Self.teeClearance { from = player }
         }
         isAtGreen = player.map { Self.distance(from: $0, toLine: shot.greenLine) <= Self.greenReach } ?? false
@@ -173,7 +174,7 @@ struct ShotRoute: Equatable, Sendable {
         pin = shot.pin
         if isAtGreen || shot.par == 3 {
             waypoint = nil
-        } else if let placed = shot.placed, !(follower.map { Self.isPassed(placed, player: $0, pin: shot.pin) } ?? false) {
+        } else if let placed = shot.placed, !Self.isStale(shot, player: player) {
             waypoint = placed
         } else {
             waypoint = Self.calculatedWaypoint(from: from, line: shot.line)
@@ -193,11 +194,11 @@ struct ShotRoute: Equatable, Sendable {
         shot.par != 3 && distance(from: player, toLine: shot.line) <= onHole
     }
 
-    /// Whether the player has passed `waypoint` (SL-GP-03): within `targetReach` of it, or closer to the pin than
-    /// it is.
-    static func isPassed(_ waypoint: Coordinate, player: Coordinate, pin: Coordinate) -> Bool {
-        YardageCalculator.yards(from: player, to: waypoint) <= targetReach
-            || YardageCalculator.yards(from: player, to: pin) < YardageCalculator.yards(from: waypoint, to: pin)
+    /// Whether `shot`'s dragged waypoint is for a shot already hit (SL-GP-03, #422): `player` is `dragLife` yards or
+    /// more from where they dragged it. A waypoint dragged without a position never is.
+    static func isStale(_ shot: ShotTargets, player: Coordinate?) -> Bool {
+        guard shot.placed != nil, let player, let from = shot.placedFrom else { return false }
+        return YardageCalculator.yards(from: from, to: player) >= dragLife
     }
 
     /// The calculated waypoint for a shot from `from` (SL-GP-03, #422): nil when the green is within `reach` along
@@ -208,17 +209,6 @@ struct ShotRoute: Equatable, Sendable {
         let remaining = HoleLine.length(of: line) - along
         guard remaining > reach else { return nil }
         return HoleLine.point(along: line, at: along + min(reach, remaining - approachLeave))
-    }
-
-    /// `coordinate`, or the point `keepClear` yards from `player` in its direction when it's closer than that
-    /// (SL-TG-09). Nil when it's on the player, which has no direction.
-    static func clear(of player: Coordinate, _ coordinate: Coordinate) -> Coordinate? {
-        let yards = YardageCalculator.yards(from: player, to: coordinate)
-        guard yards < keepClear else { return coordinate }
-        guard yards > 0 else { return nil }
-        let share = keepClear / yards
-        return Coordinate(latitude: player.latitude + (coordinate.latitude - player.latitude) * share,
-                          longitude: player.longitude + (coordinate.longitude - player.longitude) * share)
     }
 
     /// The shortest distance in yards from `point` to the polyline `line`, on a flat map around `point` (fine over

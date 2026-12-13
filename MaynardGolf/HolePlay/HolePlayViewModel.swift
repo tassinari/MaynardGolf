@@ -488,6 +488,12 @@ final class HolePlayViewModel {
         endPlacingPin()
     }
 
+    /// The player's position changed: a waypoint dragged for a shot they've since hit (30 yards from where they
+    /// dragged it) is forgotten, so walking back there doesn't bring it back (SL-GP-03, #422). Called by the view.
+    func positionChanged() {
+        shot?.forgetStaleDrag(player: playerPosition)
+    }
+
     /// Place pin's cancel button: the pin and the active marker go back to how they were and the map zooms out
     /// (SL-TG-10).
     func cancelPlacingPin() {
@@ -498,8 +504,8 @@ final class HolePlayViewModel {
     }
 
     /// A target dragged to `point`, held inside `playable` and off the hole card and map buttons (`avoiding`)
-    /// (SL-TG-02, 04), turned back into GPS (SL-PJ-02) through `projection`. It stops short of the player's reach
-    /// (SL-TG-09).
+    /// (SL-TG-02, 04), turned back into GPS (SL-PJ-02) through `projection`. A dragged waypoint lasts for this shot
+    /// (SL-GP-03).
     func move(_ marker: ShotTargets.Marker, to point: CGPoint, playable: CGRect, avoiding: [CGRect] = [],
               projection: ShotProjection) {
         let held = ShotLayout.clamp(point, to: playable, avoiding: avoiding)

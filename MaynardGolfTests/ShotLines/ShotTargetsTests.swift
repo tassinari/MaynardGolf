@@ -277,46 +277,44 @@ struct ShotRouteTests {
         }
     }
 
-    /// SL-GP-03, SL-TG-09: a dragged waypoint stays where it was put, beyond 250 or not, until the player passes it
-    /// (within 50 yards, or closer to the pin than it is); then the calculated one takes over. A drag toward the
-    /// player stops `keepClear` yards from them, and a drag behind them goes nowhere. Without a position, or off
-    /// the hole, it goes where it's dragged.
-    @Test func aDraggedWaypointStaysUntilPassed() throws {
+    /// SL-GP-03 (#422): a dragged waypoint goes where it's dragged, near the player or behind them too, and lasts
+    /// for that shot: it stays while the player is within 30 yards of where they dragged it, then the calculated
+    /// one takes over, and forgetting it means walking back there doesn't bring it back. Dragged without a
+    /// position it lasts until the hole changes.
+    @Test func aDraggedWaypointLastsForTheShot() throws {
         let five = shot(2)
         let player = short(five, yards: 400)
         let spot = short(five, yards: 150)
         var dragged = five
         dragged.move(.waypoint, to: spot, player: player)
-        #expect(dragged.placed == spot && dragged.route(player: player).waypoint == spot)
-        #expect(dragged.route(player: short(five, yards: 240)).waypoint == spot) // within 250, still short of it
-        let passed = short(five, yards: 90)
-        #expect(dragged.route(player: passed).waypoint == nil) // passed, and the green is in reach
-        let near = short(five, yards: 190)
-        #expect(ShotRoute.isPassed(spot, player: near, pin: five.pin)) // within 50 yards
-        let farBack = short(five, yards: 400)
-        var far = five
-        far.move(.waypoint, to: short(five, yards: 300), player: farBack)
-        let beyond = short(five, yards: 280) // past it, the green still out of reach: calculated again
-        #expect(far.route(player: beyond).waypoint == ShotRoute.calculatedWaypoint(from: beyond, line: five.line))
+        #expect(dragged.placed == spot && dragged.placedFrom == player && dragged.route(player: player).waypoint == spot)
+        let stillHere = short(five, yards: 380) // 20 yards on: the same shot
+        #expect(dragged.route(player: stillHere).waypoint == spot && !ShotRoute.isStale(dragged, player: stillHere))
+        dragged.forgetStaleDrag(player: stillHere)
+        #expect(dragged.placed == spot)
+        let walked = short(five, yards: 370) // 30 yards on: that shot was hit
+        #expect(ShotRoute.isStale(dragged, player: walked))
+        #expect(dragged.route(player: walked).waypoint == ShotRoute.calculatedWaypoint(from: walked, line: five.line))
+        dragged.forgetStaleDrag(player: walked)
+        #expect(dragged.placed == nil && dragged.placedFrom == nil)
+        #expect(dragged.route(player: player).waypoint != spot) // back where it was dragged: not brought back
+        dragged.forgetStaleDrag(player: walked) // nothing left to forget
+        #expect(dragged.placed == nil)
 
-        // Toward the player: held keepClear away in the finger's direction.
-        var held = five
-        held.move(.waypoint, to: short(five, yards: 380), player: player)
-        let at = try #require(held.placed)
-        #expect(abs(YardageCalculator.yards(from: player, to: at) - ShotRoute.keepClear) < 0.1)
-        held.move(.waypoint, to: player, player: player) // on the player: no direction, it stays
-        #expect(held.placed == at)
-        held.move(.waypoint, to: five.tee, player: player) // behind the player: it stays
-        #expect(held.placed == at && held.active == .waypoint)
+        // On the player, or behind them: where it's dragged.
+        var near = five
+        near.move(.waypoint, to: player, player: player)
+        #expect(near.placed == player && near.route(player: player).waypoint == player)
+        near.move(.waypoint, to: five.tee, player: player)
+        #expect(near.placed == five.tee && near.active == .waypoint)
 
+        // Without a position: never stale.
         var free = five
-        free.move(.waypoint, to: five.tee)
-        #expect(free.placed == five.tee)
-        var off = five
-        off.move(.waypoint, to: five.tee, player: shot(5).tee) // off the hole
-        #expect(off.placed == five.tee)
-        #expect(ShotRoute.clear(of: player, player) == nil)
-        _ = try #require(ShotRoute.clear(of: player, five.pin))
+        free.move(.waypoint, to: spot)
+        #expect(free.placed == spot && free.placedFrom == nil)
+        #expect(!ShotRoute.isStale(free, player: walked) && free.route(player: walked).waypoint == spot)
+        #expect(!ShotRoute.isStale(dragged, player: walked)) // nothing dragged
+        #expect(!ShotRoute.isStale(near, player: nil)) // no position now
     }
 
     /// SL-GP-04: a par 3 keeps the dot apart: the line stays tee → pin wherever the player is.

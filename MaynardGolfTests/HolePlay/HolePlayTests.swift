@@ -931,11 +931,16 @@ struct HolePlayShotLineTests {
         #expect(model.shotRoute?.startsAtPlayer == true && model.shotRoute?.start == fairway)
         let waypoint = try #require(model.shotRoute?.waypoint)
         #expect(model.shotYardages?.waypoint?.toTarget == YardageCalculator.yards(from: fairway, to: waypoint))
-        // SL-TG-09: stepped back toward the player, the waypoint stops short of their reach and stays on the line.
-        for _ in 0..<30 { model.step(.waypoint, towardPin: false) }
+        // SL-GP-03 (#422): a stepped waypoint lasts for this shot; 30 yards on it's forgotten.
+        model.step(.waypoint, towardPin: false)
         let target = try #require(model.shot?.placed)
-        #expect(YardageCalculator.yards(from: fairway, to: target) > ShotRoute.targetReach)
         #expect(model.shotRoute?.waypoint == target && model.shotRoute?.active == .waypoint)
+        model.positionChanged() // same spot: kept
+        #expect(model.shot?.placed == target)
+        let walked = HoleLine.point(along: shot.line, at: HoleLine.progress(of: fairway, along: shot.line) + 40)
+        location.position = walked
+        model.positionChanged()
+        #expect(model.shot?.placed == nil && model.shotRoute?.waypoint != target)
         // SL-GP-06 (#422): on the green nothing is planned.
         location.position = shot.green
         model.locationAuthorizationChanged()

@@ -128,6 +128,8 @@ struct ShotLineOverlay: View, Animatable {
         }
         // Reaching the green takes Place pin's layer and cancel button away, so placing ends too (SL-GP-06).
         .onChange(of: model.shotRoute?.isAtGreen) { model.atGreenChanged() }
+        // A dragged waypoint lasts for the shot it was dragged for (SL-GP-03).
+        .onChange(of: model.playerPosition) { model.positionChanged() }
         .onAppear(perform: drawOn)
         .onChange(of: settleKey) { drawOn() }
     }

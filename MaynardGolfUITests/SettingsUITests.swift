@@ -152,7 +152,8 @@ final class SettingsUITests: MaynardUITestCase {
         footerScreenshot.lifetime = .keepAlways
         add(footerScreenshot)
         let source = reveal("settings.sourceCode")
-        XCTAssertTrue(source.label.contains("A free and open source project"))
+        XCTAssertTrue(source.label.contains("Contribute on Github"))
+        XCTAssertTrue(source.label.contains("Maynard golf is free and open source"))
         source.tap()
         let browser = app.otherElements.matching(NSPredicate(format: "identifier BEGINSWITH 'BrowserView'")).firstMatch
         XCTAssertTrue(browser.waitForExistence(timeout: timeout))

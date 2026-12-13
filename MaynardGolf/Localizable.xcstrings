@@ -1,7 +1,7 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "A free and open source project" : {
+    "Maynard golf is free and open source" : {
       "comment" : "Settings: subtitle under the GitHub source link."
     },
     "Fully close and reopen Maynard Golf to apply this change. Your players and rounds stay on this device. Existing iCloud data is kept." : {
@@ -22,7 +22,7 @@
     "Reopen to apply iCloud Sync" : {
       "comment" : "Settings: sync preference change requires reopening the app."
     },
-    "See the source on GitHub" : {
+    "Contribute on Github" : {
       "comment" : "Settings: opens the public source repository."
     },
     "iCloud Sync" : {

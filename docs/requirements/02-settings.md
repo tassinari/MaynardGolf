@@ -13,7 +13,7 @@ A `background` (Gray 50) screen with a `DSNavigationBar` (leading "‹ Home" pil
 | SET-NAV-02 | Centered title "Settings" (Section style). |
 
 ## 3. Options section
-An 18 pt bold secondary-color title and a 22 pt-radius card with 16 pt horizontal padding. Rows use 16 pt medium labels, 12 pt hints, hairline separators and minimum 52 pt / 56 pt heights (without / with hints), growing with Dynamic Type. Options appear in this order: Shot line on map, Auto-advance holes, Default tees, iCloud Sync.
+An 18 pt bold secondary-color title and a 22 pt-radius card with 16 pt horizontal padding. Rows use 16 pt medium labels, 12 pt hints, hairline separators and minimum 52 pt / 56 pt heights (without / with hints), growing with Dynamic Type. Options appear in this order: Shot line on map, Auto-advance holes, Default tees, Marquee player, iCloud Sync.
 
 | ID | Requirement |
 |----|-------------|
@@ -25,16 +25,16 @@ An 18 pt bold secondary-color title and a 22 pt-radius card with 16 pt horizonta
 
 | SET-OPT-06 | **iCloud Sync** switch, hint "Keep rounds and players on all your devices". Default on. Save the device-local preference immediately. Explain "Reopen to apply iCloud Sync" with "Fully close and reopen Maynard Golf to apply this change. Your players and rounds stay on this device. Existing iCloud data is kept." While different from the launch setting, show "Reopen the app to apply this change". Reverting the switch clears that notice. The next process launch opens the same store with CloudKit private mirroring or `.none`; preserve history in both modes so later sync includes offline edits. |
 
-### 3.1 Legacy marquee picker
+### 3.1 Marquee player
 
 | ID | Requirement |
 |----|-------------|
-| SET-MQ-01 | The Settings artboard omits the Marquee player option. Preserve existing selection data, first-player defaults and its effects on Home / round setup. The legacy picker remains available to test routes, with a back control to the previous screen. |
+| SET-MQ-01 | After Default tees, a compact `SettingsRow` labeled **"Marquee player"** shows the selected player's full name (first name only without a last name) or **"None"**, plus chevron. Tapping pushes the single-selection screen titled "Marquee player", with a back control labeled "Settings". *The Settings artboard omits this row; the app keeps it (#460). Why: without it nobody can change or clear the player Home and New round feature.* |
 | SET-MQ-02 | The list shows **None first**, then **every player**, alphabetical by first name then full name, ignoring case and accents, with UUID string as a stable tie-breaker. Player rows show avatar and full name. Names may repeat; selection and identifiers use player ids. Exactly one row is checked: the selected player or None. With no players, show None only. |
 | SET-MQ-03 | Tapping a player replaces the selection; tapping None clears it. Save immediately through `PlayerRepository`, with no Save button, then pop to the previous screen after success. Back / edge swipe leaves the selection unchanged. Selecting the already checked row just returns. The first player created in an empty store is the default (DM-PL-12); None is never silently replaced while players remain. |
 | SET-MQ-04 | While saving, prevent a second selection. A failure stays on the picker, keeps the previous persisted choice / checkmark and Home layout, and shows **"Your marquee player couldn't be saved."** with **"Try again"** to retry the intended choice. A vanished player is rejected and the list reloads; never save a dangling selection. Fetch failures show the existing localized "The players couldn't be loaded." and "Try again"; do not present an empty list as a successful load. |
-| SET-MQ-05 | The legacy picker observes player repository changes so names, available players and checked selection follow local saves and iCloud imports. Deleting the selected player shows None; no replacement is chosen (DM-PL-14). Home observes the same data (HOME-MQ-05). |
-| SET-MQ-06 | Stable identifiers: `screen.marqueePlayer`, `marqueePlayer.back`, `marqueePlayer.none`, `marqueePlayer.player.{id}`, `marqueePlayer.loading`, `marqueePlayer.error`, `marqueePlayer.retry`. Use existing MaynardUI navigation, rows, avatars and tokens. |
+| SET-MQ-05 | Settings and the picker observe player repository changes so names, available players and checked selection follow local saves and iCloud imports. Deleting the selected player shows None; no replacement is chosen (DM-PL-14). Home observes the same data (HOME-MQ-05). |
+| SET-MQ-06 | Stable identifiers: `settings.marqueePlayer`, `screen.marqueePlayer`, `marqueePlayer.back`, `marqueePlayer.none`, `marqueePlayer.player.{id}`, `marqueePlayer.loading`, `marqueePlayer.error`, `marqueePlayer.retry`. Use existing MaynardUI navigation, rows, avatars and tokens. |
 
 ## 4. Local rules section
 | ID | Requirement |

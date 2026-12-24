@@ -106,7 +106,6 @@ final class SettingsUITests: MaynardUITestCase {
     func testSyncPreferenceExplainsRestartAndCanBeReverted() {
         openSettings()
         assertMissing("settings.toggle.toPar")
-        assertMissing("settings.marqueePlayer")
         assertMissing("settings.cloud")
         let sync = app.switches["settings.toggle.iCloudSync"]
         XCTAssertEqual(sync.value as? String, "1")

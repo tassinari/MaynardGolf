@@ -468,9 +468,10 @@ Decisions that look like gaps but aren't. Don't "fix" them.
   migration test (X-18, DM-MG-03, TS-UT-05).
 - **No device-owner concept; marquee has explicit roles** (#197, #317). No "This is me" or "You" labels.
   The persisted marquee selection (`Player.isMarquee`, or None; synced player data) supplies Home's detailed card,
-  initially fills slot 1 on New round and, when included, determines the match reference side. The Settings artboard
-  omits the old marquee picker row and Show to-par scores switch; preserve their saved values and defaults.
-  The legacy marquee picker remains test-route accessible. The selected golfer can be moved or
+  initially fills slot 1 on New round and, when included, determines the match reference side. It is chosen in
+  Settings › Marquee player, which the Settings artboard omits: keep the row (#460). *Why: #417 dropped it to match
+  the artboard, and nobody could change or clear the marquee.* The artboard also omits the Show to-par scores switch,
+  which stays out; preserve its saved value and default. The selected golfer can be moved or
   removed before tee off; otherwise the reference is card position 1's side. Freeze that reference at tee off.
   Marquee never reorders players by itself: the golfer's final setup order wins (21-match-play MP-FMT-04/07).
   *Why: #317 gives marquee a setup/reference role without introducing a device owner or changing past results.*

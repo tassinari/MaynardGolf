@@ -45,7 +45,32 @@ final class MarqueeUITests: MaynardUITestCase {
         assertExists("playerCard.edit")
     }
 
-    /// The legacy picker remains route-testable; the Settings artboard has no marquee option.
+    /// SET-MQ-01, 03 (#460): the Settings row opens the picker and shows each choice, which reaches Home.
+    func testSettingsRowSelectsAndClears() {
+        launch(Options(seed: .fullHistory, route: "settings"))
+        let row = element("settings.marqueePlayer")
+        XCTAssertEqual(row.value as? String, "None")
+        tap("settings.marqueePlayer")
+        let id = "00000000-0000-0000-0000-000000000006"
+        tap("marqueePlayer.player.\(id)")
+        assertExists("screen.settings")
+        XCTAssertEqual(row.value as? String, "José María")
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Settings marquee player"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        tap("settings.back")
+        assertExists("home.players.card.\(id)")
+        tap("home.settings")
+        tap("settings.marqueePlayer")
+        XCTAssertTrue(element("marqueePlayer.player.\(id)").isSelected)
+        tap("marqueePlayer.none")
+        assertExists("screen.settings")
+        XCTAssertEqual(row.value as? String, "None")
+        tap("settings.back")
+        waitForCount("home.players.card.", 0)
+    }
+
     func testClearToNoneAndBackDoesNotWrite() {
         launch(Options(seed: .fullHistory, route: "marqueePlayer"))
         tap("marqueePlayer.none")

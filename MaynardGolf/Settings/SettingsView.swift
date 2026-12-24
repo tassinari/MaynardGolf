@@ -166,12 +166,13 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings.defaultTees")
     }
 
-    /// "Marquee player" with the selected player's name or None; opens the picker (SET-MQ-01).
+    /// "Marquee player" with the selected player's name or None; opens the picker (SET-MQ-01). A name too long
+    /// for the space beside the label is cut off at the end, so the row keeps its height.
     private var marqueePlayer: some View {
         Button { router.push(.marqueePlayer) } label: {
-            SettingsRow(Text("Marquee player", comment: "Settings option and player selection screen title."), compact: true) {
+            SettingsRow(Text("Marquee player", comment: "Settings option and player selection screen title."), compact: true, wideValue: true) {
                 HStack(spacing: DSSpacing.xs) {
-                    Text(verbatim: model.marquee.selectionName).dsFont(.body).foregroundStyle(Color.ds.textSecondary)
+                    Text(verbatim: model.marquee.selectionName).dsFont(.body).foregroundStyle(Color.ds.textSecondary).lineLimit(1)
                     chevron
                 }
             }

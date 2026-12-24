@@ -12,13 +12,17 @@ public struct SettingsRow<Accessory: View>: View {
     private let label: Text
     private let hint: Text?
     private let compact: Bool
+    private let wideValue: Bool
     private let accessory: Accessory
 
     /// `compact` uses the Settings artboard typography and 52/56 pt rows, growing with Dynamic Type.
-    public init(_ label: Text, hint: Text? = nil, compact: Bool = false, @ViewBuilder accessory: () -> Accessory) {
+    /// `wideValue` gives the accessory all the width the label leaves, not just its half of the row, for a value
+    /// of any length such as a player's name (SET-MQ-01).
+    public init(_ label: Text, hint: Text? = nil, compact: Bool = false, wideValue: Bool = false, @ViewBuilder accessory: () -> Accessory) {
         self.label = label
         self.hint = hint
         self.compact = compact
+        self.wideValue = wideValue
         self.accessory = accessory()
     }
 
@@ -28,9 +32,10 @@ public struct SettingsRow<Accessory: View>: View {
                 label.dsFont(compact ? .settingsLabel : .body).foregroundStyle(Color.ds.textPrimary)
                 if let hint { hint.dsFont(compact ? .settingsHint : .caption).foregroundStyle(Color.ds.textSecondary) }
             }
-            .frame(maxWidth: compact ? .infinity : nil, alignment: .leading)
-            if !compact { Spacer(minLength: DSSpacing.s) }
-            accessory
+            .frame(maxWidth: compact && !wideValue ? .infinity : nil, alignment: .leading)
+            .layoutPriority(wideValue ? 1 : 0)
+            if !compact && !wideValue { Spacer(minLength: DSSpacing.s) }
+            accessory.frame(maxWidth: wideValue ? .infinity : nil, alignment: .trailing)
         }
         .frame(minHeight: compact && hint != nil ? 48 : DSTouchTarget.minimum)
         .padding(.vertical, compact ? DSSpacing.xxs : DSSpacing.s)

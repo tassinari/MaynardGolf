@@ -91,19 +91,19 @@ final class MarqueeUITests: MaynardUITestCase {
         launch(seed: .freshInstall)
         tap("home.empty.addPlayer")
         element("addPlayer.firstName").tap()
-        element("addPlayer.firstName").typeText("Bartholomew")
+        element("addPlayer.firstName").typeText("Bartholomew Maximilian")
         element("addPlayer.lastName").tap()
-        element("addPlayer.lastName").typeText("Featherstonehaugh")
+        element("addPlayer.lastName").typeText("Featherstonehaugh Cholmondeley")
         tap("addPlayer.create")
         waitForCount("home.players.card.", 1)
         tap("home.settings")
         let row = element("settings.marqueePlayer")
-        waitForValue("Bartholomew Featherstonehaugh", of: row)
+        waitForValue("Bartholomew Maximilian Featherstonehaugh Cholmondeley", of: row)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Settings long marquee name"
         screenshot.lifetime = .keepAlways
         add(screenshot)
-        // A second line would make it taller than the Default tees row above it.
+        // Wrapped, this name takes three or more lines, taller than the Default tees row; two lines would still fit in it.
         XCTAssertLessThanOrEqual(row.frame.height, element("settings.defaultTees").frame.height)
     }
 

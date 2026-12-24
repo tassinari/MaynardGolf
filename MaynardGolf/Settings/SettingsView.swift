@@ -8,7 +8,7 @@ import MessageUI
 import SwiftUI
 import UIKit
 
-/// Settings artboard: device options, Local rules, source link and author footer.
+/// Settings artboard plus the Marquee player row it omits (SET-MQ-01, #460): options, Local rules, source link and author footer.
 /// Sync preferences persist immediately and take effect when the app next opens; local data stays intact.
 struct SettingsView: View {
     @State private var model: SettingsViewModel
@@ -36,6 +36,7 @@ struct SettingsView: View {
         }
         .accessibilityIdentifier("screen.settings")
         .task { await model.loadWeatherAttribution() }
+        .task { await model.marquee.observe() }
         .onChange(of: model.iCloudSyncEnabled) { _, _ in
             syncRestartExplanation = model.syncRestartRequired
         }
@@ -95,6 +96,8 @@ struct SettingsView: View {
                     DSDivider()
                     defaultTees(selection: $model.defaultTee)
                 }
+                DSDivider()
+                marqueePlayer
                 DSDivider()
                 toggle(Text("iCloud Sync", comment: "Settings option to enable iCloud syncing on this device."),
                        hint: Text("Keep rounds and players on all your devices", comment: "Settings: hint under iCloud Sync."),
@@ -161,6 +164,24 @@ struct SettingsView: View {
         .accessibilityLabel(Text("Default tees", comment: "Settings option: the tee New round preselects."))
         .accessibilityValue(Text(verbatim: model.defaultTeeInfo?.localizedName ?? model.defaultTee.localizedName))
         .accessibilityIdentifier("settings.defaultTees")
+    }
+
+    /// "Marquee player" with the selected player's name or None; opens the picker (SET-MQ-01). A name too long
+    /// for the space beside the label is cut off at the end, so the row keeps its height.
+    private var marqueePlayer: some View {
+        Button { router.push(.marqueePlayer) } label: {
+            SettingsRow(Text("Marquee player", comment: "Settings option and player selection screen title."), compact: true, wideValue: true) {
+                HStack(spacing: DSSpacing.xs) {
+                    Text(verbatim: model.marquee.selectionName).dsFont(.body).foregroundStyle(Color.ds.textSecondary).lineLimit(1)
+                    chevron
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Marquee player", comment: "Settings option and player selection screen title."))
+        .accessibilityValue(Text(verbatim: model.marquee.selectionName))
+        .accessibilityIdentifier("settings.marqueePlayer")
     }
 
     // MARK: Local rules (SET-LR-01, 02)
@@ -330,8 +351,9 @@ struct MailComposeView: UIViewControllerRepresentable {
 
 #if DEBUG
 @MainActor
-private func settings(_ values: [SettingsStore.Key: Any] = [:], pendingSync: Bool? = nil, courses: CourseProvider = BundleCourseProvider(), cloud: CloudBackupStatus = .on) -> some View {
-    let dependencies = AppDependencies.preview(.freshInstall)
+private func settings(_ values: [SettingsStore.Key: Any] = [:], pendingSync: Bool? = nil, courses: CourseProvider = BundleCourseProvider(), cloud: CloudBackupStatus = .on,
+                      fixture: Fixture = .freshInstall) -> some View {
+    let dependencies = AppDependencies.preview(fixture)
     let store = SettingsStore.inMemory(values)
     if let pendingSync { store.iCloudSyncEnabled = pendingSync }
     let model = SettingsViewModel(settings: store, players: dependencies.players, courses: courses, about: .preview, weather: dependencies.weather, cloud: MockCloudAccountProvider(status: cloud))
@@ -358,6 +380,7 @@ private struct NoRulesCourse: CourseProvider {
 #Preview("Blue tees") { settings([.defaultTee: "blue"]) }
 #Preview("Yellow tees") { settings([.defaultTee: "yellow"]) }
 #Preview("Red tees") { settings([.defaultTee: "red"]) }
+#Preview("Marquee player selected") { settings(fixture: .twoPlayersMarquee) }
 #Preview("No local rules") { settings(courses: NoRulesCourse()) }
 #Preview("Dark") { settings().preferredColorScheme(.dark) }
 #Preview("Sync change pending") { settings(pendingSync: false) }

@@ -45,7 +45,34 @@ final class MarqueeUITests: MaynardUITestCase {
         assertExists("playerCard.edit")
     }
 
-    /// The legacy picker remains route-testable; the Settings artboard has no marquee option.
+    /// SET-MQ-01, 03 (#460): the Settings row opens the picker and shows each choice, which reaches Home.
+    func testSettingsRowSelectsAndClears() {
+        launch(Options(seed: .fullHistory, route: "settings"))
+        let row = element("settings.marqueePlayer")
+        waitForValue("None", of: row)
+        tap("settings.marqueePlayer")
+        let id = "00000000-0000-0000-0000-000000000006"
+        tap("marqueePlayer.player.\(id)")
+        assertExists("screen.settings")
+        waitForValue("José María", of: row)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Settings marquee player"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        tap("settings.back")
+        assertExists("home.players.card.\(id)")
+        tap("home.settings")
+        tap("settings.marqueePlayer")
+        let choice = element("marqueePlayer.player.\(id)")
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: choice)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: timeout), .completed)
+        tap("marqueePlayer.none")
+        assertExists("screen.settings")
+        waitForValue("None", of: row)
+        tap("settings.back")
+        waitForCount("home.players.card.", 0)
+    }
+
     func testClearToNoneAndBackDoesNotWrite() {
         launch(Options(seed: .fullHistory, route: "marqueePlayer"))
         tap("marqueePlayer.none")
@@ -57,6 +84,27 @@ final class MarqueeUITests: MaynardUITestCase {
         tap("marqueePlayer.back")
         assertExists("home.players.card.\(selectedID)")
         waitForCount("home.players.card.", 1)
+    }
+
+    /// SET-MQ-01: a name longer than the space beside the label stays on one line and keeps the row's height.
+    func testLongNameStaysOnOneLine() {
+        launch(seed: .freshInstall)
+        tap("home.empty.addPlayer")
+        element("addPlayer.firstName").tap()
+        element("addPlayer.firstName").typeText("Bartholomew")
+        element("addPlayer.lastName").tap()
+        element("addPlayer.lastName").typeText("Featherstonehaugh")
+        tap("addPlayer.create")
+        waitForCount("home.players.card.", 1)
+        tap("home.settings")
+        let row = element("settings.marqueePlayer")
+        waitForValue("Bartholomew Featherstonehaugh", of: row)
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "Settings long marquee name"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        // A second line would make it taller than the Default tees row above it.
+        XCTAssertLessThanOrEqual(row.frame.height, element("settings.defaultTees").frame.height)
     }
 
     func testCreatingFirstPlayerDefaultsAndSecondKeepsCompactLayout() {
@@ -88,5 +136,12 @@ final class MarqueeUITests: MaynardUITestCase {
         // The remaining single player uses the original one-card layout, with no promoted marquee.
         waitForCount("home.players.card.", 1)
         XCTAssertTrue(elements(prefix: "home.players.card.").firstMatch.exists)
+    }
+
+    /// Settings shows "—" until its first read, and the old name until a new choice arrives.
+    private func waitForValue(_ value: String, of element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: timeout), .completed,
+                       "expected \(value), shows \(String(describing: element.value))", file: file, line: line)
     }
 }

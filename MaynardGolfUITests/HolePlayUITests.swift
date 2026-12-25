@@ -220,7 +220,7 @@ final class HolePlayUITests: MaynardUITestCase {
     }
 
     /// NR-CTA-03, HP-NAV-03, RC-TS-02 end to end: a one-player round from New round, every hole scored
-    /// with Auto-advance on by default, Round complete, Round detail, then Home with no round in progress.
+    /// with Auto-advance on by default, Round detail titled Round Complete, then Home with no round in progress.
     func testPlayAWholeRound() {
         teeOff(.onePlayer)
         for hole in 1...9 {
@@ -232,12 +232,12 @@ final class HolePlayUITests: MaynardUITestCase {
                 _ = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: next, object: holeCard)], timeout: timeout)
             }
         }
-        // RC-TS-02: Round complete shows each player's total; View scorecard → Round detail → back → Home.
-        assertExists("roundComplete.done")
-        waitForCount("roundComplete.player.", 1)
-        tap("roundComplete.viewScorecard")
-        assertExists("roundDetail.back")
-        tap("roundDetail.back")
+        // RC-TS-02: the final score opens the full detail directly; X returns Home.
+        assertExists("roundDetail.done")
+        assertExists("roundDetail.scorecard")
+        waitForCount("roundDetail.player.", 1)
+        XCTAssertEqual(element("navigation.title").label, "Round Complete")
+        tap("roundDetail.done")
         assertExists("home.settings")
         waitForCount("home.inProgressCard", 0, exact: true)
         // RC-TS-03: the round just played (on the fixed date, June 1) is the first Recent rounds row; the

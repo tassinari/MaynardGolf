@@ -1,8 +1,8 @@
 # 10 — Round Detail (+ Share)
 
 **Artboards:** round detail 1 player · round detail 2 players · round detail 2 players match · Round detail · Round detail Match · Round detail Match scramble · Round detail Match scramble three · Round detail — share sheet (the PDF itself: Round PDF — landscape, Round PDF — 9 holes, see 15-round-pdf)
-**Entry:** Home › Recent rounds row, All rounds › completed round, Player card › round row, after Round complete.
-**Exit:** "‹ Rounds" (accessibility "Back to previous rounds") → previous screen.
+**Entry:** Home › Recent rounds row, All rounds › completed round, Player card › round row, directly after saving the final score (17-round-complete, #459).
+**Exit:** Normal entry: “‹ Home” / “‹ Rounds” → previous screen. Completion entry: top-left X (accessibility “Done”) → Home.
 
 ## 1. Overview
 A summary of a completed round: a header card with course / date / tees / weather and a player results strip, the full scorecard and a legend. **Edit** reopens the round in Hole play to change scores. The share button generates a scorecard PDF (15-round-pdf) and opens the standard iOS share sheet. It replaces the v1 `RoundDetailView` and its PDF export.
@@ -12,11 +12,12 @@ Rounds are **not** deleted here. Deleting is swipe-to-delete in the All rounds l
 ## 2. Top bar
 | ID | Requirement |
 |----|-------------|
-| RD-TOP-01 | Leading `NeutralPillButton` "‹ Home" when Round detail sits right on Home (from Recent rounds or Round complete), "‹ Rounds" when it came from a list (`RoundDetailViewModel.backTitle(path:)`). Accessibility "Back to previous rounds". |
+| RD-TOP-01 | Leading `NeutralPillButton` "‹ Home" when Round detail sits right on Home (from Recent rounds), "‹ Rounds" when it came from a list (`RoundDetailViewModel.backTitle(path:)`). Accessibility "Back to previous rounds". |
 | RD-TOP-02 | Centered title "Round detail" (SF Pro 700 20, `section` tracking −0.015 em). |
 | RD-TOP-03 | Trailing `NeutralPillButton` "Edit" (44 pt, `surfaceRaised`). Opens the round in **Hole play** for editing (§6), disabled until the round has loaded (`roundDetail.edit`). |
 | RD-TOP-04 | Trailing 44 pt share circle button (`surfaceRaised`, share glyph), after Edit, accessibility "Share round". Opens the share sheet (§7). Disabled until the round has loaded and while a share is under way (`roundDetail.share`). |
 | RD-TOP-05 | The bar is translucent `background` @ 78 % + 16 pt blur; content scrolls underneath. |
+| RD-TOP-06 | When opened by the save that completes a round (#459), use the leading-aligned title “Round Complete”, laid out between the X and Edit so the title never overlaps either control, and a leading 44 pt `CircleIconButton` with `xmark`, accessibility “Done” (`roundDetail.done`), which returns Home. All content and trailing actions stay the same. Editing and returning preserves this entry mode; reopening from history uses RD-TOP-01/02. |
 
 ## 3. Round header card
 A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info and the players strip.
@@ -34,7 +35,7 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 |----|-------------|
 | RD-PL-01 | For individual stroke play, inside the header card under a hairline (12 pt top padding): count-aware results in round order (#395): one player uses a full-width horizontal row; two players use equal-width horizontal result cells (gap 6); three/four retain centered 76 pt maximum vertical columns. |
 | RD-PL-02 | Solo: 52 pt avatar, 22 pt semibold first name and to-par inline, trailing 48 pt bold gross. Two players: 52 pt avatar above a 20 pt semibold name, alongside 34 pt bold gross with to-par beneath. Three/four players keep 40 pt avatars, 13 pt names, 26 pt gross and to-par underneath. Under par uses `underPar`, otherwise `textSecondary` (#395). |
-| RD-PL-03 | There are **no** badges on the avatars (no WIN, no GHIN). *Per owner direction, header results show gross only; net totals stay in the scorecard and Round complete.* |
+| RD-PL-03 | There are **no** badges on the avatars (no WIN, no GHIN). *Per owner direction, header results show gross only; net totals stay in the scorecard, including when this screen is opened on completion.* |
 | RD-PL-04 | Tapping any player, including each member of a match/scramble group, opens their Player card. |
 | RD-PL-05 | Match headers group side A then side B in outlined rounded rectangles (radius 18, 1.5 pt `tableHeaderBorder`, gap 10). Members remain in card order within each side; results never reorder players. Singles use one member per group, with the 52 pt avatar/name stack alongside a 34 pt gross (#395); multi-player sides retain the existing vertical members. |
 | RD-PL-06 | Best-ball groups show each member’s 40 pt avatar, first name and individual gross total. No individual to-par label or winner badge. |
@@ -75,4 +76,4 @@ A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info a
 | RD-DT-03 | Player results, to-par and duration formatting have 100 % unit coverage. |
 
 ## 9. Accessibility identifiers
-`roundDetail.back`, `roundDetail.edit`, `roundDetail.share`, `roundDetail.player.{playerId}`, `roundDetail.scorecard`, `roundDetail.error.retry`, `roundDetail.team.{0|1}`, `roundDetail.teamTotal.{0|1}`, `roundDetail.matchTag.{0|1|shared}`.
+`roundDetail.back`, `roundDetail.done`, `roundDetail.edit`, `roundDetail.share`, `roundDetail.player.{playerId}`, `roundDetail.scorecard`, `roundDetail.error.retry`, `roundDetail.team.{0|1}`, `roundDetail.teamTotal.{0|1}`, `roundDetail.matchTag.{0|1|shared}`.

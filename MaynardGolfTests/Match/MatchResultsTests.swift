@@ -30,9 +30,7 @@ struct MatchResultsTests {
         #expect(summary.matchLine == rowLine)
         #expect(summary.liveMatchLine == liveLine)
         #expect(summary.accessibilityLabel(courseName: course.name).contains(rowLine))
-        let complete = RoundCompleteContent.make(round: snapshot, players: players, course: course)
         let detail = RoundDetailContent.make(round: snapshot, players: players, course: course)
-        #expect(complete.sides == summary.sides)
         if fixture == .matchBestBallAllSquare {
             #expect(detail.formatLine == "Match · Best ball · AS thru 3")
             #expect(detail.sharedMatchTag == "AS")
@@ -40,7 +38,7 @@ struct MatchResultsTests {
             #expect(detail.formatLine == summary.formatLine)
             #expect(detail.formatLine?.contains(liveLine) == true)
         }
-        #expect(complete.factsLine.hasPrefix("Mixed tees") == (round.sharedTee == nil))
+        #expect(detail.teeLine.hasPrefix("Mixed tees") == (round.sharedTee == nil))
         let model = HomeViewModel(dependencies: d)
         model.refresh()
         if !round.isComplete, case .inProgress(let cards) = model.roundState {
@@ -84,9 +82,6 @@ struct MatchResultsTests {
         #expect(summary.players.map(\.net) == [36, 27])
         #expect(summary.sides.isEmpty && summary.matchLine == nil && summary.liveMatchLine == nil)
         #expect(summary.formatLine == "Stroke · Net · 85 %")
-        let complete = RoundCompleteContent.make(round: snapshot, players: players, course: course)
-        #expect(complete.rows.map(\.net) == [36, 27] && complete.sides.isEmpty)
-        #expect(complete.factsLine.hasPrefix("Mixed tees · 9 holes"))
         let detail = RoundDetailContent.make(round: snapshot, players: players, course: course)
         #expect(detail.players.map(\.net) == [36, 27])
         #expect(detail.teams.isEmpty && detail.sharedMatchTag == nil)
@@ -100,7 +95,6 @@ struct MatchResultsTests {
         defer { withExtendedLifetime(d) {} }
         let summary = RoundSummaryBuilder.summary(of: RoundSnapshot(round), players: players, course: course)
         #expect(summary.sides.map(\.name) == ["Mark & Scottie", "Tiger & Phil"])
-        #expect(summary.sides.map(\.suffix) == ["a", "b"])
         #expect(summary.sides.map(\.isWinner) == [true, false])
         #expect(summary.sides.map(\.result) == ["3&2", nil])
         if fixture == .matchScrambleFinished {
@@ -129,9 +123,9 @@ struct MatchResultsTests {
     @Test func halfHasNoWinnerOrChecks() throws {
         let (d, round, course, players) = try values(.matchHalved)
         defer { withExtendedLifetime(d) {} }
-        let complete = RoundCompleteContent.make(round: RoundSnapshot(round), players: players, course: course)
-        #expect(complete.sides.map(\.result) == ["Halfed", "Halfed"])
-        #expect(complete.sides.allSatisfy { !$0.isWinner })
+        let detail = RoundDetailContent.make(round: RoundSnapshot(round), players: players, course: course)
+        #expect(detail.sharedMatchTag == "Halfed")
+        #expect(detail.teams.allSatisfy { $0.tag == nil })
     }
 
     @Test func scrambleProgressAndDeletionKeepTeamScores() throws {
@@ -197,9 +191,9 @@ struct MatchResultsTests {
             for entry in round.sortedEntries { try d.rounds.saveScore(4, hole: hole, for: entry) }
         }
         let people = players.map(PlayerSnapshot.init)
-        let complete = RoundCompleteContent.make(round: RoundSnapshot(round), players: people, course: course)
-        #expect(complete.rows.map(\.net) == [4 * count.rawValue + 9, 3 * count.rawValue])
-        #expect(complete.sides.isEmpty)
+        let detail = RoundDetailContent.make(round: RoundSnapshot(round), players: people, course: course)
+        #expect(detail.players.map(\.net) == [4 * count.rawValue + 9, 3 * count.rawValue])
+        #expect(detail.teams.isEmpty)
     }
 
     @Test func editedEarlyHoleRecomputesResult() throws {

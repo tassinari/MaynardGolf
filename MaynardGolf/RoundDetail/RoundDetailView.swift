@@ -12,9 +12,12 @@ import SwiftUI
 struct RoundDetailView: View {
     @State private var model: RoundDetailViewModel
     @Environment(Router.self) private var router
+    /// Completion changes only the navigation title and leading control (RD-TOP-06, #459).
+    let isCompletion: Bool
 
-    init(model: RoundDetailViewModel) {
+    init(model: RoundDetailViewModel, isCompletion: Bool = false) {
         _model = State(initialValue: model)
+        self.isCompletion = isCompletion
     }
 
     var body: some View {
@@ -42,13 +45,22 @@ struct RoundDetailView: View {
             .padding(.vertical, DSSpacing.l)
         }
         .background(Color.ds.background.ignoresSafeArea())
-        .dsNavigationBar(Text("Round detail", comment: "Round detail screen title.")) {
-            Button { router.pop() } label: {
-                Label { Text(verbatim: RoundDetailViewModel.backTitle(path: router.path)) } icon: { Image(systemName: "chevron.left") }
+        .dsNavigationBar(isCompletion
+            ? Text("Round Complete", comment: "Round detail title immediately after the final score is saved.")
+            : Text("Round detail", comment: "Round detail screen title."),
+                         titleAlignment: isCompletion ? .leading : .center) {
+            if isCompletion {
+                CircleIconButton(Text("Done", comment: "Round detail after completion: closes to Home."),
+                                 systemImage: "xmark", action: router.popToRoot)
+                    .accessibilityIdentifier("roundDetail.done")
+            } else {
+                Button { router.pop() } label: {
+                    Label { Text(verbatim: RoundDetailViewModel.backTitle(path: router.path)) } icon: { Image(systemName: "chevron.left") }
+                }
+                .buttonStyle(.dsNeutralPill)
+                .accessibilityLabel(Text("Back to previous rounds", comment: "Round detail: the back button's accessibility label."))
+                .accessibilityIdentifier("roundDetail.back")
             }
-            .buttonStyle(.dsNeutralPill)
-            .accessibilityLabel(Text("Back to previous rounds", comment: "Round detail: the back button's accessibility label."))
-            .accessibilityIdentifier("roundDetail.back")
         } trailing: {
             HStack(spacing: DSSpacing.s) {
                 // Hole play in edit mode, from hole 1 (RD-TOP-03, RD-ED-01).
@@ -255,16 +267,21 @@ struct RoundHeaderCard: View {
 #if DEBUG
 /// Shared deterministic screen preview, including match fixtures that are still in progress.
 @MainActor
-func roundDetail(_ fixture: Fixture, offset: Int = 0) -> some View {
+func roundDetail(_ fixture: Fixture, offset: Int = 0, isCompletion: Bool = false) -> some View {
     let dependencies = AppDependencies.preview(fixture)
     let rounds = (try? dependencies.rounds.recentCompleted(limit: offset + 1)) ?? []
     let playing = (try? dependencies.rounds.inProgress()) ?? []
     let id = rounds.count > offset ? rounds[offset].id : playing.first?.id ?? UUID()
-    return NavigationStack { RoundDetailView(model: RoundDetailViewModel(roundID: id, dependencies: dependencies)) }
+    return NavigationStack { RoundDetailView(model: RoundDetailViewModel(roundID: id, dependencies: dependencies), isCompletion: isCompletion) }
         .environment(dependencies.router)
         .environment(\.dependencies, dependencies) // keeps the store alive
 }
 
+#Preview("Round Complete") { roundDetail(.twoPlayers, isCompletion: true) }
+#Preview("Round Complete match") { roundDetail(.matchBestBallFinished, isCompletion: true) }
+#Preview("Round Complete Dark") { roundDetail(.twoPlayers, isCompletion: true).preferredColorScheme(.dark) }
+#Preview("Round Complete AX3") { roundDetail(.twoPlayers, isCompletion: true).dynamicTypeSize(.accessibility3) }
+#Preview("Round Complete missing round") { roundDetail(.freshInstall, isCompletion: true) }
 #Preview("Gross hole scores with NET summary") { roundDetail(.strokeNetFinished) }
 #Preview("Best ball result line") { roundDetail(.matchBestBallFinished) }
 #Preview("Scramble result line") { roundDetail(.matchScrambleFinished) }

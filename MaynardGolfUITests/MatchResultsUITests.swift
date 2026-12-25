@@ -8,50 +8,43 @@ final class MatchResultsUITests: MaynardUITestCase {
         waitForCount("players.enterScore.", 4)
         elements(prefix: "players.enterScore.").element(boundBy: 3).tap()
         tap("score.save")
-        assertExists("roundComplete.side.a")
-        assertExists("roundComplete.side.b")
-        assertExists("roundComplete.result.a")
-        assertExists("roundComplete.check.a")
-        assertMissing("roundComplete.check.b")
-        capture("Best ball final result")
-        tap("roundComplete.viewScorecard")
+        assertExists("roundDetail.done")
+        assertExists("roundDetail.scorecard")
         assertExists("roundDetail.match")
-        tap("roundDetail.back")
+        assertExists("roundDetail.matchTag.0")
+        assertMissing("roundDetail.matchTag.1")
+        capture("Best ball final result")
+        tap("roundDetail.done")
         waitForCount("roundRow.match.", 1)
         capture("Home completed match row")
         elements(prefix: "home.rounds.row.").firstMatch.tap()
         assertExists("roundDetail.match")
     }
 
-    func testHalvedMatchHasTwoResultsAndNoWinner() {
-        launch(Options(seed: .matchHalved, route: "roundComplete"))
-        assertExists("roundComplete.result.a")
-        assertExists("roundComplete.result.b")
-        assertMissing("roundComplete.check.a")
-        assertMissing("roundComplete.check.b")
+    func testHalvedMatchHasSharedResultAndNoWinner() {
+        launch(Options(seed: .matchHalved, route: "completedRound"))
+        assertExists("roundDetail.matchTag.shared")
+        assertMissing("roundDetail.matchTag.0")
+        assertMissing("roundDetail.matchTag.1")
         capture("Halved match result")
     }
 
-    func testStrokeNetOnCompletionAndDetail() {
-        launch(Options(seed: .strokeNetFinished, route: "roundComplete"))
-        waitForCount("roundComplete.net.", 2)
-        assertMissing("roundComplete.side.a")
-        assertMissing("roundComplete.check.a")
-        capture("Stroke net completion")
-        tap("roundComplete.viewScorecard")
+    func testStrokeNetOnCompletion() {
+        launch(Options(seed: .strokeNetFinished, route: "completedRound"))
+        assertExists("roundDetail.done")
+        assertExists("roundDetail.scorecard")
         assertExists("roundDetail.match")
         waitForCount("roundDetail.net.", 0)
         waitForCount("roundDetail.teamNet.", 0)
-        capture("Round detail gross header, net in scorecard")
+        capture("Round Complete gross header, net in scorecard")
     }
 
     func testScrambleUsesTeamRowsAndGrossTotals() {
-        launch(Options(seed: .matchScrambleFinished, appearance: .dark, route: "roundComplete"))
-        assertExists("roundComplete.teamGross.a")
-        assertExists("roundComplete.teamGross.b")
-        assertExists("roundComplete.check.a")
-        waitForCount("roundComplete.side.", 2)
-        waitForCount("roundComplete.player.", 0)
+        launch(Options(seed: .matchScrambleFinished, appearance: .dark, route: "completedRound"))
+        assertExists("roundDetail.teamTotal.0")
+        assertExists("roundDetail.teamTotal.1")
+        assertExists("roundDetail.matchTag.0")
+        waitForCount("roundDetail.team.", 2)
         capture("Scramble completion Dark")
     }
 

@@ -8,7 +8,7 @@ reason when you edit a rule: a rule without one gets "simplified" away.
 
 Maynard Golf is an iPhone scorekeeping app for Maynard Golf Club. It is being rebuilt
 ("v2", the project name). Its first App Store release was **version 1.2** (2026-12-11); the next
-is **1.2.1** (docs/README.md X-18). `MARKETING_VERSION` is in `Config/App.xcconfig`.
+is **1.2.2** (docs/README.md X-18). `MARKETING_VERSION` is in `Config/App.xcconfig`.
 
 - **Source of truth for v2:** `docs/requirements/` (one file per screen or system, every
   requirement has an ID) and `docs/README.md` (index + cross-cutting rules X-01…X-23).

@@ -47,19 +47,13 @@ struct AppNavigation: View {
                     screen(destination).routerSheets(depth: (router.path.lastIndex(of: destination) ?? -1) + 1, dependencies: dependencies)
                 }
         }
-        // New round and Round complete cover everything, so the root presents them. Other sheets come from the
+        // New round covers everything, so the root presents it. Other sheets come from the
         // screen on top (`routerSheets`, #240).
         .fullScreenCover(item: Binding(get: { router.sheet.flatMap { $0.isFullScreen ? $0 : nil } },
-                                       set: { router.sheet = $0 })) { route in
-            Group {
-                if case .roundComplete(let round) = route {
-                    RoundCompleteView(model: RoundCompleteViewModel(roundID: round, dependencies: dependencies))
-                } else {
-                    NewRoundView(dependencies: dependencies)
-                }
-            }
-            .environment(\.dependencies, dependencies)
-            .environment(dependencies.router)
+                                       set: { router.sheet = $0 })) { _ in
+            NewRoundView(dependencies: dependencies)
+                .environment(\.dependencies, dependencies)
+                .environment(dependencies.router)
         }
         .task { await processHistory() }
         .task { await dependencies.cloud.start() }
@@ -87,8 +81,8 @@ struct AppNavigation: View {
             HolePlayView(model: HolePlayViewModel(roundID: round, dependencies: dependencies, mode: .edit))
         case .scorecard(let round):
             ScorecardView(model: ScorecardViewModel(roundID: round, dependencies: dependencies))
-        case .roundDetail(let round):
-            RoundDetailView(model: RoundDetailViewModel(roundID: round, dependencies: dependencies))
+        case .roundDetail(let round, let isCompletion):
+            RoundDetailView(model: RoundDetailViewModel(roundID: round, dependencies: dependencies), isCompletion: isCompletion)
         case .deletedRounds:
             AllRoundsView(model: AllRoundsViewModel(dependencies: dependencies, isTrash: true))
         case .allRounds:
@@ -153,7 +147,7 @@ private struct RouterSheets: ViewModifier {
                 // Settings only offers the sheet for a course that has rules (LR-DT-04); a route without a
                 // course shows why instead of an empty sheet.
                 LocalRulesView(course: Result { try dependencies.course() }).dsLightSheet()
-            case .newRound, .roundComplete: SheetPlaceholderView(route: route) // full-screen ones never come here
+            case .newRound: SheetPlaceholderView(route: route) // full-screen ones never come here
             }
         }
     }

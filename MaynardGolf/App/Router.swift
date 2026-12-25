@@ -22,7 +22,7 @@ enum Destination: Hashable, Sendable {
     case findCourse
     /// Add course, entered by hand, from Find course's Add manually (HS-AC).
     case addOutsideCourse
-    case roundDetail(UUID)
+    case roundDetail(UUID, isCompletion: Bool = false)
     case holePlay(UUID)
     /// Hole play editing a completed round, from Round detail › Edit (HP-ED, RD-ED-01).
     case editRound(UUID)
@@ -35,15 +35,13 @@ enum SheetRoute: Hashable, Identifiable, Sendable {
     case addPlayer
     case editPlayer(UUID)
     case localRules
-    /// The summary after a round's last score (17-round-complete).
-    case roundComplete(UUID)
 
     var id: Self { self }
 
-    /// New round (HOME-HDR-04) and Round complete (RC-BH-01) cover the whole screen; the rest are sheets.
+    /// New round (HOME-HDR-04) covers the whole screen; the rest are sheets.
     var isFullScreen: Bool {
         switch self {
-        case .newRound, .roundComplete: true
+        case .newRound: true
         case .addPlayer, .editPlayer, .localRules: false
         }
     }
@@ -91,6 +89,13 @@ final class Router {
 
     func dismissSheet() { sheet = nil }
 
+    /// Replaces the playing stack with the finished round's detail (RC-BH-01, #459).
+    /// Closing it returns Home, so the completed Hole play screen cannot be resumed.
+    func showCompletedRound(_ round: UUID) {
+        sheet = nil
+        path = [.roundDetail(round, isCompletion: true)]
+    }
+
     /// Where a `-uiTestRoute` name leads (#18 smoke test). Model routes use the given ids.
     func open(routeNamed name: String, player: UUID?, round: UUID?) {
         switch name {
@@ -111,7 +116,7 @@ final class Router {
         case "addPlayer": present(.addPlayer)
         case "editPlayer": if let player { present(.editPlayer(player)) }
         case "localRules": present(.localRules)
-        case "roundComplete": if let round { present(.roundComplete(round)) }
+        case "completedRound": if let round { showCompletedRound(round) }
         default: break
         }
     }

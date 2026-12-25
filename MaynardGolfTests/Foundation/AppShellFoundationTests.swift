@@ -46,9 +46,9 @@ struct RouterTests {
         #expect(router.sheet == .editPlayer(id))
         router.close(.playerCard(id))
         #expect(router.path == [.settings] && router.sheet == nil)
-        let covered = Router(path: [.holePlay(id)], sheet: .roundComplete(id))
+        let covered = Router(path: [.holePlay(id)], sheet: .newRound)
         covered.close(.holePlay(id))
-        #expect(covered.path.isEmpty && covered.sheet == .roundComplete(id))
+        #expect(covered.path.isEmpty && covered.sheet == .newRound)
     }
 
     /// #240: pop and pop to root follow the same rule as close; with nothing to pop, Home keeps its sheet.
@@ -69,9 +69,9 @@ struct RouterTests {
         #expect(covered.path.isEmpty && covered.sheet == .newRound)
     }
 
-    /// HOME-HDR-04, RC-BH-01: New round and Round complete are the full-screen routes.
+    /// HOME-HDR-04: only New round uses a full-screen cover.
     @Test func onlyNewRoundIsFullScreen() {
-        #expect(SheetRoute.newRound.isFullScreen && SheetRoute.roundComplete(UUID()).isFullScreen)
+        #expect(SheetRoute.newRound.isFullScreen)
         #expect(![SheetRoute.addPlayer, .editPlayer(UUID()), .localRules].contains { $0.isFullScreen })
     }
 
@@ -87,7 +87,7 @@ struct RouterTests {
 
     @Test func modelRoutesNeedAnId() {
         let player = UUID(), round = UUID()
-        for name in ["playerCard", "roundDetail", "holePlay", "editRound", "scorecard", "editPlayer", "roundComplete"] {
+        for name in ["playerCard", "roundDetail", "holePlay", "editRound", "scorecard", "editPlayer", "completedRound"] {
             let empty = Router()
             empty.open(routeNamed: name, player: nil, round: nil)
             #expect(empty.path.isEmpty && empty.sheet == nil, "\(name) without an id")
@@ -101,8 +101,25 @@ struct RouterTests {
         router.open(routeNamed: "editPlayer", player: player, round: round)
         #expect(router.path == [.playerCard(player), .roundDetail(round), .holePlay(round), .editRound(round), .scorecard(round)])
         #expect(router.sheet == .editPlayer(player))
-        router.open(routeNamed: "roundComplete", player: player, round: round)
-        #expect(router.sheet == .roundComplete(round))
+        router.open(routeNamed: "completedRound", player: player, round: round)
+        #expect(router.path == [.roundDetail(round, isCompletion: true)])
+        #expect(router.sheet == nil)
+    }
+
+    /// RC-BH-01, RD-TOP-06 (#459): completion replaces all play/setup navigation and dismisses sheets.
+    @Test func completionReturnsHomeWithoutResumingPlay() {
+        let id = UUID()
+        let router = Router(path: [.allRounds, .holePlay(id)], sheet: .localRules)
+        router.showCompletedRound(id)
+        #expect(router.path == [.roundDetail(id, isCompletion: true)])
+        #expect(router.sheet == nil)
+        router.push(.editRound(id))
+        router.pop()
+        #expect(router.path == [.roundDetail(id, isCompletion: true)])
+        router.popToRoot()
+        #expect(router.path.isEmpty)
+        router.push(.roundDetail(id))
+        #expect(router.path == [.roundDetail(id, isCompletion: false)])
     }
 
     /// #253: Handicap and Add score open on top of the player's card, as they're reached in the app.

@@ -75,7 +75,7 @@ struct RoundDetailContent: Equatable, Sendable {
         let par = holes.reduce(0) { $0 + $1.par }
         let yards = RoundHoleBuilder.yards(course: course, holeCount: round.holeCount, tee: round.entries.first?.tee ?? .white)
         let teeLine = [
-            round.sharedTee == nil ? summary.teeName : String(localized: "\(summary.teeName) tees", comment: "Round complete: the tee played, e.g. 'Blue tees'. Shown in caps."),
+            round.sharedTee == nil ? summary.teeName : String(localized: "\(summary.teeName) tees", comment: "Round detail and PDF: the tee played, e.g. 'Blue tees'. Shown in caps."),
             String(localized: "Par \(par)", comment: "Round detail: the round's par, e.g. 'Par 72'. Shown in caps."),
             round.sharedTee == nil ? nil : String(localized: "\(yards.formatted(.number.grouping(.automatic).locale(locale))) yds",
                    comment: "Tee card: total yardage for the round, e.g. '3,013 yds'."),

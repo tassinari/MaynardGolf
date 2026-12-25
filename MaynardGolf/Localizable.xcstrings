@@ -198,7 +198,7 @@
       "comment" : "Add score: a course's tee, rating and slope under its name, e.g. 'White Tees: 70.8/130'."
     },
     "%@ · %@" : {
-      "comment" : "Round complete: the round's date and the course, e.g. 'Sat, Nov 8 · Maynard Golf Club'.\nScorecard: the round's start, e.g. 'Wed, Nov 11 · 9:42 AM'."
+      "comment" : "Scorecard: the round's start, e.g. 'Wed, Nov 11 · 9:42 AM'."
     },
     "%@ %lld" : {
       "comment" : "Round row, VoiceOver: one player's gross score, e.g. 'Mark 77'."
@@ -210,7 +210,7 @@
       "comment" : "Local rules sheet: its accessibility label, e.g. 'Maynard Golf Club local rules'."
     },
     "%@ tees" : {
-      "comment" : "Round complete: the tee played, e.g. 'Blue tees'. Shown in caps."
+      "comment" : "Round detail and PDF: the tee played, e.g. 'Blue tees'. Shown in caps."
     },
     "%@ yds" : {
       "comment" : "Tee card: total yardage for the round, e.g. '3,013 yds'."
@@ -235,9 +235,6 @@
     },
     "%@." : {
       "comment" : "Handicap screen: the explanation as a sentence."
-    },
-    "%lld holes" : {
-      "comment" : "Player card, VoiceOver: a value of the Holes toggle, e.g. '18 holes'.\nRound complete: the round's hole count, e.g. '18 holes'. Shown in caps."
     },
     "%lld holes · %@" : {
       "comment" : "Round row meta: hole count and tee, e.g. '18 holes · Blue'."
@@ -517,7 +514,7 @@
       "comment" : "Course map overview, VoiceOver: the Exit button, e.g. 'Back to hole 5'."
     },
     "Back to home" : {
-      "comment" : "Round complete: the Done button's accessibility label.\nSettings: the back button's accessibility label."
+      "comment" : "Settings: the back button's accessibility label."
     },
     "Back to player card" : {
       "comment" : "Handicap screen: the back button's accessibility label."
@@ -652,7 +649,7 @@
       "comment" : "Handicap screen, VoiceOver: a round whose differential isn't among the lowest."
     },
     "Done" : {
-      "comment" : "Hole play, editing a completed round: returns to Round detail.\nRound complete: back to Home.\nUses the photo as framed in Move and Scale."
+      "comment" : "Hole play, editing a completed round: returns to Round detail.\nRound detail after completion: closes to Home.\nUses the photo as framed in Move and Scale."
     },
     "Done editing" : {
       "comment" : "Hole play: the Done button's accessibility label when editing a round."
@@ -1259,8 +1256,8 @@
     "Round · %@ · %@" : {
       "comment" : "Round PDF: the file name (without .pdf) and the PDF's title, e.g. 'Round · Maynard Golf Club · Nov 8'."
     },
-    "Round complete" : {
-      "comment" : "Round complete screen title."
+    "Round Complete" : {
+      "comment" : "Round detail title immediately after the final score is saved."
     },
     "Round detail" : {
       "comment" : "Round detail screen title."
@@ -1479,9 +1476,6 @@
     "The round will be moved to Deleted rounds." : {
       "comment" : "All rounds: deleting moves the round to Trash rather than destroying its scores.\nDiscard round confirmation message: the round stays in Trash until permanently deleted."
     },
-    "The round's scores couldn't be shown, but they're saved." : {
-      "comment" : "Round complete: shown when the finished round can't be read."
-    },
     "The score couldn't be deleted." : {
       "comment" : "Handicap screen: deleting an outside score failed."
     },
@@ -1562,7 +1556,7 @@
       "comment" : "In-progress card: holes completed by every score owner, e.g. Through 7."
     },
     "Try again" : {
-      "comment" : "Add course: saves the course again after a failure.\nAdd score: reads the courses again after a failure.\nAdd score: saves the score again after a failure.\nAll players: reads the players again.\nAll rounds: reads the rounds again.\nHole play: reads the round again.\nHome error banner's retry button.\nNew round: reads the players and course again.\nPlayer card: reads the player again.\nRetries loading data after an error.\nRound complete: reads the round again.\nRound detail: reads the round again.\nScorecard: reads the round again."
+      "comment" : "Add course: saves the course again after a failure.\nAdd score: reads the courses again after a failure.\nAdd score: saves the score again after a failure.\nAll players: reads the players again.\nAll rounds: reads the rounds again.\nHole play: reads the round again.\nHome error banner's retry button.\nNew round: reads the players and course again.\nPlayer card: reads the player again.\nRetries loading data after an error.\nRound detail: reads the round again.\nScorecard: reads the round again."
     },
     "Try another name or city, or add the course yourself." : {
       "comment" : "Find course: under 'No courses found'."
@@ -1575,9 +1569,6 @@
     },
     "Version" : {
       "comment" : "Settings: the app version row."
-    },
-    "View scorecard" : {
-      "comment" : "Round complete: opens the finished round's details."
     },
     "Weather data" : {
       "comment" : "Settings: the weather attribution row."
@@ -2046,17 +2037,11 @@
     "%@, %@, %lld holes, Mixed tees." : {
       "comment" : "Round row: date, course and hole count when players used different tees."
     },
-    "%@, won %@" : {
-      "comment" : "Match winner check: the side name and final margin."
-    },
     "Match: %@" : {
       "comment" : "Round row: the winning side/result or live match state."
     },
     "Match: Halfed" : {
       "comment" : "Round row: a final tied match."
-    },
-    "Net %lld" : {
-      "comment" : "Player result: the total after frozen handicap strokes."
     },
     "Stroke · Net · %lld %%" : {
       "comment" : "Round detail: stroke format with net scoring and the frozen handicap allowance."

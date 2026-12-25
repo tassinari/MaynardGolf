@@ -22,7 +22,7 @@ struct HolePlayView: View {
     @State private var motion = MapMotion()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// What a save asked for, run by a `.task` that's cancelled if the screen goes away (#157's review: an Exit
-    /// or Card before Round complete shows must win).
+    /// or Card before the completed round detail shows must win).
     @State private var pending: HolePlayViewModel.SaveOutcome?
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
@@ -44,7 +44,7 @@ struct HolePlayView: View {
         _model = State(initialValue: model)
     }
 
-    /// How long after the round's final score Round complete shows (RC-BH-01), so the last score is seen. Moving
+    /// How long after the round's final score its detail shows (RC-BH-01), so the last score is seen. Moving
     /// to the next hole doesn't wait (HP-NAV-02, #171).
     static let finishDelay: Duration = .milliseconds(600)
 
@@ -272,7 +272,7 @@ struct HolePlayView: View {
         .transition(.opacity)
     }
 
-    /// Runs what follows a save: the next hole at once, or Round complete after `finishDelay`. Cancelled (and so
+    /// Runs what follows a save: the next hole at once, or the completed round detail after `finishDelay`. Cancelled (and so
     /// does nothing) if the screen goes away first.
     private func runPending() async {
         guard let outcome = pending else { return }
@@ -288,8 +288,8 @@ struct HolePlayView: View {
             guard model.shouldAdvance(from: hole) else { return }
             motion.jump(to: target, model: model, reduceMotion: reduceMotion) { model.show(hole: $0) }
         case .finished:
-            // Round complete covers Hole play (RC-BH-01); its buttons leave for Home or Round detail.
-            router.present(.roundComplete(model.roundID))
+            // Show the finished round directly, with Home beneath it (RC-BH-01, #459).
+            router.showCompletedRound(model.roundID)
         case .nextPlayer, .stay, .failed:
             break
         }

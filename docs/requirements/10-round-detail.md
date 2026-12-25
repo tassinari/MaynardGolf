@@ -17,7 +17,7 @@ Rounds are **not** deleted here. Deleting is swipe-to-delete in the All rounds l
 | RD-TOP-03 | Trailing `NeutralPillButton` "Edit" (44 pt, `surfaceRaised`). Opens the round in **Hole play** for editing (§6), disabled until the round has loaded (`roundDetail.edit`). |
 | RD-TOP-04 | Trailing 44 pt share circle button (`surfaceRaised`, share glyph), after Edit, accessibility "Share round". Opens the share sheet (§7). Disabled until the round has loaded and while a share is under way (`roundDetail.share`). |
 | RD-TOP-05 | The bar is translucent `background` @ 78 % + 16 pt blur; content scrolls underneath. |
-| RD-TOP-06 | When opened by the save that completes a round (#459), use the centered title “Round Complete” and a leading 44 pt `CircleIconButton` with `xmark`, accessibility “Done” (`roundDetail.done`), which returns Home. All content and trailing actions stay the same. Editing and returning preserves this entry mode; reopening from history uses RD-TOP-01/02. |
+| RD-TOP-06 | When opened by the save that completes a round (#459), use the leading-aligned title “Round Complete”, laid out between the X and Edit so the title never overlaps either control, and a leading 44 pt `CircleIconButton` with `xmark`, accessibility “Done” (`roundDetail.done`), which returns Home. All content and trailing actions stay the same. Editing and returning preserves this entry mode; reopening from history uses RD-TOP-01/02. |
 
 ## 3. Round header card
 A white `CardContainer` (radius 22, padding 16, gap 14) holding the round info and the players strip.

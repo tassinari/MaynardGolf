@@ -25,6 +25,20 @@ final class RoundCompletionUITests: MaynardUITestCase {
         assertExists("home.settings")
     }
 
+    /// RD-TOP-06: the longer completion title must fit between the X and the trailing actions.
+    func testCompletionTitleClearsActions() {
+        launch(Options(seed: .strokeNetFinished, route: "completedRound"))
+        assertExists("roundDetail.done")
+        assertExists("navigation.title")
+        assertExists("roundDetail.edit")
+        assertExists("roundDetail.share")
+        let title = element("navigation.title").frame
+        XCTAssertLessThanOrEqual(element("roundDetail.done").frame.maxX, title.minX,
+                                 "The completion title must clear the X button")
+        XCTAssertLessThanOrEqual(title.maxX, element("roundDetail.edit").frame.minX,
+                                 "The completion title must clear Edit and Share")
+    }
+
     func testEditingReturnsToCompletionDetail() {
         open()
         tap("roundDetail.edit")

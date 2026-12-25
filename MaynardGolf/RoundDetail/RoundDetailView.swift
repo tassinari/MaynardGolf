@@ -47,7 +47,8 @@ struct RoundDetailView: View {
         .background(Color.ds.background.ignoresSafeArea())
         .dsNavigationBar(isCompletion
             ? Text("Round Complete", comment: "Round detail title immediately after the final score is saved.")
-            : Text("Round detail", comment: "Round detail screen title.")) {
+            : Text("Round detail", comment: "Round detail screen title."),
+                         titleAlignment: isCompletion ? .leading : .center) {
             if isCompletion {
                 CircleIconButton(Text("Done", comment: "Round detail after completion: closes to Home."),
                                  systemImage: "xmark", action: router.popToRoot)

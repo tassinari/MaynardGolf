@@ -22,14 +22,14 @@ complete artboards are superseded by this flow. Header, results, scorecard, Edit
 ## 3. Presentation and data
 | ID | Requirement |
 |----|-------------|
-| RC-CT-01 | Use Round detail's full content, with the centered title “Round Complete” and a top-left X button labeled “Done” (RD-TOP-06). Normal history entry keeps “Round detail” and its usual back button. |
+| RC-CT-01 | Use Round detail's full content, with the leading-aligned title “Round Complete” between the X and Edit and a top-left X button labeled “Done” (RD-TOP-06). Normal history entry keeps “Round detail” and its usual back button. |
 | RC-DT-01 | Use `RoundDetailViewModel` and `RoundDetailContent` for loading, observation, results, errors, Edit and Share. There is no separate completion view, view model or content builder. Frozen net totals remain in the scorecard; match sides/results and authoritative scramble totals follow RD-PL and MP-SC. |
 
 ## 4. Testing
 | ID | Requirement |
 |----|-------------|
 | RC-TS-01 | Unit: completion requires every required score, sets `finishedAt` once and never retriggers in edit mode. Router completion replaces play/setup navigation, dismisses any sheet and closes to Home. |
-| RC-TS-02 | UI: save the final score → full Round detail with “Round Complete”, X, results and scorecard → X → Home with no in-progress card. Cover individual stroke and match completion. |
+| RC-TS-02 | UI: save the final score → full Round detail with “Round Complete”, X, results and scorecard, with the title clear of the X and trailing actions → X → Home with no in-progress card. Cover individual stroke and match completion. |
 | RC-TS-03 | UI: reopening the finished round from Recent rounds uses the normal title and back button. Editing from completion returns to the same completion detail. Match results, halved matches, net scorecards and shared scramble totals use Round detail's existing presentation. |
 
 ## 5. Accessibility identifiers
